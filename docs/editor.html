@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="cs" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Příručka editoru — Open-TURZX-OWM</title>
+  <link rel="stylesheet" href="assets/guide.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="index.html">
+        <img src="images/logo.png" alt="Open-TURZX-OWM" />
+        <span>Open-TURZX-OWM</span>
+      </a>
+      <nav class="nav-links">
+        <a href="index.html">Úvod</a>
+        <a href="aplikace.html">Příručka aplikace</a>
+        <a class="active" href="editor.html">Příručka editoru</a>
+        <a href="https://github.com/Horatius80/OPEN-TURZX-OWM" target="_blank" rel="noopener">GitHub</a>
+        <a class="lang-switch" href="en/editor.html" title="Switch to English">EN</a>
+        <button id="themeToggle" class="theme-btn" type="button">☀️ Světlý</button>
+      </nav>
+    </div>
+  </header>
+
+  <div class="guide-layout">
+    <aside class="toc">
+      <div class="toc-title">Obsah — Editor</div>
+      <a href="#prehled">1. Pracovní prostředí</a>
+      <a href="#lista">2. Horní lišta</a>
+      <a href="#vrstvy">3. Vrstvy a zámky</a>
+      <a href="#vlastnosti">4. Přechody &amp; datová vazba</a>
+      <a href="#ikony">5. Ikony počasí</a>
+      <a href="#ukazka">6. Ukázková data</a>
+      <a href="#zkratky">7. Zkratky &amp; export</a>
+    </aside>
+
+    <main class="content">
+      <div class="page-head">
+        <h1>Příručka Theme Studio Editoru</h1>
+        <p>Tvorba a úprava motivů pro TURZX displeje — vrstvy, přechody, senzory, ikony počasí a živá simulace na skutečných snímcích editoru.</p>
+      </div>
+
+      <section id="prehled" class="section-card">
+        <h2><span class="step-num">1</span> Pracovní prostředí editoru</h2>
+        <figure class="shot">
+          <img src="images/guide/editor-full.png" alt="Theme Studio Editor — celé pracovní okno" />
+          <figcaption>Rozložení Theme Studio Editoru: horní lišta, vrstvy vlevo, plátno uprostřed a vlastnosti vpravo.</figcaption>
+        </figure>
+        <div class="steps-4" style="margin-top:14px;">
+          <div class="step-tile">
+            <b>Vlevo — Vrstvy</b>
+            <span>Organizace prvků podle hloubky vykreslování, viditelnost a zámky.</span>
+          </div>
+          <div class="step-tile">
+            <b>Uprostřed — Plátno</b>
+            <span>Přesné rozložení 1:1 v nativním rozlišení displeje (např. <code>1920 × 480 px</code>).</span>
+          </div>
+          <div class="step-tile">
+            <b>Vpravo — Vlastnosti</b>
+            <span>Pozice, rozměry, barvy, přechody, styl ikony počasí a datová vazba senzoru.</span>
+          </div>
+          <div class="step-tile">
+            <b>Dole — Stavový řádek</b>
+            <span>Přiblížení plátna, rozlišení motivu, vybraný prvek a rychlá obnova změn.</span>
+          </div>
+        </div>
+      </section>
+
+      <section id="lista" class="section-card">
+        <h2><span class="step-num">2</span> Horní lišta nástrojů</h2>
+        <figure class="shot">
+          <img src="images/guide/editor-toolbar.png" alt="Horní lišta nástrojů Theme Studio Editoru" />
+          <figcaption>Všechny hlavní akce dostupné na jedno kliknutí v horní liště.</figcaption>
+        </figure>
+        <table class="mini-table">
+          <thead><tr><th>Skupina</th><th>Tlačítka a funkce</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Soubor &amp; displej</strong></td><td><em>Nový</em>, <em>Otevřít</em>, <em>Uložit</em>, <em>Uložit jako</em>, <strong>Použít</strong> (okamžitě odešle motiv na displej), <em>Exportovat</em> (<code>.opentheme</code> / <code>.turtheme</code>).</td></tr>
+            <tr><td><strong>Historie &amp; pohled</strong></td><td><em>Zpět / Vpřed</em>, přiblížení <code>− / +</code>, <em>Přizpůsobit</em> oknu, <code>100%</code>.</td></tr>
+            <tr><td><strong>Simulace</strong></td><td><strong>Ukázková data</strong> (otevře posuvníky hodnot) a <strong>Náhled</strong> (simulace živého chodu).</td></tr>
+            <tr><td><strong>Tvorba prvků</strong></td><td><em>Zarovnat</em> (vybrané objekty), <strong>Přidat</strong> (Text, Pruh, Kruhový graf, Obrázek, Počasí), <em>Orientace</em> (na šířku / na výšku), <em>Pozadí</em> (obrázek / video).</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="vrstvy" class="section-card">
+        <h2><span class="step-num">3</span> Vrstvy, zámek a viditelnost</h2>
+        <div class="split-visual narrow-img">
+          <div>
+            <ul class="clean-list">
+              <li><strong>Pořadí vykreslování:</strong> horní vrstva v seznamu se kreslí <em>nad</em> spodní. Standardní 3 vrstvy jsou <strong>Texty a data</strong> (nahoře), <strong>Grafika</strong> (uprostřed) a <strong>Pozadí</strong> (nejhlouběji).</li>
+              <li><strong>Tlačítko <code>+ Vrstva</code>:</strong> přidá vlastní vrstvu; prvek přetáhnete do jiné vrstvy myší.</li>
+              <li><strong>Ikona zámku (🔒):</strong> zamkne jednotlivý objekt nebo celou vrstvu — nelze jej nechtěně posunout, upravit ani označit při skupinovém výběru.</li>
+              <li><strong>Ikona oka (👁️):</strong> dočasně skryje vybraný prvek nebo celou vrstvu pro přehlednější práci.</li>
+            </ul>
+            <div class="tip"><strong>Tip:</strong> Zamkněte vrstvu <em>Pozadí</em> hned na začátku — při tažení myší přes plátno si ji nikdy nechtěně neposunete.</div>
+          </div>
+          <figure class="shot">
+            <img src="images/guide/editor-layers.png" alt="Panel Vrstvy se zámkem a viditelností" />
+            <figcaption>Panel Vrstvy se 3 základními vrstvami, zámkem a viditelností.</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section id="vlastnosti" class="section-card">
+        <h2><span class="step-num">4</span> Přechody barev a dvoustupňová datová vazba</h2>
+        <div class="split-visual narrow-img">
+          <div>
+            <ul class="clean-list">
+              <li><strong>Přechod (Gradient):</strong> po zaškrtnutí volby <em>Přechod</em> se zobrazí <strong>Barva výplně</strong>, <strong>Barva přechodu</strong> a živý barevný proužek náhledu.</li>
+              <li><strong>Dílky &amp; Podklad:</strong> pruhy a kruhové ukazatele lze rozdělit na dílky (<em>Délka dílku</em>, <em>Mezera dílků</em>) nebo podbarvit pozadím ukazatele.</li>
+              <li><strong>Dvoustupňová datová vazba:</strong>
+                <ol style="margin:6px 0 0; padding-left:18px;">
+                  <li>Nejprve zvolíte <strong>Kategorii</strong> (např. <code>CPU</code>, <code>GPU</code>, <code>RAM</code>, <code>Disk</code>, <code>Síť</code>, <code>Ventilátory</code>, <code>Počasí</code>).</li>
+                  <li>Poté vyberete konkrétní <strong>Metriku</strong> (a u disků či jader případný <em>Oddíl</em> / číslo jádra).</li>
+                </ol>
+              </li>
+              <li><strong>Pouze dostupný HW:</strong> editor nabízí jen senzory skutečně přítomné ve vašem počítači.</li>
+            </ul>
+          </div>
+          <figure class="shot">
+            <img src="images/guide/editor-gradient-binding.png" alt="Vlastnosti objektu — Přechod se dvěma barvami a dvoustupňová datová vazba" />
+            <figcaption>Pravý panel: dvoubarevný přechod s živým proužkem a dvoustupňová datová vazba.</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section id="ikony" class="section-card">
+        <h2><span class="step-num">5</span> Ikony počasí (6 stylů, den i noc)</h2>
+        <figure class="shot">
+          <img src="images/guide/editor-weather-icons.png" alt="6 stylů ikon počasí v Open-TURZX-OWM" />
+          <figcaption>Všech 6 vestavěných stylů ikon počasí včetně nočních variant s měsícem.</figcaption>
+        </figure>
+        <ul class="clean-list" style="margin-top:14px;">
+          <li><strong>6 stylů:</strong> <em>Mono (obrys / výplň)</em>, <em>Barevné (obrys / výplň)</em>, <em>Moderní klasické</em> a <em>Realistické</em> — vše s automatickým přepínáním denních a nočních ikon.</li>
+          <li><strong>Nezávislé rozměry:</strong> zvlášť nastavíte velikost ikony i velikost písma textu počasí.</li>
+          <li><strong>Rozložení &amp; zarovnání:</strong> ikona vlevo / vpravo / nahoře / dole vůči textu, jemné zarovnání (nahoře, na střed, dole / vlevo, na střed, vpravo) a plynulé <em>Odsazení</em>.</li>
+        </ul>
+      </section>
+
+      <section id="ukazka" class="section-card">
+        <h2><span class="step-num">6</span> Simulace pomocí Ukázkových dat</h2>
+        <div class="split-visual narrow-img">
+          <div>
+            <ul class="clean-list">
+              <li><strong>Test bez zátěže PC:</strong> kliknutím na <strong>Ukázková data</strong> v horní liště otevřete plovoucí panel s posuvníky rozdělenými podle HW kategorií (<em>CPU, Základní deska, GPU, RAM, Disk, Síť, Počasí</em>).</li>
+              <li><strong>Okamžitá odezva na plátně:</strong> tažením posuvníků hned vidíte, jak se mění pruhy, kruhové grafy i číselné hodnoty v krajních stavech (<code>0 %</code> vs. <code>100 %</code>).</li>
+              <li><strong>Čas dne:</strong> spodní lišta <em>Čas náhledu</em> umožňuje snadno otestovat i noční ikony počasí a formát hodin <code>12 h / 24 h</code>.</li>
+              <li><strong>Obnovit vše:</strong> jedním kliknutím vrátíte všechny ukázkové hodnoty na výchozí.</li>
+            </ul>
+          </div>
+          <figure class="shot">
+            <img src="images/guide/editor-sample-data.png" alt="Plovoucí panel Ukázková data rozdělený dle HW kategorií" />
+            <figcaption>Panel Ukázková data s posuvníky seskupenými podle hardwaru.</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section id="zkratky" class="section-card">
+        <h2><span class="step-num">7</span> Klávesové zkratky a export motivu</h2>
+        <table class="mini-table">
+          <thead><tr><th>Zkratka</th><th>Akce</th></tr></thead>
+          <tbody>
+            <tr><td><kbd>Ctrl</kbd> + <kbd>S</kbd></td><td>Uložit motiv</td></tr>
+            <tr><td><kbd>Ctrl</kbd> + <kbd>Z</kbd> / <kbd>Ctrl</kbd> + <kbd>Y</kbd></td><td>Zpět / Vpřed</td></tr>
+            <tr><td><kbd>Šipky</kbd> / <kbd>Shift</kbd> + <kbd>Šipky</kbd></td><td>Posun vybraného prvku o <code>1 px</code> / <code>10 px</code></td></tr>
+            <tr><td><kbd>Delete</kbd></td><td>Smazat vybraný odemčený prvek</td></tr>
+            <tr><td><kbd>Ctrl</kbd> + <kbd>C</kbd> / <kbd>Ctrl</kbd> + <kbd>V</kbd></td><td>Duplikovat prvek včetně stylu a vazby</td></tr>
+          </tbody>
+        </table>
+        <div class="tip"><strong>Export a sdílení:</strong> Tlačítkem <strong>Exportovat</strong> zabalíte motiv včetně použitých obrázků a písem do jediného souboru <code>.opentheme</code> pro snadné sdílení nebo zálohu.</div>
+      </section>
+    </main>
+  </div>
+
+  <footer>
+    <span>Open-TURZX-OWM • Příručka Theme Studio Editoru</span>
+    <span><a href="aplikace.html">← Zpět na Příručku aplikace</a></span>
+  </footer>
+  <script src="assets/guide.js"></script>
+</body>
+</html>

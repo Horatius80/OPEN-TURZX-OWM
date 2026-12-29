@@ -1,0 +1,27 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Copyright (c) Open-TURZX-OWM contributors -->
+<Window x:Class="OpenTurzx.App.Views.MissingFontsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Width="760" Height="460" MinWidth="760" MinHeight="360"
+        Background="{DynamicResource Brush.Window.Bg}" Foreground="{DynamicResource Brush.Window.Fg}" FontFamily="{DynamicResource BodyFont}"
+        ShowActivated="False" ShowInTaskbar="False" ResizeMode="CanResize" WindowStartupLocation="CenterOwner"
+        UseLayoutRounding="True" SnapsToDevicePixels="True">
+    <Grid Margin="20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <TextBlock x:Name="IntroText" Grid.Row="0" Margin="0,0,0,12" TextWrapping="Wrap" AutomationProperties.AutomationId="Fonts.Intro"/>
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+            <StackPanel x:Name="RowList" AutomationProperties.AutomationId="Fonts.Rows"/>
+        </ScrollViewer>
+        <TextBlock x:Name="MessageText" Grid.Row="2" Margin="0,8,0,0" TextWrapping="Wrap" Foreground="{DynamicResource Brush.Error.Fg}" Visibility="Collapsed"/>
+        <DockPanel Grid.Row="3" Margin="0,12,0,0" LastChildFill="False">
+            <Button x:Name="ImportButton" DockPanel.Dock="Left" Padding="16,6" Click="OnImportClick" AutomationProperties.AutomationId="Fonts.Import"/>
+            <Button x:Name="SkipButton" DockPanel.Dock="Right" IsCancel="True" Padding="16,6" Click="OnSkipClick" AutomationProperties.AutomationId="Fonts.Skip"/>
+        </DockPanel>
+    </Grid>
+</Window>

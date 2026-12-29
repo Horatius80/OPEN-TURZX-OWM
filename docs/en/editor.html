@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Editor Guide — Open-TURZX-OWM</title>
+  <link rel="stylesheet" href="../assets/guide.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="index.html">
+        <img src="../images/logo.png" alt="Open-TURZX-OWM" />
+        <span>Open-TURZX-OWM</span>
+      </a>
+      <nav class="nav-links">
+        <a href="index.html">Home</a>
+        <a href="app.html">App Guide</a>
+        <a class="active" href="editor.html">Editor Guide</a>
+        <a href="https://github.com/Horatius80/OPEN-TURZX-OWM" target="_blank" rel="noopener">GitHub</a>
+        <a class="lang-switch" href="../editor.html" title="Přepnout do češtiny">CZ</a>
+        <button id="themeToggle" class="theme-btn" type="button">☀️ Light</button>
+      </nav>
+    </div>
+  </header>
+
+  <div class="guide-layout">
+    <aside class="toc">
+      <div class="toc-title">Contents — Editor</div>
+      <a href="#workspace">1. Workspace</a>
+      <a href="#toolbar">2. Top Toolbar</a>
+      <a href="#layers">3. Layers &amp; Locks</a>
+      <a href="#properties">4. Gradients &amp; Binding</a>
+      <a href="#icons">5. Weather Icons</a>
+      <a href="#sample">6. Sample Data</a>
+      <a href="#shortcuts">7. Shortcuts &amp; Export</a>
+    </aside>
+
+    <main class="content">
+      <div class="page-head">
+        <h1>Theme Studio Editor Guide</h1>
+        <p>Design and customize TURZX themes — layer groups, gradients, hardware sensors, weather icons, and live simulation shown on real editor screenshots.</p>
+      </div>
+
+      <section id="workspace" class="section-card">
+        <h2><span class="step-num">1</span> Editor Workspace</h2>
+        <figure class="shot">
+          <img src="../images/guide/en/editor-full.png" alt="Theme Studio Editor — full workspace" />
+          <figcaption>Theme Studio Editor layout: top toolbar, Layers on the left, Canvas in the center, and Properties on the right.</figcaption>
+        </figure>
+        <div class="steps-4" style="margin-top:14px;">
+          <div class="step-tile">
+            <b>Left — Layers</b>
+            <span>Control drawing order (Z-depth), layer groups, visibility, and locks.</span>
+          </div>
+          <div class="step-tile">
+            <b>Center — Canvas</b>
+            <span>Exact 1:1 native display resolution (e.g. <code>1920 × 480 px</code>) with zoom &amp; pan.</span>
+          </div>
+          <div class="step-tile">
+            <b>Right — Properties</b>
+            <span>Position, size, colors, gradients, weather icon style, and sensor data binding.</span>
+          </div>
+          <div class="step-tile">
+            <b>Bottom — Status Bar</b>
+            <span>Canvas zoom, resolution, selected element, language switch, and quick recovery.</span>
+          </div>
+        </div>
+      </section>
+
+      <section id="toolbar" class="section-card">
+        <h2><span class="step-num">2</span> Top Toolbar</h2>
+        <figure class="shot">
+          <img src="../images/guide/en/editor-toolbar.png" alt="Theme Studio Editor top toolbar" />
+          <figcaption>All primary editing and preview actions on a single toolbar.</figcaption>
+        </figure>
+        <table class="mini-table">
+          <thead><tr><th>Group</th><th>Buttons &amp; Actions</th></tr></thead>
+          <tbody>
+            <tr><td><strong>File &amp; Display</strong></td><td><em>New</em>, <em>Open</em>, <em>Save</em>, <em>Save as</em>, <strong>Apply</strong> (sends theme live to your display), <em>Export</em> (<code>.opentheme</code> / <code>.turtheme</code>).</td></tr>
+            <tr><td><strong>History &amp; View</strong></td><td><em>Undo / Redo</em>, zoom <code>− / +</code>, <em>Fit</em> to window, <code>100%</code>.</td></tr>
+            <tr><td><strong>Simulation</strong></td><td><strong>Sample data</strong> (opens live value sliders) and <strong>Preview</strong> (animated live preview).</td></tr>
+            <tr><td><strong>Elements</strong></td><td><em>Align</em> (selected items), <strong>Add</strong> (Text, Bar, Ring, Image, Weather), <em>Orientation</em> (landscape / portrait), <em>Background</em> (image / video).</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="layers" class="section-card">
+        <h2><span class="step-num">3</span> Layers, Locks &amp; Visibility</h2>
+        <div class="split-visual narrow-img">
+          <div>
+            <ul class="clean-list">
+              <li><strong>Drawing order:</strong> higher layers render <em>above</em> lower layers. <strong>Background</strong> always stays at the bottom, with up to 3 user layers above it.</li>
+              <li><strong><code>+ Layer</code> button:</strong> creates a new layer group; drag elements between layers to organize your theme.</li>
+              <li><strong>Lock icon (🔒):</strong> locks an element or an entire layer — prevents accidental moves, edits, and marquee selection.</li>
+              <li><strong>Eye icon (👁️):</strong> hides an individual element or whole layer while working on overlapping items.</li>
+            </ul>
+            <div class="tip"><strong>Tip:</strong> Lock the <em>Background</em> layer first so you never accidentally drag it while selecting foreground elements.</div>
+          </div>
+          <figure class="shot">
+            <img src="../images/guide/en/editor-layers.png" alt="Layers panel with lock and visibility controls" />
+            <figcaption>Layers panel with layer groups, lock icons, and visibility toggles.</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section id="properties" class="section-card">
+        <h2><span class="step-num">4</span> 2-Color Gradients &amp; 2-Step Data Binding</h2>
+        <div class="split-visual narrow-img">
+          <div>
+            <ul class="clean-list">
+              <li><strong>Gradient:</strong> check <em>Gradient</em> to reveal <strong>Fill colour</strong>, <strong>Gradient color</strong>, and a live preview strip.</li>
+              <li><strong>Segments &amp; Track:</strong> split bars/rings into discrete segments (<em>Segment length</em>, <em>Segment gap</em>) or enable a background track.</li>
+              <li><strong>2-step Data binding:</strong>
+                <ol style="margin:6px 0 0; padding-left:18px;">
+                  <li>First pick a <strong>Category</strong> (<code>CPU</code>, <code>GPU</code>, <code>RAM</code>, <code>Disk</code>, <code>Network</code>, <code>Fans</code>, <code>Weather</code>).</li>
+                  <li>Then pick the exact <strong>Metric</strong> (plus <em>Partition</em> / core number when applicable).</li>
+                </ol>
+              </li>
+              <li><strong>Hardware-filtered:</strong> only sensors supported by your actual PC hardware are listed.</li>
+            </ul>
+          </div>
+          <figure class="shot">
+            <img src="../images/guide/en/editor-gradient-binding.png" alt="Properties panel — 2-color gradient and 2-step data binding" />
+            <figcaption>Right panel: 2-color gradient with live strip and 2-step data binding.</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section id="icons" class="section-card">
+        <h2><span class="step-num">5</span> Weather Icons (6 Styles, Day &amp; Night)</h2>
+        <figure class="shot">
+          <img src="../images/guide/en/editor-weather-icons.png" alt="6 weather icon styles in Open-TURZX-OWM" />
+          <figcaption>All 6 built-in weather icon styles including night variants with moon.</figcaption>
+        </figure>
+        <ul class="clean-list" style="margin-top:14px;">
+          <li><strong>6 styles:</strong> <em>Mono Outline</em>, <em>Mono Filled</em>, <em>Colored Outline</em>, <em>Colored Filled</em>, <em>Classic (Shaded)</em>, and <em>Realistic</em> — all with automatic day/night switching.</li>
+          <li><strong>Independent sizing:</strong> set icon size and weather text font size independently.</li>
+          <li><strong>Flexible layout:</strong> place the icon left / right / top / bottom relative to text, fine-tune alignment (top / center / bottom or left / center / right), and adjust spacing.</li>
+        </ul>
+      </section>
+
+      <section id="sample" class="section-card">
+        <h2><span class="step-num">6</span> Testing with Sample Data</h2>
+        <div class="split-visual narrow-img">
+          <div>
+            <ul class="clean-list">
+              <li><strong>Test without stressing your PC:</strong> click <strong>Sample data</strong> in the toolbar to open floating sliders grouped by hardware category (<em>CPU, Motherboard, GPU, RAM, Disk, Network, Weather</em>).</li>
+              <li><strong>Instant canvas feedback:</strong> drag sliders to verify bars, rings, and numbers at edge values (<code>0 %</code> vs. <code>100 %</code>).</li>
+              <li><strong>Time of day:</strong> use the bottom <em>Preview time</em> slider to test night weather icons and <code>12 h / 24 h</code> clock formats.</li>
+              <li><strong>Reset all:</strong> restores all sample values to defaults in one click.</li>
+            </ul>
+          </div>
+          <figure class="shot">
+            <img src="../images/guide/en/editor-sample-data.png" alt="Sample data floating panel grouped by hardware" />
+            <figcaption>Sample data panel with sliders grouped by hardware category.</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section id="shortcuts" class="section-card">
+        <h2><span class="step-num">7</span> Keyboard Shortcuts &amp; Theme Export</h2>
+        <table class="mini-table">
+          <thead><tr><th>Shortcut</th><th>Action</th></tr></thead>
+          <tbody>
+            <tr><td><kbd>Ctrl</kbd> + <kbd>S</kbd></td><td>Save theme</td></tr>
+            <tr><td><kbd>Ctrl</kbd> + <kbd>Z</kbd> / <kbd>Ctrl</kbd> + <kbd>Y</kbd></td><td>Undo / Redo</td></tr>
+            <tr><td><kbd>Arrows</kbd> / <kbd>Shift</kbd> + <kbd>Arrows</kbd></td><td>Nudge selected element by <code>1 px</code> / <code>10 px</code></td></tr>
+            <tr><td><kbd>Delete</kbd></td><td>Delete selected unlocked element</td></tr>
+            <tr><td><kbd>Ctrl</kbd> + <kbd>C</kbd> / <kbd>Ctrl</kbd> + <kbd>V</kbd></td><td>Duplicate element with style and binding</td></tr>
+          </tbody>
+        </table>
+        <div class="tip"><strong>Export &amp; Share:</strong> Use <strong>Export</strong> to bundle your theme together with its images and fonts into a single <code>.opentheme</code> package for sharing or backup.</div>
+      </section>
+    </main>
+  </div>
+
+  <footer>
+    <span>Open-TURZX-OWM • Theme Studio Editor Guide</span>
+    <span><a href="app.html">← Back to App Guide</a></span>
+  </footer>
+  <script src="../assets/guide.js"></script>
+</body>
+</html>

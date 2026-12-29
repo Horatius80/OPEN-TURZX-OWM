@@ -1,0 +1,18 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Copyright (c) Open-TURZX-OWM contributors -->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>OpenTURZX.EditorApp</AssemblyName>
+    <RootNamespace>OpenTurzx.EditorApp</RootNamespace>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>..\OpenTurzx.App\Assets\editor.ico</ApplicationIcon>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\OpenTurzx.App\OpenTurzx.App.csproj" />
+    <ProjectReference Include="..\OpenTurzx.Core\OpenTurzx.Core.csproj" />
+    <ProjectReference Include="..\OpenTurzx.App.ViewModels\OpenTurzx.App.ViewModels.csproj" />
+    <ProjectReference Include="..\OpenTurzx.Editor\OpenTurzx.Editor.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,13 @@
+{
+  "name": "FFmpeg (BtbN FFmpeg-Builds win64-gpl)",
+  "version": "n7.1.3-22-g40b336e650",
+  "spdx": "GPL-3.0-or-later",
+  "copyright": "Copyright (c) 2000-2025 the FFmpeg developers",
+  "url": "https://github.com/BtbN/FFmpeg-Builds/releases/download/autobuild-2025-12-31-14-28/ffmpeg-n7.1.3-22-g40b336e650-win64-gpl-7.1.zip",
+  "sha256": "c6823deb11f3f1cb4095a9b5396cfd7a4c2e013da0271d1294c45f25a06f42f2",
+  "sizeBytes": 156181011,
+  "zipRoot": "ffmpeg-n7.1.3-22-g40b336e650-win64-gpl-7.1",
+  "exeEntries": ["bin/ffmpeg.exe", "bin/ffprobe.exe"],
+  "sourceUrl": "https://github.com/FFmpeg/FFmpeg/archive/40b336e65043cbde6136ed338a18e3941dd0e6da.tar.gz",
+  "buildRecipeUrl": "https://github.com/BtbN/FFmpeg-Builds/tree/autobuild-2025-12-31-14-28"
+}

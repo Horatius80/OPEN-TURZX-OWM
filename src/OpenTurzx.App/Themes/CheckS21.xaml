@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Copyright (c) Open-TURZX-OWM contributors -->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:motion="clr-namespace:OpenTurzx.App.Motion">
+    <!-- S25d: shared checkbox style (moved from SettingsView, unchanged) -->
+        <Style x:Key="S20.Focus"><Setter Property="Control.Template"><Setter.Value><ControlTemplate><Rectangle Margin="1" StrokeThickness="1" SnapsToDevicePixels="True" Stroke="{DynamicResource Tok.Accent}"/></ControlTemplate></Setter.Value></Setter></Style>
+        <!-- S33: S20.Btn shared (moved from SettingsView, unchanged) so new windows reuse it -->
+        <!-- T13C: ONE shared drop-down item style (Settings + DevSub); dark hover 383838 / selected 1A5091, light keeps S20 look -->
+        <Style x:Key="S27.ComboItem" TargetType="ComboBoxItem">
+            <Setter Property="Foreground" Value="{DynamicResource Brush.Popup.ItemFg}"/><Setter Property="FontSize" Value="17"/>
+            <Setter Property="FocusVisualStyle" Value="{StaticResource S20.Focus}"/>
+            <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ComboBoxItem">
+                <Grid Height="23" SnapsToDevicePixels="True">
+                    <Border x:Name="Bd" CornerRadius="2" Background="{DynamicResource S18.Br.Clear}"/>
+                    <Border x:Name="Hv" CornerRadius="2" Opacity="0" motion:UiMotion.FadeOpacity="0" IsHitTestVisible="False" Background="{DynamicResource Brush.Popup.Hover}"/>
+                    <Border x:Name="Sel" CornerRadius="2" Opacity="0" motion:UiMotion.FadeOpacity="0" IsHitTestVisible="False" Background="{DynamicResource Brush.Popup.Selected}"/>
+                    <ContentPresenter x:Name="Tx" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                </Grid>
+                <ControlTemplate.Triggers>
+                    <Trigger Property="IsHighlighted" Value="True"><Setter TargetName="Tx" Property="TextElement.FontWeight" Value="{DynamicResource Popup.ItemHoverWeight}"/><Setter TargetName="Hv" Property="motion:UiMotion.FadeOpacity" Value="1"/></Trigger>
+                    <Trigger Property="IsSelected" Value="True"><Setter TargetName="Tx" Property="TextElement.FontWeight" Value="{DynamicResource Popup.ItemHoverWeight}"/><Setter TargetName="Sel" Property="motion:UiMotion.FadeOpacity" Value="1"/></Trigger>
+                </ControlTemplate.Triggers>
+            </ControlTemplate></Setter.Value></Setter>
+        </Style>
+        <Style x:Key="S20.Btn" TargetType="Button">
+            <Setter Property="Foreground" Value="{DynamicResource S18.Br.BtnText}"/><Setter Property="FontSize" Value="21"/><Setter Property="Background" Value="{DynamicResource S18.Br.BtnFill}"/>
+            <Setter Property="FocusVisualStyle" Value="{StaticResource S20.Focus}"/>
+            <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+                <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="4"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                <ControlTemplate.Triggers><Trigger Property="IsEnabled" Value="False"><Setter Property="Background" Value="{DynamicResource S18.Br.BtnOffFill}"/><Setter Property="Foreground" Value="{DynamicResource S18.Br.BtnOffText}"/></Trigger></ControlTemplate.Triggers>
+            </ControlTemplate></Setter.Value></Setter>
+        </Style>
+        <Style x:Key="S21.Check" TargetType="CheckBox">
+            <Setter Property="FocusVisualStyle" Value="{StaticResource S20.Focus}"/><Setter Property="Foreground" Value="{DynamicResource S18.Br.FF000000}"/><Setter Property="FontSize" Value="15"/><Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="CheckBox">
+                <DockPanel LastChildFill="True" MinHeight="24" Background="{DynamicResource S18.Br.Clear}">
+                    <Border DockPanel.Dock="Left" VerticalAlignment="Top" Margin="0,4,0,0" Width="13" Height="13" BorderThickness="1" BorderBrush="{DynamicResource S18.Br.FF707070}" Background="{DynamicResource S18.Br.FFFFFFFF}"><Path x:Name="Tick" Visibility="Collapsed" Data="M1,5 L4,8 L10,1" Stroke="{DynamicResource S18.Br.FF000000}" StrokeThickness="2"/></Border>
+                    <ContentPresenter Margin="6,0,0,0" VerticalAlignment="Top"><ContentPresenter.Resources><Style TargetType="TextBlock"><Setter Property="TextWrapping" Value="Wrap"/></Style></ContentPresenter.Resources></ContentPresenter>
+                </DockPanel>
+                <ControlTemplate.Triggers>
+                    <Trigger Property="IsChecked" Value="True"><Setter TargetName="Tick" Property="Visibility" Value="Visible"/></Trigger>
+                    <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.5"/></Trigger>
+                </ControlTemplate.Triggers>
+            </ControlTemplate></Setter.Value></Setter>
+        </Style>
+        <!-- S29: theme radio with the S21.Check square box + tick (same brushes, light/dark via the shared keys) -->
+        <Style x:Key="S21.RadioSquare" TargetType="RadioButton">
+            <Setter Property="FocusVisualStyle" Value="{StaticResource S20.Focus}"/><Setter Property="Foreground" Value="{DynamicResource S18.Br.FF000000}"/><Setter Property="FontSize" Value="15"/><Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="RadioButton">
+                <StackPanel Orientation="Horizontal" MinHeight="24" Background="{DynamicResource S18.Br.Clear}">
+                    <Border VerticalAlignment="Center" Width="13" Height="13" BorderThickness="1" BorderBrush="{DynamicResource S18.Br.FF707070}" Background="{DynamicResource S18.Br.FFFFFFFF}"><Path x:Name="Tick" Visibility="Collapsed" Data="M1,5 L4,8 L10,1" Stroke="{DynamicResource S18.Br.FF000000}" StrokeThickness="2"/></Border>
+                    <ContentPresenter Margin="6,0,0,0" VerticalAlignment="Center"/>
+                </StackPanel>
+                <ControlTemplate.Triggers>
+                    <Trigger Property="IsChecked" Value="True"><Setter TargetName="Tick" Property="Visibility" Value="Visible"/></Trigger>
+                    <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.5"/></Trigger>
+                </ControlTemplate.Triggers>
+            </ControlTemplate></Setter.Value></Setter>
+        </Style>
+        <!-- T064 S1: Settings S20/S21 styles shared (moved from SettingsView, unchanged) -->
+        <Style x:Key="S20.Combo" TargetType="ComboBox">
+            <Setter Property="ItemContainerStyle" Value="{StaticResource S27.ComboItem}"/>
+            <Setter Property="FocusVisualStyle" Value="{StaticResource S20.Focus}"/>
+            <Setter Property="Background" Value="{DynamicResource S18.ComboFace}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource S18.Br.Clear}"/><Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Foreground" Value="{DynamicResource S18.Br.FF000000}"/>
+            <Setter Property="ToolTip" Value="{Binding SelectionBoxItem, RelativeSource={RelativeSource Self}}"/>
+            <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ComboBox">
+                <Grid SnapsToDevicePixels="True">
+                    <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"/>
+                    <ContentPresenter x:Name="ContentSite" Margin="4,0,24,0" VerticalAlignment="Center" HorizontalAlignment="Stretch" IsHitTestVisible="False" Content="{TemplateBinding SelectionBoxItem}" TextElement.FontSize="17" TextElement.Foreground="{TemplateBinding Foreground}"><ContentPresenter.Resources><Style TargetType="TextBlock"><Setter Property="TextTrimming" Value="CharacterEllipsis"/><Setter Property="TextWrapping" Value="NoWrap"/></Style></ContentPresenter.Resources></ContentPresenter>
+                    <Path x:Name="Ar" Data="M0,0 L14,0 L7,8 Z" Fill="{TemplateBinding Foreground}" Width="14" Height="8" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,12,0" IsHitTestVisible="False"/>
+                    <ToggleButton Focusable="False" ClickMode="Press" IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}"><ToggleButton.Template><ControlTemplate TargetType="ToggleButton"><Border Background="{DynamicResource S18.Br.Clear}"/></ControlTemplate></ToggleButton.Template></ToggleButton>
+                    <Popup IsOpen="{TemplateBinding IsDropDownOpen}" Placement="Bottom" AllowsTransparency="True" PopupAnimation="{DynamicResource Motion.Popup}" Focusable="False">
+                        <Border x:Name="DropDownBorder" MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}" BorderThickness="2" CornerRadius="1,1,3,3" BorderBrush="{DynamicResource Brush.Popup.Border}" Background="{DynamicResource Brush.Popup.Bg}"><ItemsPresenter/></Border>
+                    </Popup>
+                </Grid>
+                <ControlTemplate.Triggers><Trigger Property="IsEnabled" Value="False"><Setter TargetName="ContentSite" Property="TextElement.Foreground" Value="{DynamicResource S18.Br.FFD2D2D2}"/><Setter TargetName="Ar" Property="Fill" Value="{DynamicResource S18.Br.FFD2D2D2}"/></Trigger></ControlTemplate.Triggers>
+            </ControlTemplate></Setter.Value></Setter>
+        </Style>
+        <Style x:Key="S21.Lbl" TargetType="TextBlock"><Setter Property="Foreground" Value="{DynamicResource S18.Br.FF000000}"/><Setter Property="FontSize" Value="17"/></Style>
+        <Style x:Key="S21.LblB" TargetType="TextBlock" BasedOn="{StaticResource S21.Lbl}"><Setter Property="FontWeight" Value="Bold"/><Setter Property="TextWrapping" Value="Wrap"/></Style>
+        <Style x:Key="S21.BtnBlue" TargetType="Button" BasedOn="{StaticResource S20.Btn}"><Setter Property="Background" Value="{DynamicResource S21.Br.BtnBlueFill}"/>
+            <Setter Property="ContentTemplate"><Setter.Value><DataTemplate><Viewbox StretchDirection="DownOnly" Stretch="Uniform" Margin="6,0"><TextBlock Text="{Binding}"/></Viewbox></DataTemplate></Setter.Value></Setter>
+            <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+                <Border Background="{TemplateBinding Background}" CornerRadius="4"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+            </ControlTemplate></Setter.Value></Setter>
+        </Style>
+        <FontFamily x:Key="S21.BoldFont">pack://application:,,,/OpenTURZX;component/Assets/Fonts/#RobotoCondensed Book</FontFamily>
+        <Style x:Key="S21.BtnGrey" TargetType="Button" BasedOn="{StaticResource S21.BtnBlue}"><Setter Property="Background" Value="{DynamicResource Brush.Control.Border}"/><Setter Property="Foreground" Value="{DynamicResource S21.Br.BtnSecondaryInk}"/></Style>
+        <Style x:Key="S21.Text" TargetType="TextBox">
+            <Setter Property="Foreground" Value="{DynamicResource S18.Br.FF000000}"/><Setter Property="FontSize" Value="17"/>
+            <Setter Property="Background" Value="{DynamicResource Tok.Control.Bg}"/><Setter Property="BorderBrush" Value="{DynamicResource S18.Br.FF707070}"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/><Setter Property="Padding" Value="4,0"/>
+            <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="TextBox">
+                <Border x:Name="Bd" BorderThickness="1" BorderBrush="{TemplateBinding BorderBrush}" Background="{TemplateBinding Background}" SnapsToDevicePixels="True"><ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}"/></Border>
+                <ControlTemplate.Triggers>
+                    <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource Tok.Focus.Ring}"/></Trigger>
+                    <Trigger Property="IsEnabled" Value="False"><Setter Property="Foreground" Value="{DynamicResource S18.Br.FFD2D2D2}"/></Trigger>
+                </ControlTemplate.Triggers>
+            </ControlTemplate></Setter.Value></Setter>
+        </Style>
+</ResourceDictionary>

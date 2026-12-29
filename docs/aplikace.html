@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="cs" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Příručka aplikace — Open-TURZX-OWM</title>
+  <link rel="stylesheet" href="assets/guide.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="index.html">
+        <img src="images/logo.png" alt="Open-TURZX-OWM" />
+        <span>Open-TURZX-OWM</span>
+      </a>
+      <nav class="nav-links">
+        <a href="index.html">Úvod</a>
+        <a class="active" href="aplikace.html">Příručka aplikace</a>
+        <a href="editor.html">Příručka editoru</a>
+        <a href="https://github.com/Horatius80/OPEN-TURZX-OWM" target="_blank" rel="noopener">GitHub</a>
+        <a class="lang-switch" href="en/app.html" title="Switch to English">EN</a>
+        <button id="themeToggle" class="theme-btn" type="button">☀️ Světlý</button>
+      </nav>
+    </div>
+  </header>
+
+  <div class="guide-layout">
+    <aside class="toc">
+      <div class="toc-title">Obsah — Aplikace</div>
+      <a href="#start">1. Rychlý start</a>
+      <a href="#informace">2. Karta Informace</a>
+      <a href="#zarizeni">3. Zařízení &amp; motivy</a>
+      <a href="#system">4. Karta Systém</a>
+      <a href="#senzory">5. Nastavení senzorů</a>
+      <a href="#pocasi">6. Počasí OWM &amp; vzhled</a>
+      <a href="#slozky">7. Motivy, videa &amp; O aplikaci</a>
+      <a href="#faq">8. Řešení potíží</a>
+    </aside>
+
+    <main class="content">
+      <div class="page-head">
+        <h1>Příručka aplikace Open-TURZX-OWM</h1>
+        <p>Přehled všech karet aplikace na skutečných snímcích obrazovky — od prvního spuštění po počasí a detailní telemetrii.</p>
+      </div>
+
+      <section id="start" class="section-card">
+        <h2><span class="step-num">1</span> Rychlý start a požadavky</h2>
+        <div class="steps-4">
+          <div class="step-tile">
+            <b>Windows 10 / 11 (64-bit)</b>
+            <span>Stáhněte ZIP z GitHub Releases a rozbalte do libovolné složky (např. <code>C:\Apps\OpenTURZX\</code>).</span>
+          </div>
+          <div class="step-tile">
+            <b>Ovladač PawnIO</b>
+            <span>Nainstalujte podepsaný ovladač z <a href="https://pawnio.eu/" target="_blank" rel="noopener">pawnio.eu</a> pro čtení teplot CPU, VRM, RAM a ventilátorů bez blokace anti-cheatem.</span>
+          </div>
+          <div class="step-tile">
+            <b>Připojte USB displej</b>
+            <span>Připojte TURZX displej do USB portu. Při startu jej aplikace automaticky rozpozná na úvodní obrazovce.</span>
+          </div>
+          <div class="step-tile">
+            <b>Spusťte OpenTURZX.exe</b>
+            <span>Při prvním spuštění můžete rovnou importovat motivy a videa z původní aplikace TURZX.</span>
+          </div>
+        </div>
+        <div class="warn"><strong>Pozor:</strong> Nespouštějte současně originální aplikaci TURZX a Open-TURZX-OWM — obě by soupeřily o stejný USB port displeje.</div>
+      </section>
+
+      <section id="informace" class="section-card">
+        <h2><span class="step-num">2</span> Karta Informace (hlavní přehled)</h2>
+        <figure class="shot">
+          <img src="images/guide/app-dashboard.png" alt="Karta Informace — živý přehled PC" />
+          <figcaption>Živý přehled zatížení CPU, GPU, RAM, sítě a disků přímo v aplikaci.</figcaption>
+        </figure>
+        <ul class="clean-list" style="margin-top:14px;">
+          <li><strong>CPU &amp; GPU:</strong> aktuální vytížení, teplota, takt a živý graf historie.</li>
+          <li><strong>RAM &amp; Úložiště:</strong> využitá paměť a zaplnění připojených disků.</li>
+          <li><strong>Síť:</strong> okamžitá rychlost stahování a odesílání vybraného adaptéru.</li>
+          <li><strong>Levý panel:</strong> rychlé přepínání mezi kartami <em>Informace</em>, <em>Nastavení</em>, <em>Systém</em> a připojeným displejem (např. <code>Turzx 8.8"</code>).</li>
+        </ul>
+      </section>
+
+      <section id="zarizeni" class="section-card">
+        <h2><span class="step-num">3</span> Ovládání displeje a výběr motivu</h2>
+        <div class="split-visual">
+          <div>
+            <ul class="clean-list">
+              <li><strong>Náhled motivu:</strong> šipkami vlevo/vpravo listujete motivy, stejně jako v rozbalovacím seznamu <em>Motivy</em>.</li>
+              <li><strong>Ikona editoru (tužka):</strong> otevře menu <em>Nový motiv</em>, <em>Upravit aktuální motiv</em> nebo <em>Otevřít motiv…</em></li>
+              <li><strong>Ikona přejmenování (A):</strong> přejmenuje vybraný motiv přímo v seznamu.</li>
+              <li><strong>Otočení &amp; Jas:</strong> změna orientace (<code>0° / 90° / 180° / 270°</code>) a plynulý posuvník jasu se aplikují okamžitě.</li>
+              <li><strong>Pozadí / Zastavit:</strong> <em>Pozadí</em> nahraje video pozadí do paměti displeje, <em>Zastavit</em> pozastaví vykreslování.</li>
+              <li><strong>Zobrazit data:</strong> přepíná živou telemetrii na displeji.</li>
+            </ul>
+            <div class="tip"><strong>Tip:</strong> Změny jasu, otočení i přepnutí motivu probíhají okamžitě za chodu bez nutnosti restartu.</div>
+          </div>
+          <figure class="shot">
+            <img src="images/guide/app-device.png" alt="Karta zařízení Turzx 8.8 s náhledem motivu a menu editoru" />
+            <figcaption>Karta připojeného displeje s náhledem motivu a menu editoru.</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section id="system" class="section-card">
+        <h2><span class="step-num">4</span> Karta Systém (detailní telemetrie HW)</h2>
+        <figure class="shot">
+          <img src="images/guide/app-sysinfo.png" alt="Karta Systém — detailní přehled všech senzorů PC" />
+          <figcaption>Detailní karty CPU, GPU, Základní deska, RAM, Úložiště, Síť a Ventilátory.</figcaption>
+        </figure>
+        <ul class="clean-list" style="margin-top:14px;">
+          <li><strong>CPU:</strong> celkové zatížení, nejzatíženější jádro (<em>Max. jádro</em>), takt, teplota, <code>CCD1 / CCD2</code>, příkon (W) a napětí (V).</li>
+          <li><strong>GPU:</strong> celková <code>VRAM</code> (např. <code>16 GiB</code>), zatížení, <em>Video Engine</em>, takt jádra i <code>VRAM</code>, teplota <em>Hot Spot / VRAM</em>, příkon a otáčky ventilátoru v <code>RPM</code>.</li>
+          <li><strong>Základní deska &amp; RAM:</strong> teplota <code>VRM</code> a čipsetu (<code>PCH</code>), přehled modulů RAM a <em>Využito / Volná</em>.</li>
+          <li><strong>Úložiště, Síť &amp; Ventilátory:</strong> volné místo + zdraví SSD (S.M.A.R.T.), grafy <em>Staženo / Odesláno</em> a všechny detekované ventilátory (CPU, OPT, pumpa, skříň).</li>
+        </ul>
+      </section>
+
+      <section id="senzory" class="section-card">
+        <h2><span class="step-num">5</span> Nastavení — Senzory a import motivů</h2>
+        <div class="split-visual narrow-img">
+          <div>
+            <ul class="clean-list">
+              <li><strong>Síťové rozhraní &amp; Jednotky sítě:</strong> zvolte sledovaný adaptér a přepněte mezi bajty (<code>KiB/s, MiB/s</code>) a bity (<code>Kb/s, Mb/s</code>).</li>
+              <li><strong>CPU senzory (Teplota / Napětí / Využití):</strong> výběr zdroje pro hlavní přehled — seznam zobrazuje pouze celkové senzory CPU.</li>
+              <li><strong>GPU &amp; Ventilátory:</strong> volba sledované grafiky a tlačítko <strong>Volby</strong> pro výběr dostupných kanálů ventilátorů na základní desce.</li>
+              <li><strong>Model CPU / GPU / Velikost RAM:</strong> při zaškrtnutí <em>Auto</em> se doplní automaticky; po odškrtnutí můžete zadat vlastní popisek.</li>
+              <li><strong>Import motivů:</strong> převede motivy i videa z původní aplikace TURZX do složky vaší nové aplikace.</li>
+            </ul>
+            <div class="tip"><strong>Poznámka:</strong> Položky označené hvězdičkou dole vyžadují po uložení restart aplikace; ostatní se projeví ihned.</div>
+          </div>
+          <figure class="shot">
+            <img src="images/guide/app-settings-sensors.png" alt="Nastavení — levý sloupec se senzory a importem motivů" />
+            <figcaption>Levá část karty Nastavení — senzory, ventilátory a import motivů.</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section id="pocasi" class="section-card">
+        <h2><span class="step-num">6</span> Nastavení — Počasí OWM, jazyk a vzhled</h2>
+        <div class="split-visual narrow-img">
+          <div>
+            <ul class="clean-list">
+              <li><strong>Počasí OWM:</strong> klikněte na modré tlačítko <strong>Počasí OWM</strong> a vložte zdarma získaný API klíč z <a href="https://openweathermap.org/api" target="_blank" rel="noopener">openweathermap.org</a>.</li>
+              <li><strong>Výběr města:</strong> napište město do pole <em>Zadejte město</em> → <strong>Hledat</strong> → vyberte z rozbalovacího seznamu.</li>
+              <li><strong>Jazyk rozhraní:</strong> podpora 14 jazyků (včetně <code>Čeština</code>, <code>Slovenčina</code>, <code>Українська</code>) nebo <em>Automatické</em> dle Windows.</li>
+              <li><strong>Volby provozu:</strong> <em>Automatický start</em>, <em>Imperiální jednotky</em> (<code>°F</code>), <em>Zakázat HDD</em> (nebudí spící disky), <em>Zpoždění spuštění</em>.</li>
+              <li><strong>Vzhled aplikace:</strong> přepínač <em>Světlý / Tmavý / Systémový</em>, <em>Animace v aplikaci</em> a 4stupňová <strong>Váha písma</strong>.</li>
+              <li><strong>Spodní nástroje:</strong> <em>Vytvořit zástupce editoru</em> na ploše, <em>Vymazat cache</em> a <em>Stáhnout log</em> pro podporu.</li>
+            </ul>
+          </div>
+          <figure class="shot">
+            <img src="images/guide/app-settings-weather.png" alt="Nastavení — pravý sloupec s počasím OWM, jazykem a vzhledem" />
+            <figcaption>Pravá část karty Nastavení — počasí, jazyk a vzhled aplikace.</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section id="slozky" class="section-card">
+        <h2><span class="step-num">7</span> Kde jsou motivy, videa a okno O aplikaci</h2>
+        <div class="split-visual">
+          <div>
+            <ul class="clean-list">
+              <li><strong>Uživatelské motivy:</strong> <code>%APPDATA%\OpenTURZX\themes\&lt;rozlišení&gt;\</code> (např. <code>4801920</code>). Při aktualizaci aplikace o své motivy nikdy nepřijdete.</li>
+              <li><strong>Videa na pozadí:</strong> <code>%APPDATA%\OpenTURZX\videos\&lt;rozlišení&gt;\</code>.</li>
+              <li><strong>Okno O aplikaci:</strong> otevřete odkazem <em>Více</em> v levém dolním rohu — najdete zde odkaz na GitHub, oficiální stránku ke stažení TURZX i kompletní licence.</li>
+            </ul>
+          </div>
+          <figure class="shot">
+            <img src="images/guide/app-about.png" alt="Okno O aplikaci Open TURZX OWM" />
+            <figcaption>Okno O aplikaci s odkazy na projekt, stažení od výrobce a licence.</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section id="faq" class="section-card">
+        <h2><span class="step-num">8</span> Rychlé řešení potíží</h2>
+        <table class="mini-table">
+          <thead><tr><th>Situace</th><th>Řešení</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Displej se nezobrazí</strong></td><td>Ukončete originální aplikaci TURZX, zkontrolujte USB kabel a klikněte na <em>Obnovit</em>.</td></tr>
+            <tr><td><strong>Chybí teplota CPU nebo VRM</strong></td><td>Nainstalujte ovladač <strong>PawnIO</strong> (<a href="https://pawnio.eu/" target="_blank" rel="noopener">pawnio.eu</a>) a restartujte aplikaci.</td></tr>
+            <tr><td><strong>Počasí neukazuje data</strong></td><td>Zkontrolujte zadaný OpenWeatherMap API klíč v <em>Počasí OWM</em> a vybrané město. Nový klíč se na OWM aktivuje do 15–60 minut.</td></tr>
+            <tr><td><strong>Vlastní motiv potřebuje úpravu</strong></td><td>Na kartě displeje klikněte na ikonu tužky → <em>Upravit aktuální motiv</em> (<a href="editor.html">Příručka editoru →</a>).</td></tr>
+          </tbody>
+        </table>
+      </section>
+    </main>
+  </div>
+
+  <footer>
+    <span>Open-TURZX-OWM • Uživatelská příručka aplikace</span>
+    <span><a href="editor.html">Pokračovat na Příručku editoru →</a></span>
+  </footer>
+  <script src="assets/guide.js"></script>
+</body>
+</html>

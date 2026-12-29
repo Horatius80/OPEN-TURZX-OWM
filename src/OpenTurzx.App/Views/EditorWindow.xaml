@@ -1,0 +1,403 @@
+﻿<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Copyright (c) Open-TURZX-OWM contributors -->
+<!-- S15 P5: owner-attested copy of the Studio MainWindow layout (group A). Brush keys mapped to Studio.*, ids/strings/bindings re-targeted to EditorViewModel. -->
+<Window x:Class="OpenTurzx.App.Views.EditorWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:l="clr-namespace:OpenTurzx.App.Editor.Infrastructure"
+        xmlns:ed="clr-namespace:OpenTurzx.App.Editor"
+        xmlns:sb="clr-namespace:OpenTurzx.App.Editor.Views"
+        xmlns:ded="clr-namespace:OpenTurzx.App.Editor.Dialogs"
+        Width="1440" Height="900" MinWidth="800" MinHeight="800"
+        Background="{DynamicResource Studio.Bg}" Foreground="{DynamicResource Studio.Text}" FontFamily="{DynamicResource Studio.UiFont}" FontSize="13"
+        ShowActivated="False" ShowInTaskbar="False" ResizeMode="CanResize"
+        Icon="pack://application:,,,/OpenTURZX;component/Assets/editor.ico"
+        UseLayoutRounding="True" SnapsToDevicePixels="True" TextOptions.TextFormattingMode="Ideal">
+    <Window.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/OpenTURZX;component/Themes/StudioStyles.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+            <BooleanToVisibilityConverter x:Key="B2V"/>
+        </ResourceDictionary>
+    </Window.Resources>
+    <Window.InputBindings>
+        <KeyBinding Key="N" Modifiers="Ctrl" Command="{Binding MenuCommands[File.New]}"/>
+        <KeyBinding Key="O" Modifiers="Ctrl" Command="{Binding MenuCommands[File.Open]}"/>
+        <KeyBinding Key="S" Modifiers="Ctrl" Command="{Binding MenuCommands[File.Save]}"/>
+        <KeyBinding Key="S" Modifiers="Ctrl+Shift" Command="{Binding MenuCommands[File.SaveAs]}"/>
+        <KeyBinding Key="Z" Modifiers="Ctrl" Command="{Binding MenuCommands[History.Undo]}"/>
+        <KeyBinding Key="Y" Modifiers="Ctrl" Command="{Binding MenuCommands[History.Redo]}"/>
+        <KeyBinding Key="D0" Modifiers="Ctrl" Command="{Binding MenuCommands[View.Fit]}"/>
+        <KeyBinding Key="D1" Modifiers="Ctrl" Command="{Binding MenuCommands[View.Actual100]}"/>
+    </Window.InputBindings>
+    <Grid Background="{DynamicResource Studio.Bg}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Command bar -->
+        <Border x:Name="ToolbarBorder" Grid.Row="0" Background="{DynamicResource Studio.Surface}" BorderBrush="{DynamicResource Studio.Border}" BorderThickness="0,0,0,1" Padding="8,8">
+            <DockPanel LastChildFill="False">
+                <StackPanel x:Name="ToolbarLeft" DockPanel.Dock="Left" Orientation="Horizontal" ButtonBase.Click="OnToolbarClick">
+                    <Button Style="{StaticResource CmdButton}" AutomationProperties.AutomationId="Edt.New" AutomationProperties.Name="{l:T edt.tb.file.new}" Command="{Binding MenuCommands[File.New]}" ToolTip="{l:T edt.tb.file.new.shortcut}">
+                        <l:TbContent AutomationProperties.AutomationId="Edt.Tb.File.New"><TextBlock Style="{StaticResource Glyph}" Text="&#xE8A5;"/><TextBlock Text="{l:T edt.tb.file.new}"/></l:TbContent>
+                    </Button>
+                    <Button Style="{StaticResource CmdButton}" AutomationProperties.AutomationId="Edt.Import" AutomationProperties.Name="{l:T edt.tb.file.open}" Command="{Binding MenuCommands[File.Open]}" ToolTip="{l:T edt.tb.file.open.shortcut}">
+                        <l:TbContent AutomationProperties.AutomationId="Edt.Tb.File.Open"><TextBlock Style="{StaticResource Glyph}" Text="&#xE8E5;"/><TextBlock Text="{l:T edt.tb.file.open}"/></l:TbContent>
+                    </Button>
+                    <Button Style="{StaticResource CmdButton}" AutomationProperties.AutomationId="Edt.Save" AutomationProperties.Name="{l:T edt.tb.file.save}" Command="{Binding MenuCommands[File.Save]}" ToolTip="{l:T edt.tb.file.save.shortcut}">
+                        <l:TbContent AutomationProperties.AutomationId="Edt.Tb.File.Save"><TextBlock Style="{StaticResource Glyph}" Text="&#xE74E;"/><TextBlock Text="{l:T edt.tb.file.save}"/></l:TbContent>
+                    </Button>
+                    <Button Style="{StaticResource CmdButton}" AutomationProperties.AutomationId="Edt.SaveAs" AutomationProperties.Name="{l:T edt.tb.file.saveas}" Command="{Binding MenuCommands[File.SaveAs]}" ToolTip="{l:T edt.tb.file.saveas}">
+                        <l:TbContent AutomationProperties.AutomationId="Edt.Tb.File.SaveAs"><TextBlock Style="{StaticResource Glyph}" Text="&#xE792;"/><TextBlock Text="{l:T edt.tb.file.saveas}"/></l:TbContent>
+                    </Button>
+                    <Button Style="{StaticResource CmdButton}" AutomationProperties.AutomationId="Edt.Export" AutomationProperties.Name="{l:T edt.tb.file.apply}" Command="{Binding MenuCommands[File.Apply]}" ToolTip="{l:T edt.tb.file.apply}">
+                        <l:TbContent AutomationProperties.AutomationId="Edt.Tb.File.Apply"><TextBlock Style="{StaticResource Glyph}" Text="&#xE768;"/><TextBlock Text="{l:T edt.tb.file.apply}"/></l:TbContent>
+                    </Button>
+                    <Button Style="{StaticResource CmdButton}" AutomationProperties.AutomationId="Edt.ExportTur" AutomationProperties.Name="{l:T edt.tb.file.export}" Command="{Binding MenuCommands[File.Export]}" ToolTip="{l:T edt.tb.file.export}">
+                        <l:TbContent AutomationProperties.AutomationId="Edt.Tb.File.Export"><TextBlock Style="{StaticResource Glyph}" Text="&#xEDE1;"/><TextBlock Text="{l:T edt.tb.file.export}"/></l:TbContent>
+                    </Button>
+                    <Border Style="{StaticResource Sep}"/>
+                    <Button Style="{StaticResource CmdButton}" AutomationProperties.AutomationId="Edt.Undo" AutomationProperties.Name="{l:T edt.tb.history.undo}" Command="{Binding MenuCommands[History.Undo]}" ToolTip="{l:T edt.tb.history.undo}">
+                        <TextBlock Style="{StaticResource Glyph}" AutomationProperties.AutomationId="Edt.Tb.History.Undo" Text="&#xE7A7;"/>
+                    </Button>
+                    <Button Style="{StaticResource CmdButton}" AutomationProperties.AutomationId="Edt.Redo" AutomationProperties.Name="{l:T edt.tb.history.redo}" Command="{Binding MenuCommands[History.Redo]}" ToolTip="{l:T edt.tb.history.redo}">
+                        <TextBlock Style="{StaticResource Glyph}" AutomationProperties.AutomationId="Edt.Tb.History.Redo" Text="&#xE7A6;"/>
+                    </Button>
+                    <Border Style="{StaticResource Sep}"/>
+                    <Button Style="{StaticResource CmdButton}" AutomationProperties.AutomationId="Edt.Tb.View.ZoomOut" AutomationProperties.Name="{l:T edt.tb.view.zoomout}" Command="{Binding MenuCommands[View.ZoomOut]}" ToolTip="{l:T edt.tb.view.zoomout}">
+                        <TextBlock Style="{StaticResource Glyph}" Text="&#xE71F;"/>
+                    </Button>
+                    <TextBlock x:Name="ToolbarZoomText" Width="52" TextAlignment="Center" VerticalAlignment="Center" Text="100%"/>
+                    <Button Style="{StaticResource CmdButton}" AutomationProperties.AutomationId="Edt.Tb.View.ZoomIn" AutomationProperties.Name="{l:T edt.tb.view.zoomin}" Command="{Binding MenuCommands[View.ZoomIn]}" ToolTip="{l:T edt.tb.view.zoomin}">
+                        <TextBlock Style="{StaticResource Glyph}" Text="&#xE8A3;"/>
+                    </Button>
+                    <Button Style="{StaticResource CmdButton}" AutomationProperties.AutomationId="Edt.Tb.View.Fit" AutomationProperties.Name="{l:T edt.tb.view.fit}" Command="{Binding MenuCommands[View.Fit]}" ToolTip="{l:T edt.tb.view.fit}">
+                        <l:TbContent><TextBlock Style="{StaticResource Glyph}" Text="&#xE9A6;"/><TextBlock Text="{l:T edt.tb.view.fit}"/></l:TbContent>
+                    </Button>
+                    <Button Style="{StaticResource CmdButton}" AutomationProperties.AutomationId="Edt.Tb.View.Actual100" AutomationProperties.Name="{l:T edt.tb.view.actual100}" Command="{Binding MenuCommands[View.Actual100]}" ToolTip="{l:T edt.tb.view.actual100.shortcut}">
+                        <TextBlock Text="100%"/>
+                    </Button>
+                    <Border Style="{StaticResource Sep}"/>
+                    <ToggleButton Style="{StaticResource CmdToggle}" AutomationProperties.AutomationId="Edt.Tb.Data.SampleToggle" Click="OnSampleDataToggleClick" AutomationProperties.Name="{l:T edt.tb.data.sampletoggle}" ToolTip="{l:T edt.tb.data.sampletoggle}" IsChecked="{Binding SampleData, Mode=OneWay}">
+                        <l:TbContent><TextBlock Style="{StaticResource Glyph}" Text="&#xE9D9;"/><TextBlock Text="{l:T edt.tb.data.sampletoggle}"/></l:TbContent>
+                    </ToggleButton>
+                    <ToggleButton Style="{StaticResource CmdToggle}" AutomationProperties.AutomationId="Edt.Tb.Data.SamplePanel" Click="OnSamplePanelToggleClick" AutomationProperties.Name="{l:T edt.tb.data.samplepanel}" ToolTip="{l:T edt.tb.data.samplepanel}">
+                        <TextBlock Style="{StaticResource Glyph}" Text="&#xE9E9;"/>
+                    </ToggleButton>
+                    <Button Style="{StaticResource CmdButton}" AutomationProperties.AutomationId="Edt.Tb.Data.Preview" AutomationProperties.Name="{l:T edt.tb.data.preview}" Command="{Binding MenuCommands[Data.Preview]}" ToolTip="{l:T edt.tb.data.preview}">
+                        <l:TbContent><TextBlock Style="{StaticResource Glyph}" Text="&#xE768;"/><TextBlock Text="{l:T edt.tb.data.preview}"/></l:TbContent>
+                    </Button>
+                    <Border Style="{StaticResource Sep}"/>
+                    <Grid>
+                        <ToggleButton x:Name="ArrangeBtn" AutomationProperties.AutomationId="Edt.Tb.Align" AutomationProperties.Name="{l:T edt.tb.align}" Style="{StaticResource CmdToggle}" ToolTip="{l:T edt.tb.align.tip}">
+                            <l:TbContent><TextBlock Style="{StaticResource Glyph}" Text="&#xE8E4;"/><TextBlock Text="{l:T edt.tb.align}"/><TextBlock Style="{StaticResource Glyph}" FontSize="9" Text="&#xE70D;"/></l:TbContent>
+                        </ToggleButton>
+                        <Popup IsOpen="{Binding IsChecked, ElementName=ArrangeBtn, Mode=TwoWay}" PlacementTarget="{Binding ElementName=ArrangeBtn}" Placement="Bottom" StaysOpen="False" AllowsTransparency="True" PopupAnimation="{DynamicResource Motion.Popup}">
+                            <Border Margin="8" Background="{DynamicResource Studio.Surface}" BorderBrush="{DynamicResource Studio.Border}" BorderThickness="1" CornerRadius="6" MinWidth="200" Padding="4">
+                                <Border.Effect><DropShadowEffect BlurRadius="12" ShadowDepth="2" Opacity="0.3"/></Border.Effect>
+                                <StackPanel ButtonBase.Click="OnPopupClick">
+                                    <Button Style="{StaticResource MenuBtn}" AutomationProperties.AutomationId="Edt.Tb.Align.Left" l:MenuAttach.Icon="{StaticResource IcoArr_L}" Command="{Binding MenuCommands[Align.Left]}" Content="{l:T edt.tb.align.left}"/>
+                                    <Button Style="{StaticResource MenuBtn}" AutomationProperties.AutomationId="Edt.Tb.Align.Centre" l:MenuAttach.Icon="{StaticResource IcoArr_C}" Command="{Binding MenuCommands[Align.Centre]}" Content="{l:T edt.tb.align.centre}"/>
+                                    <Button Style="{StaticResource MenuBtn}" AutomationProperties.AutomationId="Edt.Tb.Align.Right" l:MenuAttach.Icon="{StaticResource IcoArr_R}" Command="{Binding MenuCommands[Align.Right]}" Content="{l:T edt.tb.align.right}"/>
+                                    <Button Style="{StaticResource MenuBtn}" AutomationProperties.AutomationId="Edt.Tb.Align.Top" l:MenuAttach.Icon="{StaticResource IcoArr_T}" Command="{Binding MenuCommands[Align.Top]}" Content="{l:T edt.tb.align.top}"/>
+                                    <Button Style="{StaticResource MenuBtn}" AutomationProperties.AutomationId="Edt.Tb.Align.Middle" l:MenuAttach.Icon="{StaticResource IcoArr_M}" Command="{Binding MenuCommands[Align.Middle]}" Content="{l:T edt.tb.align.middle}"/>
+                                    <Button Style="{StaticResource MenuBtn}" AutomationProperties.AutomationId="Edt.Tb.Align.Bottom" l:MenuAttach.Icon="{StaticResource IcoArr_B}" Command="{Binding MenuCommands[Align.Bottom]}" Content="{l:T edt.tb.align.bottom}"/>
+                                    <Button Style="{StaticResource MenuBtn}" AutomationProperties.AutomationId="Edt.Tb.Align.DistributeH" l:MenuAttach.Icon="{StaticResource IcoArr_DH}" Command="{Binding MenuCommands[Align.DistributeH]}" Content="{l:T edt.tb.align.distributeh}"/>
+                                    <Button Style="{StaticResource MenuBtn}" AutomationProperties.AutomationId="Edt.Tb.Align.DistributeV" l:MenuAttach.Icon="{StaticResource IcoArr_DV}" Command="{Binding MenuCommands[Align.DistributeV]}" Content="{l:T edt.tb.align.distributev}"/>
+                                    <Button Style="{StaticResource MenuBtn}" AutomationProperties.AutomationId="Edt.Tb.Align.SameWidth" l:MenuAttach.Icon="{StaticResource IcoArr_SW}" Command="{Binding MenuCommands[Align.SameWidth]}" Content="{l:T edt.tb.align.samewidth}"/>
+                                    <Button Style="{StaticResource MenuBtn}" AutomationProperties.AutomationId="Edt.Tb.Align.SameHeight" l:MenuAttach.Icon="{StaticResource IcoArr_SH}" Command="{Binding MenuCommands[Align.SameHeight]}" Content="{l:T edt.tb.align.sameheight}"/>
+                                    <Button Style="{StaticResource MenuBtn}" AutomationProperties.AutomationId="Edt.Tb.Align.SameSize" l:MenuAttach.Icon="{StaticResource IcoArr_SS}" Command="{Binding MenuCommands[Align.SameSize]}" Content="{l:T edt.tb.align.samesize}"/>
+                                </StackPanel>
+                            </Border>
+                        </Popup>
+                    </Grid>
+                    <Border Style="{StaticResource Sep}"/>
+                    <Grid>
+                        <ToggleButton x:Name="AddBtn" AutomationProperties.AutomationId="Edt.Tb.Add" AutomationProperties.Name="{l:T edt.tb.add}" Style="{StaticResource CmdToggle}" ToolTip="{l:T edt.tb.add.tip}">
+                            <l:TbContent><TextBlock Style="{StaticResource Glyph}" Text="&#xE710;"/><TextBlock Text="{l:T edt.tb.add}"/><TextBlock Style="{StaticResource Glyph}" FontSize="9" Text="&#xE70D;"/></l:TbContent>
+                        </ToggleButton>
+                        <Popup IsOpen="{Binding IsChecked, ElementName=AddBtn, Mode=TwoWay}" PlacementTarget="{Binding ElementName=AddBtn}" Placement="Bottom" StaysOpen="False" AllowsTransparency="True" PopupAnimation="{DynamicResource Motion.Popup}">
+                            <Border Margin="8" Background="{DynamicResource Studio.Surface}" BorderBrush="{DynamicResource Studio.Border}" BorderThickness="1" CornerRadius="6" MinWidth="220" Padding="4">
+                                <Border.Effect><DropShadowEffect BlurRadius="12" ShadowDepth="2" Opacity="0.3"/></Border.Effect>
+                                <StackPanel ButtonBase.Click="OnPopupClick">
+                                    <Button Style="{StaticResource MenuBtn}" AutomationProperties.AutomationId="Edt.Tb.Add.Text" l:MenuAttach.Glyph="&#xE8D2;" Command="{Binding MenuCommands[Add.Text]}" Content="{l:T edt.tb.add.text}"/>
+                                    <Button Style="{StaticResource MenuBtn}" AutomationProperties.AutomationId="Edt.Tb.Add.Data" l:MenuAttach.Glyph="&#xE9D9;" Command="{Binding MenuCommands[Add.Data]}" Content="{l:T edt.tb.add.data}"/>
+                                    <Button Style="{StaticResource MenuBtn}" AutomationProperties.AutomationId="Edt.Tb.Add.StatusBar" l:MenuAttach.Glyph="&#xE855;" Command="{Binding MenuCommands[Add.StatusBar]}" Content="{l:T edt.tb.add.statusbar}"/>
+                                    <Button Style="{StaticResource MenuBtn}" AutomationProperties.AutomationId="Edt.Tb.Add.DynamicBar" l:MenuAttach.Glyph="&#xE9E9;" Command="{Binding MenuCommands[Add.DynamicBar]}" Content="{l:T edt.tb.add.dynamicbar}"/>
+                                    <Button Style="{StaticResource MenuBtn}" AutomationProperties.AutomationId="Edt.Tb.Add.ArcBar" l:MenuAttach.Glyph="&#xEB44;" Command="{Binding MenuCommands[Add.ArcBar]}" Content="{l:T edt.tb.add.arcbar}"/>
+                                    <Button Style="{StaticResource MenuBtn}" AutomationProperties.AutomationId="Edt.Tb.Add.Chart" l:MenuAttach.Glyph="&#xE9D2;" Command="{Binding MenuCommands[Add.Chart]}" Content="{l:T edt.tb.add.chart}"/>
+                                    <Button Style="{StaticResource MenuBtn}" AutomationProperties.AutomationId="Edt.Tb.Add.Clock" l:MenuAttach.Glyph="&#xE916;" Command="{Binding MenuCommands[Add.Clock]}" Content="{l:T edt.tb.add.clock}"/>
+                                    <Button Style="{StaticResource MenuBtn}" AutomationProperties.AutomationId="Edt.Tb.Add.Image" l:MenuAttach.Glyph="&#xE91B;" Command="{Binding MenuCommands[Add.Image]}" Content="{l:T edt.tb.add.image}"/>
+                                    <Button Style="{StaticResource MenuBtn}" AutomationProperties.AutomationId="Edt.Tb.Add.Animation" l:MenuAttach.Glyph="&#xE714;" Command="{Binding MenuCommands[Add.Animation]}" Content="{l:T edt.tb.add.animation}"/>
+                                </StackPanel>
+                            </Border>
+                        </Popup>
+                    </Grid>
+                    <Grid>
+                        <ToggleButton x:Name="OrientBtn" AutomationProperties.AutomationId="Edt.Tb.Orientation" AutomationProperties.Name="{l:T edt.tb.orientation}" Style="{StaticResource CmdToggle}" ToolTip="{l:T edt.tb.orientation.tip}">
+                            <l:TbContent><Grid><Path Style="{StaticResource ArrIcon}" Data="{StaticResource IcoOrient_H}"/></Grid><TextBlock Text="{l:T edt.tb.orientation}"/><TextBlock Style="{StaticResource Glyph}" FontSize="9" Text="&#xE70D;"/></l:TbContent>
+                        </ToggleButton>
+                        <Popup IsOpen="{Binding IsChecked, ElementName=OrientBtn, Mode=TwoWay}" PlacementTarget="{Binding ElementName=OrientBtn}" Placement="Bottom" StaysOpen="False" AllowsTransparency="True" PopupAnimation="{DynamicResource Motion.Popup}">
+                            <Border Margin="8" Background="{DynamicResource Studio.Surface}" BorderBrush="{DynamicResource Studio.Border}" BorderThickness="1" CornerRadius="6" MinWidth="200" Padding="4">
+                                <Border.Effect><DropShadowEffect BlurRadius="12" ShadowDepth="2" Opacity="0.3"/></Border.Effect>
+                                <StackPanel ButtonBase.Click="OnPopupClick">
+                                    <Button Style="{StaticResource MenuBtn}" AutomationProperties.AutomationId="Edt.Tb.Orientation.Horizontal" l:MenuAttach.Icon="{StaticResource IcoOrient_H}" Command="{Binding MenuCommands[Orientation.Horizontal]}" Content="{l:T edt.tb.orientation.horizontal}"/>
+                                    <Button Style="{StaticResource MenuBtn}" AutomationProperties.AutomationId="Edt.Tb.Orientation.Vertical" l:MenuAttach.Icon="{StaticResource IcoOrient_V}" Command="{Binding MenuCommands[Orientation.Vertical]}" Content="{l:T edt.tb.orientation.vertical}"/>
+                                </StackPanel>
+                            </Border>
+                        </Popup>
+                    </Grid>
+                    <Grid>
+                        <ToggleButton x:Name="BgBtn" AutomationProperties.AutomationId="Edt.Tb.Background" AutomationProperties.Name="{l:T edt.tb.background}" Style="{StaticResource CmdToggle}" ToolTip="{l:T edt.tb.background.tip}">
+                            <l:TbContent><TextBlock Style="{StaticResource Glyph}" Text="&#xEB9F;"/><TextBlock Text="{l:T edt.tb.background}"/><TextBlock Style="{StaticResource Glyph}" FontSize="9" Text="&#xE70D;"/></l:TbContent>
+                        </ToggleButton>
+                        <Popup IsOpen="{Binding IsChecked, ElementName=BgBtn, Mode=TwoWay}" PlacementTarget="{Binding ElementName=BgBtn}" Placement="Bottom" StaysOpen="False" AllowsTransparency="True" PopupAnimation="{DynamicResource Motion.Popup}">
+                            <Border Margin="8" Background="{DynamicResource Studio.Surface}" BorderBrush="{DynamicResource Studio.Border}" BorderThickness="1" CornerRadius="6" MinWidth="220" Padding="4">
+                                <Border.Effect><DropShadowEffect BlurRadius="12" ShadowDepth="2" Opacity="0.3"/></Border.Effect>
+                                <StackPanel ButtonBase.Click="OnPopupClick">
+                                    <Button Style="{StaticResource MenuBtn}" AutomationProperties.AutomationId="Edt.Tb.Background.Colour" l:MenuAttach.Glyph="&#xF2F6;" l:MenuAttach.UseIconFont="True" Command="{Binding MenuCommands[Background.Colour]}" Content="{l:T edt.tb.background.colour}"/>
+                                    <Button Style="{StaticResource MenuBtn}" AutomationProperties.AutomationId="Edt.Tb.Background.Transparent" l:MenuAttach.Glyph="&#xE9D9;" Command="{Binding MenuCommands[Background.Transparent]}" Content="{l:T edt.tb.background.transparent}"/>
+                                    <Button Style="{StaticResource MenuBtn}" AutomationProperties.AutomationId="Edt.Tb.Background.Image" l:MenuAttach.Glyph="&#xEB9F;" Command="{Binding MenuCommands[Background.Image]}" Content="{l:T edt.tb.background.image}"/>
+                                    <Button Style="{StaticResource MenuBtn}" AutomationProperties.AutomationId="Edt.Tb.Background.Adjust" l:MenuAttach.Glyph="&#xF494;" l:MenuAttach.UseIconFont="True" Command="{Binding MenuCommands[Background.Adjust]}" Content="{l:T edt.tb.background.adjust}"/>
+                                    <Button Style="{StaticResource MenuBtn}" AutomationProperties.AutomationId="Edt.Tb.Background.Video" l:MenuAttach.Glyph="&#xE714;" Command="{Binding MenuCommands[Background.Video]}" Content="{l:T edt.tb.background.video}"/>
+                                </StackPanel>
+                            </Border>
+                        </Popup>
+                    </Grid>
+                    <Border Style="{StaticResource Sep}"/>
+                    <Grid>
+                        <ToggleButton x:Name="EditBtn" AutomationProperties.AutomationId="Edt.Tb.Edit" AutomationProperties.Name="{l:T edt.tb.edit}" Style="{StaticResource CmdToggle}" ToolTip="{l:T edt.tb.edit.tip}">
+                            <l:TbContent><TextBlock Style="{StaticResource Glyph}" Text="&#xE70F;"/><TextBlock Text="{l:T edt.tb.edit}"/><TextBlock Style="{StaticResource Glyph}" FontSize="9" Text="&#xE70D;"/></l:TbContent>
+                        </ToggleButton>
+                        <Popup IsOpen="{Binding IsChecked, ElementName=EditBtn, Mode=TwoWay}" PlacementTarget="{Binding ElementName=EditBtn}" Placement="Bottom" StaysOpen="False" AllowsTransparency="True" PopupAnimation="{DynamicResource Motion.Popup}">
+                            <Border Margin="8" Background="{DynamicResource Studio.Surface}" BorderBrush="{DynamicResource Studio.Border}" BorderThickness="1" CornerRadius="6" MinWidth="220" Padding="4">
+                                <Border.Effect><DropShadowEffect BlurRadius="12" ShadowDepth="2" Opacity="0.3"/></Border.Effect>
+                                <StackPanel ButtonBase.Click="OnPopupClick">
+                                    <Button Style="{StaticResource MenuBtn}" AutomationProperties.AutomationId="Edt.Tb.Edit.Copy" l:MenuAttach.Glyph="&#xE8C8;" l:MenuAttach.Hint="Ctrl+C" Command="{Binding MenuCommands[Edit.Copy]}" Content="{l:T edt.tb.edit.copy}"/>
+                                    <Button Style="{StaticResource MenuBtn}" AutomationProperties.AutomationId="Edt.Tb.Edit.Cut" l:MenuAttach.Glyph="&#xE8C6;" l:MenuAttach.Hint="Ctrl+X" Command="{Binding MenuCommands[Edit.Cut]}" Content="{l:T edt.tb.edit.cut}"/>
+                                    <Button Style="{StaticResource MenuBtn}" AutomationProperties.AutomationId="Edt.Tb.Edit.Paste" l:MenuAttach.Glyph="&#xE77F;" l:MenuAttach.Hint="Ctrl+V" Command="{Binding MenuCommands[Edit.Paste]}" Content="{l:T edt.tb.edit.paste}"/>
+                                    <Button Style="{StaticResource MenuBtn}" AutomationProperties.AutomationId="Edt.Tb.Edit.Duplicate" l:MenuAttach.Glyph="&#xF413;" l:MenuAttach.Hint="Ctrl+D" Command="{Binding MenuCommands[Edit.Duplicate]}" Content="{l:T edt.tb.edit.duplicate}"/>
+                                    <Button Style="{StaticResource MenuBtn}" AutomationProperties.AutomationId="Edt.Tb.Edit.Rename" l:MenuAttach.Glyph="&#xE8AC;" l:MenuAttach.Hint="F2" Command="{Binding MenuCommands[Edit.Rename]}" Content="{l:T edt.tb.edit.rename}"/>
+                                    <Button Style="{StaticResource MenuBtn}" AutomationProperties.AutomationId="Edt.Tb.Edit.Delete" l:MenuAttach.Glyph="&#xE74D;" l:MenuAttach.Hint="Del" Command="{Binding MenuCommands[Edit.Delete]}" Content="{l:T edt.tb.edit.delete}"/>
+                                    <Border Style="{StaticResource Sep}" Height="1" Width="Auto" Margin="4,3"/>
+                                    <Button Style="{StaticResource MenuBtn}" AutomationProperties.AutomationId="Edt.Tb.Edit.BringToFront" l:MenuAttach.Glyph="&#xE74A;" l:MenuAttach.Hint="Ctrl+Shift+]" Command="{Binding MenuCommands[Edit.BringToFront]}" Content="{l:T edt.tb.edit.bringtofront}"/>
+                                    <Button Style="{StaticResource MenuBtn}" AutomationProperties.AutomationId="Edt.Tb.Edit.Forward" l:MenuAttach.Glyph="&#xE70E;" l:MenuAttach.Hint="Ctrl+]" Command="{Binding MenuCommands[Edit.BringForward]}" Content="{l:T edt.tb.edit.forward}"/>
+                                    <Button Style="{StaticResource MenuBtn}" AutomationProperties.AutomationId="Edt.Tb.Edit.Backward" l:MenuAttach.Glyph="&#xE70D;" l:MenuAttach.Hint="Ctrl+[" Command="{Binding MenuCommands[Edit.SendBackward]}" Content="{l:T edt.tb.edit.backward}"/>
+                                    <Button Style="{StaticResource MenuBtn}" AutomationProperties.AutomationId="Edt.Tb.Edit.SendToBack" l:MenuAttach.Glyph="&#xE74B;" l:MenuAttach.Hint="Ctrl+Shift+[" Command="{Binding MenuCommands[Edit.SendToBack]}" Content="{l:T edt.tb.edit.sendtoback}"/>
+                                </StackPanel>
+                            </Border>
+                        </Popup>
+                    </Grid>
+                    <!-- Layer list is reversed document order: Up = BringForward. -->
+                    <Button Style="{StaticResource CmdButton}" AutomationProperties.AutomationId="Edt.Tb.Up" AutomationProperties.Name="{l:T edt.layer.up.btn}" Command="{Binding MenuCommands[Edit.BringForward]}" ToolTip="{l:T edt.layer.up.btn}">
+                        <l:TbContent><TextBlock Style="{StaticResource Glyph}" Text="&#xE70E;"/><TextBlock Text="{l:T edt.layer.up.btn}"/></l:TbContent>
+                    </Button>
+                    <Button Style="{StaticResource CmdButton}" AutomationProperties.AutomationId="Edt.Tb.Down" AutomationProperties.Name="{l:T edt.layer.down.btn}" Command="{Binding MenuCommands[Edit.SendBackward]}" ToolTip="{l:T edt.layer.down.btn}">
+                        <l:TbContent><TextBlock Style="{StaticResource Glyph}" Text="&#xE70D;"/><TextBlock Text="{l:T edt.layer.down.btn}"/></l:TbContent>
+                    </Button>
+                    <Grid x:Name="MoreHost" Visibility="Collapsed">
+                        <ToggleButton x:Name="MoreBtn" AutomationProperties.AutomationId="Edt.Tb.More" AutomationProperties.Name="{l:T edt.tb.more}" Style="{StaticResource CmdToggle}" ToolTip="{l:T edt.tb.more}">
+                            <l:TbContent><TextBlock Style="{StaticResource Glyph}" Text="&#xE712;"/></l:TbContent>
+                        </ToggleButton>
+                        <Popup IsOpen="{Binding IsChecked, ElementName=MoreBtn, Mode=TwoWay}" PlacementTarget="{Binding ElementName=MoreBtn}" Placement="Bottom" StaysOpen="False" AllowsTransparency="True" PopupAnimation="{DynamicResource Motion.Popup}">
+                            <Border Margin="8" Background="{DynamicResource Studio.Surface}" BorderBrush="{DynamicResource Studio.Border}" BorderThickness="1" CornerRadius="6" MinWidth="160" Padding="4">
+                                <Border.Effect><DropShadowEffect BlurRadius="12" ShadowDepth="2" Opacity="0.3"/></Border.Effect>
+                                <StackPanel x:Name="MorePanel" Orientation="Vertical"/>
+                            </Border>
+                        </Popup>
+                    </Grid>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- Body -->
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="272"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="320" MinWidth="320" MaxWidth="320"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- Layers -->
+            <Border Grid.Column="0" Background="{DynamicResource Studio.Surface}" BorderBrush="{DynamicResource Studio.Border}" BorderThickness="0,0,1,0">
+                <DockPanel>
+                    <Grid DockPanel.Dock="Top" Margin="16,10,12,6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock x:Name="LayersLabel" Grid.Column="0" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                        <Button x:Name="AddLayerButton" Grid.Column="1" Click="OnAddLayerClick"
+                                Padding="8,2" MinHeight="24" FontSize="11.5" VerticalAlignment="Center"
+                                AutomationProperties.AutomationId="Edt.Layers.Add"/>
+                    </Grid>
+                    <ListBox x:Name="LayersList" SelectionMode="Extended" SelectionChanged="OnLayerSelectionChanged"
+                             AutomationProperties.AutomationId="Edt.Layers"/>
+                </DockPanel>
+            </Border>
+
+            <!-- Canvas -->
+            <ed:CanvasHost Grid.Column="1" x:Name="Viewport" ClipToBounds="True" PreviewKeyDown="OnCanvasKeyDown" Background="{DynamicResource Studio.CanvasBg}" Focusable="True">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <Rectangle>
+                    <Rectangle.Fill>
+                        <DrawingBrush TileMode="Tile" Viewport="0,0,24,24" ViewportUnits="Absolute" Viewbox="0,0,24,24" ViewboxUnits="Absolute">
+                            <DrawingBrush.Drawing>
+                                <DrawingGroup>
+                                    <GeometryDrawing Brush="{DynamicResource Studio.CheckerB}"><GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,24,24"/></GeometryDrawing.Geometry></GeometryDrawing>
+                                    <GeometryDrawing Brush="{DynamicResource Studio.CheckerA}"><GeometryDrawing.Geometry><GeometryGroup><RectangleGeometry Rect="0,0,12,12"/><RectangleGeometry Rect="12,12,12,12"/></GeometryGroup></GeometryDrawing.Geometry></GeometryDrawing>
+                                </DrawingGroup>
+                            </DrawingBrush.Drawing>
+                        </DrawingBrush>
+                    </Rectangle.Fill>
+                </Rectangle>
+                <ScrollViewer x:Name="CanvasScroll" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Disabled">
+                    <Grid x:Name="CanvasHostGrid" HorizontalAlignment="Left" VerticalAlignment="Center">
+                        <Image x:Name="CanvasImage" Stretch="Fill" HorizontalAlignment="Left" VerticalAlignment="Top"
+                               RenderOptions.BitmapScalingMode="NearestNeighbor" AutomationProperties.AutomationId="Edt.Canvas"
+                               MouseMove="OnCanvasMouseMove"
+                               MouseDown="OnCanvasMouseDown" MouseUp="OnCanvasMouseUp"/>
+                        <Canvas x:Name="PlaceholderCanvas" IsHitTestVisible="False" HorizontalAlignment="Left" VerticalAlignment="Top"/>
+                        <Canvas x:Name="SelectionOverlay" IsHitTestVisible="False" HorizontalAlignment="Left" VerticalAlignment="Top"/>
+                    </Grid>
+                </ScrollViewer>
+                <!-- T58: background prompt (old BgPrompt); Collapsed once a background exists -->
+                <Border x:Name="BgPrompt" AutomationProperties.AutomationId="Edt.BgPrompt" HorizontalAlignment="Center" VerticalAlignment="Center"
+                        Background="{DynamicResource Studio.Surface}" BorderBrush="{DynamicResource Studio.Border}" BorderThickness="1" CornerRadius="8" Padding="24,18"
+                        Visibility="{Binding NeedsBackground, Converter={StaticResource B2V}, FallbackValue=Collapsed}">
+                    <StackPanel>
+                        <TextBlock Text="{l:T edt.bg.set}" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,0,0,4"/>
+                        <TextBlock Text="{l:T edt.bg.need}" Style="{StaticResource Muted}" TextWrapping="Wrap" MaxWidth="360" TextAlignment="Center" Margin="0,0,0,14"/>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                            <Button Style="{StaticResource CmdButton}" Margin="0,0,6,0" AutomationProperties.AutomationId="Edt.BgPrompt.Colour" Command="{Binding MenuCommands[Background.Colour]}" Content="{l:T edt.tb.background.colour}"/>
+                            <Button Style="{StaticResource CmdButton}" Margin="0,0,6,0" AutomationProperties.AutomationId="Edt.BgPrompt.Transparent" Command="{Binding MenuCommands[Background.Transparent]}" Content="{l:T edt.tb.background.transparent}"/>
+                            <Button Style="{StaticResource CmdButton}" Margin="0,0,6,0" AutomationProperties.AutomationId="Edt.BgPrompt.Image" Command="{Binding MenuCommands[Background.Image]}" Content="{l:T edt.tb.background.image}"/>
+                            <Button Style="{StaticResource CmdButton}" AutomationProperties.AutomationId="Edt.BgPrompt.Video" Command="{Binding MenuCommands[Background.Video]}" Content="{l:T edt.tb.background.video}"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+                <!-- Preview-time scrub strip (S11 Edt.Scrub) -->
+                <Border Grid.Row="1" Background="{DynamicResource Studio.Surface}" BorderBrush="{DynamicResource Studio.Border}" BorderThickness="0,1,0,0" Padding="16,4">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" MaxWidth="220"/>
+                            <ColumnDefinition Width="*" MinWidth="60"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock x:Name="ScrubLabel" Grid.Column="0" VerticalAlignment="Center" Margin="0,0,8,0" TextWrapping="Wrap" Style="{StaticResource Muted}"/>
+                        <Slider x:Name="ScrubSlider" Grid.Column="1" Minimum="0" Maximum="1439" Value="720" ValueChanged="OnScrubChanged" VerticalAlignment="Center"
+                                AutomationProperties.AutomationId="Edt.Scrub"/>
+                    </Grid>
+                </Border>
+            </ed:CanvasHost>
+            <sb:SamplePanel x:Name="SamplePanelHost" Grid.Column="1"/>
+
+            <!-- Inspector -->
+            <Border Grid.Column="2" Background="{DynamicResource Studio.Surface}" BorderBrush="{DynamicResource Studio.Border}" BorderThickness="1,0,0,0">
+                <DockPanel>
+                    <TextBlock x:Name="PropsLabel" DockPanel.Dock="Top" Margin="16,12,16,8" FontWeight="SemiBold"/>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel Margin="16,0,16,12">
+                            <StackPanel x:Name="MultiPanel" AutomationProperties.AutomationId="Edt.Multi.Panel" Margin="0,0,0,8" Visibility="Collapsed">
+                                <StackPanel.Resources>
+                                    <Style TargetType="Button" BasedOn="{StaticResource InspectorButton}"><Setter Property="Width" Value="36"/><Setter Property="Height" Value="32"/><Setter Property="Margin" Value="0,0,6,6"/></Style>
+                                </StackPanel.Resources>
+                                <TextBlock x:Name="MultiHeader" FontWeight="SemiBold" Margin="0,4,0,8" AutomationProperties.AutomationId="Edt.Multi.Header"/>
+                                <TextBlock x:Name="AlignRefLabel" Style="{StaticResource Muted}" Margin="0,0,0,4"/>
+                                <ComboBox x:Name="AlignRefBox" AutomationProperties.AutomationId="Edt.Multi.AlignRef" Margin="0,0,0,8" SelectionChanged="OnAlignRefChanged">
+                                    <ComboBoxItem x:Name="AlignRefSel"/>
+                                    <ComboBoxItem x:Name="AlignRefKey"/>
+                                    <ComboBoxItem x:Name="AlignRefCanvas"/>
+                                </ComboBox>
+                                <TextBlock Style="{StaticResource Muted}" Margin="0,4,0,4" x:Name="MultiGrpAlign"/>
+                                <WrapPanel>
+                                <Button AutomationProperties.AutomationId="Edt.Multi.Align.Left" AutomationProperties.Name="{l:T edt.tb.align.left}" ToolTip="{l:T edt.tb.align.left}" Command="{Binding MenuCommands[Align.Left]}"><Path Style="{StaticResource ArrIcon}" Data="{StaticResource IcoArr_L}"/></Button>
+                                <Button AutomationProperties.AutomationId="Edt.Multi.Align.Centre" AutomationProperties.Name="{l:T edt.tb.align.centre}" ToolTip="{l:T edt.tb.align.centre}" Command="{Binding MenuCommands[Align.Centre]}"><Path Style="{StaticResource ArrIcon}" Data="{StaticResource IcoArr_C}"/></Button>
+                                <Button AutomationProperties.AutomationId="Edt.Multi.Align.Right" AutomationProperties.Name="{l:T edt.tb.align.right}" ToolTip="{l:T edt.tb.align.right}" Command="{Binding MenuCommands[Align.Right]}"><Path Style="{StaticResource ArrIcon}" Data="{StaticResource IcoArr_R}"/></Button>
+                                <Button AutomationProperties.AutomationId="Edt.Multi.Align.Top" AutomationProperties.Name="{l:T edt.tb.align.top}" ToolTip="{l:T edt.tb.align.top}" Command="{Binding MenuCommands[Align.Top]}"><Path Style="{StaticResource ArrIcon}" Data="{StaticResource IcoArr_T}"/></Button>
+                                <Button AutomationProperties.AutomationId="Edt.Multi.Align.Middle" AutomationProperties.Name="{l:T edt.tb.align.middle}" ToolTip="{l:T edt.tb.align.middle}" Command="{Binding MenuCommands[Align.Middle]}"><Path Style="{StaticResource ArrIcon}" Data="{StaticResource IcoArr_M}"/></Button>
+                                <Button AutomationProperties.AutomationId="Edt.Multi.Align.Bottom" AutomationProperties.Name="{l:T edt.tb.align.bottom}" ToolTip="{l:T edt.tb.align.bottom}" Command="{Binding MenuCommands[Align.Bottom]}"><Path Style="{StaticResource ArrIcon}" Data="{StaticResource IcoArr_B}"/></Button>
+                                </WrapPanel>
+                                <TextBlock Style="{StaticResource Muted}" Margin="0,4,0,4" x:Name="MultiGrpDist"/>
+                                <WrapPanel>
+                                <Button AutomationProperties.AutomationId="Edt.Multi.Align.DistributeH" AutomationProperties.Name="{l:T edt.tb.align.distributeh}" ToolTip="{l:T edt.tb.align.distributeh}" Command="{Binding MenuCommands[Align.DistributeH]}"><Path Style="{StaticResource ArrIcon}" Data="{StaticResource IcoArr_DH}"/></Button>
+                                <Button AutomationProperties.AutomationId="Edt.Multi.Align.DistributeV" AutomationProperties.Name="{l:T edt.tb.align.distributev}" ToolTip="{l:T edt.tb.align.distributev}" Command="{Binding MenuCommands[Align.DistributeV]}"><Path Style="{StaticResource ArrIcon}" Data="{StaticResource IcoArr_DV}"/></Button>
+                                </WrapPanel>
+                                <TextBlock Style="{StaticResource Muted}" Margin="0,4,0,4" x:Name="MultiGrpSame"/>
+                                <WrapPanel>
+                                <Button AutomationProperties.AutomationId="Edt.Multi.Align.SameWidth" AutomationProperties.Name="{l:T edt.tb.align.samewidth}" ToolTip="{l:T edt.tb.align.samewidth}" Command="{Binding MenuCommands[Align.SameWidth]}"><Path Style="{StaticResource ArrIcon}" Data="{StaticResource IcoArr_SW}"/></Button>
+                                <Button AutomationProperties.AutomationId="Edt.Multi.Align.SameHeight" AutomationProperties.Name="{l:T edt.tb.align.sameheight}" ToolTip="{l:T edt.tb.align.sameheight}" Command="{Binding MenuCommands[Align.SameHeight]}"><Path Style="{StaticResource ArrIcon}" Data="{StaticResource IcoArr_SH}"/></Button>
+                                <Button AutomationProperties.AutomationId="Edt.Multi.Align.SameSize" AutomationProperties.Name="{l:T edt.tb.align.samesize}" ToolTip="{l:T edt.tb.align.samesize}" Command="{Binding MenuCommands[Align.SameSize]}"><Path Style="{StaticResource ArrIcon}" Data="{StaticResource IcoArr_SS}"/></Button>
+                                </WrapPanel>
+                                <StackPanel x:Name="MultiFontSection" Visibility="Collapsed">
+                                    <StackPanel.Resources>
+                                        <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"/>
+                                    </StackPanel.Resources>
+                                    <TextBlock x:Name="MultiFontLabel" Style="{StaticResource Muted}" Margin="0,8,0,4"/>
+                                    <ded:FontPickerControl x:Name="MultiFont" AutomationProperties.AutomationId="Edt.Multi.Font"/>
+                                    <TextBlock x:Name="MultiColourLabel" Style="{StaticResource Muted}" Margin="0,0,0,4"/>
+                                    <Border x:Name="MultiFontColourHost" AutomationProperties.AutomationId="Edt.Multi.Font.Colour">
+                                        <ded:ColorPickerControl x:Name="MultiFontColour"/>
+                                    </Border>
+                                </StackPanel>
+                            </StackPanel>
+                            <StackPanel x:Name="PropsHost" AutomationProperties.AutomationId="Edt.Props"/>
+                            <TextBlock x:Name="BindingLabel" Style="{StaticResource FieldLabel}" Margin="0,12,0,4"/>
+                            <ComboBox x:Name="BindingCategoryBox" SelectionChanged="OnBindingCategoryChanged" Margin="0,0,0,6" AutomationProperties.AutomationId="Edt.Binding.Category"/>
+                            <ComboBox x:Name="BindingBox" SelectionChanged="OnBindingChanged" AutomationProperties.AutomationId="Edt.Binding.Pick">
+                                <ComboBox.ItemContainerStyle>
+                                    <Style TargetType="ComboBoxItem" BasedOn="{StaticResource {x:Type ComboBoxItem}}">
+                                        <Setter Property="ToolTip" Value="{Binding ToolTipText}"/>
+                                    </Style>
+                                </ComboBox.ItemContainerStyle>
+                            </ComboBox>
+                            <TextBlock x:Name="SubLabel" Style="{StaticResource FieldLabel}" Margin="0,12,0,4" Visibility="Collapsed"/>
+                            <ComboBox x:Name="SubBox" SelectionChanged="OnSubChanged" Visibility="Collapsed" AutomationProperties.AutomationId="Edt.Binding.Sub"/>
+                            <TextBlock x:Name="AssetsLabel" Style="{StaticResource FieldLabel}" Margin="0,12,0,4" Visibility="Collapsed"/>
+                            <ListBox x:Name="AssetsList" MaxHeight="100" AutomationProperties.AutomationId="Edt.Assets" Visibility="Collapsed"/>
+                            <WrapPanel x:Name="AssetButtons" Margin="0,4,0,0" Visibility="Collapsed"/>
+                            <TextBlock x:Name="ValidationLabel" Style="{StaticResource FieldLabel}" Margin="0,12,0,4"/>
+                            <ListBox x:Name="ValidationList" MaxHeight="120" SelectionChanged="OnValidationSelected"
+                                     AutomationProperties.AutomationId="Edt.Validation" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding}" TextWrapping="Wrap"/>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                            <TextBlock x:Name="ReportLabel" Style="{StaticResource FieldLabel}" Margin="0,12,0,4"/>
+                            <TextBox x:Name="ReportBox" Style="{StaticResource ReadBox}" IsReadOnly="True" TextWrapping="Wrap" Height="Auto" MinHeight="40" MaxHeight="100"
+                                     VerticalScrollBarVisibility="Auto" AutomationProperties.AutomationId="Edt.Report"/>
+                        </StackPanel>
+                    </ScrollViewer>
+                </DockPanel>
+            </Border>
+        </Grid>
+
+        <!-- Status bar -->
+        <Border x:Name="StatusRow" Grid.Row="2" SizeChanged="OnStatusRowSizeChanged" Background="{DynamicResource Studio.Surface}" BorderBrush="{DynamicResource Studio.Border}" BorderThickness="0,1,0,0" Padding="16,0,4,0" Height="32">
+            <!-- T51d: extras (zoom label+slider, State, Recover) yield to the status strip at narrow widths; see FitStatusExtras -->
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock x:Name="ZoomLabel" Grid.Column="0" VerticalAlignment="Center" Margin="0,0,8,0" Style="{StaticResource Muted}"/>
+                <Slider x:Name="ZoomSlider" Grid.Column="1" Width="200" Margin="0,0,16,0" Minimum="25" Maximum="400" Value="100" ValueChanged="OnZoomChanged" VerticalAlignment="Center"
+                        AutomationProperties.AutomationId="Edt.Zoom"/>
+                <sb:StatusBar x:Name="StatusStrip" Grid.Column="2" MinWidth="700"/>
+                <TextBlock x:Name="StateText" Grid.Column="3" VerticalAlignment="Center" Margin="16,0,0,0" Style="{StaticResource Muted}"
+                           AutomationProperties.AutomationId="Edt.State"/>
+                <Button x:Name="RecoverButton" Grid.Column="4" Style="{StaticResource StatusButton}" Margin="8,0,0,0" Padding="8,0" Click="OnRecoverClick"
+                        AutomationProperties.AutomationId="Edt.Recover"/>
+                <Button x:Name="RestoreButton" Grid.Column="5" Style="{StaticResource StatusButton}" Margin="8,0,0,0" Padding="8,0" Click="OnRestoreClick"
+                        AutomationProperties.AutomationId="Edt.Restore"/>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>

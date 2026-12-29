@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Copyright (c) Open-TURZX-OWM contributors -->
+<!-- S14 2.2 card, hero card, chip, section header, meter bar styles; colours only via Tok.* DynamicResource. -->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Style x:Key="Style.Card" TargetType="Border">
+        <Setter Property="Background" Value="{DynamicResource Tok.Surface.Card}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource Tok.Stroke.Card}"/>
+        <Setter Property="BorderThickness" Value="{DynamicResource Metric.Stroke.Card}"/>
+        <Setter Property="CornerRadius" Value="{DynamicResource Metric.Radius.Card}"/>
+        <Setter Property="Padding" Value="{DynamicResource Metric.Padding.Card}"/>
+        <Setter Property="SnapsToDevicePixels" Value="True"/>
+    </Style>
+    <Style x:Key="Style.Card.Hero" TargetType="Border" BasedOn="{StaticResource Style.Card}">
+        <Setter Property="Background" Value="{DynamicResource Tok.Surface.CardBody}"/>
+    </Style>
+    <Style x:Key="Style.Chip" TargetType="Border">
+        <Setter Property="Background" Value="{DynamicResource Tok.Surface.CardBody}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource Tok.Stroke.Card}"/>
+        <Setter Property="BorderThickness" Value="{DynamicResource Metric.Stroke.Card}"/>
+        <Setter Property="CornerRadius" Value="{DynamicResource Metric.Radius.Chip}"/>
+        <Setter Property="Padding" Value="{DynamicResource Metric.Padding.Chip}"/>
+        <Setter Property="MinHeight" Value="{DynamicResource Metric.Chip.Height}"/>
+    </Style>
+    <Style x:Key="Style.SectionHeader" TargetType="TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource Tok.Text.Primary}"/>
+        <Setter Property="FontSize" Value="{DynamicResource Metric.Type.Subtitle}"/>
+        <Setter Property="FontWeight" Value="{DynamicResource Metric.Weight.Strong}"/>
+        <Setter Property="Margin" Value="0,0,0,12"/>
+    </Style>
+    <Style x:Key="Style.MeterBar" TargetType="ProgressBar">
+        <Setter Property="Background" Value="{DynamicResource Tok.Bar.Track}"/>
+        <Setter Property="Foreground" Value="{DynamicResource Tok.Accent}"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="Minimum" Value="0"/>
+        <Setter Property="Maximum" Value="1"/>
+        <Setter Property="Height" Value="{DynamicResource Metric.Meter.Height}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ProgressBar">
+                    <Grid>
+                        <Border Background="{TemplateBinding Background}" CornerRadius="3"/>
+                        <Border x:Name="PART_Track">
+                            <Border x:Name="PART_Indicator" HorizontalAlignment="Left" Background="{TemplateBinding Foreground}" CornerRadius="3"/>
+                        </Border>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+</ResourceDictionary>

@@ -1,0 +1,409 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Copyright (c) Open-TURZX-OWM contributors -->
+<Window x:Class="OpenTurzx.App.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:sys="clr-namespace:System;assembly=mscorlib"
+        xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
+        xmlns:local="clr-namespace:OpenTurzx.App"
+        xmlns:views="clr-namespace:OpenTurzx.App.Views"
+        xmlns:motion="clr-namespace:OpenTurzx.App.Motion"
+        xmlns:vm="clr-namespace:OpenTurzx.App.ViewModels;assembly=OpenTurzx.App.ViewModels"
+        Icon="pack://application:,,,/OpenTURZX;component/Assets/app.ico"
+        Title="{Binding Title}" Width="1140" Height="800" ResizeMode="CanMinimize"
+        ShowActivated="False" UseLayoutRounding="True" SnapsToDevicePixels="True"
+        Background="{DynamicResource Brush.Window.Bg}" Foreground="{DynamicResource Brush.Window.Fg}" FontFamily="{DynamicResource BodyFont}">
+    <shell:WindowChrome.WindowChrome>
+        <shell:WindowChrome CaptionHeight="48" ResizeBorderThickness="0" GlassFrameThickness="0" CornerRadius="0" UseAeroCaptionButtons="False"/>
+    </shell:WindowChrome.WindowChrome>
+    <Window.Resources>
+        <sys:String x:Key="Glyph.Empty">&#xF133;</sys:String><sys:String x:Key="Glyph.Refresh">&#xF190;</sys:String><sys:String x:Key="Glyph.Panel">&#xEDC2;</sys:String><sys:String x:Key="Glyph.Open">&#xF605;</sys:String>
+        <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+        <local:KeyTextConverter x:Key="KeyText"/>
+        <!-- T661: the loading box blocks the mouse only; this takes covered content out of keyboard reach. -->
+        <Style x:Key="LoadingGate" TargetType="FrameworkElement"><Style.Triggers><DataTrigger Binding="{Binding IsLoading}" Value="True"><Setter Property="IsEnabled" Value="False"/></DataTrigger></Style.Triggers></Style>
+        <Style x:Key="NavButton" TargetType="Button">
+            <Setter Property="Margin" Value="8,8,8,0"/>
+            <Setter Property="Background" Value="{DynamicResource Brush.Nav.Bg}"/>
+            <Setter Property="Foreground" Value="{DynamicResource Brush.Nav.Fg}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource Brush.Control.Border}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="MinHeight" Value="24"/>
+            <Setter Property="MinWidth" Value="24"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Template" Value="{DynamicResource Theme.ButtonTemplate}"/>
+            <Setter Property="Padding" Value="12,8"/>
+            <Setter Property="HorizontalContentAlignment" Value="Left"/>
+        </Style>
+        <Style x:Key="ChromeButton" TargetType="Button">
+            <Setter Property="Width" Value="42"/>
+            <Setter Property="Height" Value="48"/>
+            <Setter Property="Background" Value="{DynamicResource Tok.Caption.Bg}"/>
+            <Setter Property="Foreground" Value="{DynamicResource Tok.Caption.Fg}"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="FontFamily" Value="{DynamicResource IconFont}"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="shell:WindowChrome.IsHitTestVisibleInChrome" Value="True"/>
+            <Setter Property="Template"><Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="Bg" Background="{TemplateBinding Background}">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" Margin="{TemplateBinding Padding}"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bg" Property="Background" Value="{DynamicResource Brush.Control.Hover}"/></Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Bg" Property="Background" Value="{DynamicResource Brush.Control.Border}"/></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value></Setter>
+        </Style>
+        <DataTemplate DataType="{x:Type vm:DeviceDetailViewModel}">
+            <DataTemplate.Resources><BooleanToVisibilityConverter x:Key="DdB2V"/>
+<Style TargetType="Label" BasedOn="{StaticResource {x:Type Label}}"><Setter Property="FontSize" Value="{DynamicResource Metric.Type.Body}"/><Setter Property="Foreground" Value="{DynamicResource Tok.Text.Primary}"/><Setter Property="Margin" Value="0,12,0,6"/></Style>
+<Style x:Key="S18.Lbl" TargetType="TextBlock"><Setter Property="Foreground" Value="{DynamicResource S18.Br.FF000000}"/><Setter Property="FontSize" Value="17"/><Setter Property="TextAlignment" Value="Center"/><Setter Property="Width" Value="100"/></Style>
+<Style x:Key="S18.Btn" TargetType="Button"><Setter Property="Foreground" Value="{DynamicResource S18.Br.BtnText}"/><Setter Property="FontSize" Value="18"/><Setter Property="Background" Value="{DynamicResource S18.Br.BtnFill}"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button"><Border x:Name="Bd" Background="{DynamicResource S18.Br.BtnOffFill}" CornerRadius="4"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><ControlTemplate.Triggers><Trigger Property="IsEnabled" Value="True"><Setter TargetName="Bd" Property="Background" Value="{DynamicResource S18.Br.BtnFill}"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter Property="Foreground" Value="{DynamicResource S18.Br.BtnOffText}"/><Setter Property="Background" Value="{DynamicResource S18.Br.BtnOffFill}"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style>
+<ControlTemplate x:Key="S18.ScrollBarT" TargetType="ScrollBar"><Track x:Name="PART_Track" IsDirectionReversed="True"><Track.DecreaseRepeatButton><RepeatButton Command="ScrollBar.PageUpCommand" Opacity="0" Focusable="False"/></Track.DecreaseRepeatButton><Track.IncreaseRepeatButton><RepeatButton Command="ScrollBar.PageDownCommand" Opacity="0" Focusable="False"/></Track.IncreaseRepeatButton><Track.Thumb><Thumb><Thumb.Template><ControlTemplate TargetType="Thumb"><Border Background="{DynamicResource S18.Br.FF1A5091}" CornerRadius="3"/></ControlTemplate></Thumb.Template></Thumb></Track.Thumb></Track></ControlTemplate>
+<ControlTemplate x:Key="S18.ScrollT" TargetType="ScrollViewer"><Grid><ScrollContentPresenter x:Name="PART_ScrollContentPresenter" CanContentScroll="{TemplateBinding CanContentScroll}"/><ScrollBar x:Name="PART_VerticalScrollBar" HorizontalAlignment="Right" MinWidth="6" Width="6" Margin="0,4,3,4" Orientation="Vertical" Minimum="0" Maximum="{TemplateBinding ScrollableHeight}" ViewportSize="{TemplateBinding ViewportHeight}" Value="{Binding VerticalOffset, Mode=OneWay, RelativeSource={RelativeSource TemplatedParent}}" Visibility="{TemplateBinding ComputedVerticalScrollBarVisibility}" Template="{StaticResource S18.ScrollBarT}"/></Grid></ControlTemplate>
+<Style x:Key="S18.ThemeNameTb" TargetType="TextBlock"><Setter Property="TextWrapping" Value="Wrap"/><EventSetter Event="MouseEnter" Handler="ThemeName_MouseEnter"/><EventSetter Event="MouseLeave" Handler="ThemeName_MouseLeave"/></Style>
+<DataTemplate x:Key="S18.ThemeNameT"><TextBlock Text="{Binding Name}" Style="{StaticResource S18.ThemeNameTb}"/></DataTemplate>
+<DataTemplate x:Key="S18.ThemeSelT"><TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"/></DataTemplate>
+<Style x:Key="S18.ThemeItem" TargetType="ComboBoxItem"><EventSetter Event="RequestBringIntoView" Handler="ThemeList_BringIntoView"/><Setter Property="ContentTemplate" Value="{StaticResource S18.ThemeNameT}"/><Setter Property="AutomationProperties.Name" Value="{Binding Name}"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ComboBoxItem"><Border x:Name="Bd" CornerRadius="2" Background="{DynamicResource S18.Br.Clear}" SnapsToDevicePixels="True" BorderThickness="1" BorderBrush="{DynamicResource S18.Br.Clear}"><Grid><Border x:Name="Hv" CornerRadius="2" Opacity="0" motion:UiMotion.FadeOpacity="0" IsHitTestVisible="False" Background="{DynamicResource Brush.Popup.Hover}"/><Border x:Name="Sel" CornerRadius="2" Opacity="0" motion:UiMotion.FadeOpacity="0" IsHitTestVisible="False" Background="{DynamicResource Brush.Popup.Selected}"/><StackPanel Width="252" Margin="6,2,14,2" HorizontalAlignment="Left"><Image x:Name="Th" Width="252" HorizontalAlignment="Left" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" Source="{Binding Thumbnail, FallbackValue={x:Static local:ThemeThumbnails.PlaceholderImage}, TargetNullValue={x:Static local:ThemeThumbnails.PlaceholderImage}}"/><ContentPresenter x:Name="Nm" HorizontalAlignment="Left" TextElement.FontSize="15" TextElement.Foreground="{DynamicResource Brush.Popup.ItemFg}"/></StackPanel></Grid></Border><ControlTemplate.Triggers><DataTrigger Binding="{Binding IsPortrait}" Value="True"><Setter TargetName="Th" Property="Width" Value="NaN"/><Setter TargetName="Th" Property="Height" Value="200"/></DataTrigger><Trigger Property="IsHighlighted" Value="True"><Setter TargetName="Nm" Property="TextElement.FontWeight" Value="{DynamicResource Popup.ItemHoverWeight}"/><Setter TargetName="Hv" Property="motion:UiMotion.FadeOpacity" Value="1"/></Trigger><Trigger Property="IsSelected" Value="True"><Setter TargetName="Nm" Property="TextElement.FontWeight" Value="{DynamicResource Popup.ItemHoverWeight}"/><Setter TargetName="Sel" Property="motion:UiMotion.FadeOpacity" Value="1"/></Trigger><Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource S18.Br.FF1A5091}"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style>
+<Style x:Key="S18.RotItem" TargetType="ComboBoxItem"><Setter Property="Foreground" Value="{DynamicResource Brush.Popup.ItemFg}"/><Setter Property="Background" Value="{DynamicResource Brush.Popup.Bg}"/><Setter Property="FontSize" Value="18"/><Setter Property="Padding" Value="5,3"/></Style>
+<ControlTemplate x:Key="S18.ThemeComboT" TargetType="ComboBox"><Grid SnapsToDevicePixels="True"><Border Background="{DynamicResource S18.ComboFace}"/><ContentPresenter x:Name="Cs" Margin="5,0,30,0" VerticalAlignment="Center" HorizontalAlignment="Left" IsHitTestVisible="False" Content="{TemplateBinding SelectionBoxItem}" ContentTemplate="{StaticResource S18.ThemeSelT}" TextElement.FontSize="18" TextElement.Foreground="{DynamicResource S18.Br.FF000000}"/><Path x:Name="Ar" Data="M-0.5,0 L14.5,0 L7,9.5 Z" Fill="{DynamicResource S18.Br.FF000000}" Width="14" Height="9" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="307,9,0,0" IsHitTestVisible="False"/><ToggleButton Focusable="False" ClickMode="Press" IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}"><ToggleButton.Template><ControlTemplate TargetType="ToggleButton"><Border Background="{DynamicResource S18.Br.Clear}"/></ControlTemplate></ToggleButton.Template></ToggleButton><Popup x:Name="PART_Popup" IsOpen="{TemplateBinding IsDropDownOpen}" Placement="Relative" HorizontalOffset="0" VerticalOffset="0" AllowsTransparency="True" PopupAnimation="{DynamicResource Motion.Popup}" Focusable="False"><Border x:Name="Pb" Width="276" Padding="0,0,0,8" BorderThickness="2" CornerRadius="1,1,3,3" BorderBrush="{DynamicResource Brush.Popup.Border}" Background="{DynamicResource Brush.Popup.Bg}"><DockPanel><TextBox DockPanel.Dock="Top" Margin="6,6,6,10" Height="30" FontSize="15" Foreground="{DynamicResource Brush.Popup.ItemFg}" CaretBrush="{DynamicResource Brush.Popup.ItemFg}" Text="{Binding DataContext.Themes.SearchText, RelativeSource={RelativeSource AncestorType=Window}, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.AutomationId="Thm.Search" AutomationProperties.Name="{Binding DataContext.SearchLabel, RelativeSource={RelativeSource AncestorType=Window}}"><TextBox.Template><ControlTemplate TargetType="TextBox"><Border BorderThickness="1" BorderBrush="{DynamicResource S18.Br.FF1A5091}" Background="{DynamicResource S18.ComboFace}"><Grid><TextBlock x:Name="Hint" Visibility="Collapsed" Margin="7,0" VerticalAlignment="Center" IsHitTestVisible="False" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource Brush.Muted.Fg}" Text="{Binding DataContext.SearchPlaceholder, RelativeSource={RelativeSource AncestorType=Window}}"/><ScrollViewer x:Name="PART_ContentHost" Margin="5,0" VerticalAlignment="Center"/></Grid></Border><ControlTemplate.Triggers><Trigger Property="Text" Value=""><Setter TargetName="Hint" Property="Visibility" Value="Visible"/></Trigger></ControlTemplate.Triggers></ControlTemplate></TextBox.Template></TextBox><ScrollViewer PreviewMouseWheel="ThemeList_Wheel" RequestBringIntoView="ThemeList_BringIntoView" AutomationProperties.AutomationId="DevDetail.Theme.List" Template="{StaticResource S18.ScrollT}"><ItemsPresenter/></ScrollViewer></DockPanel></Border></Popup></Grid><ControlTemplate.Triggers><Trigger Property="IsEnabled" Value="False"><Setter TargetName="Cs" Property="TextElement.Foreground" Value="{DynamicResource S18.Br.FFD2D2D2}"/><Setter TargetName="Ar" Property="Fill" Value="{DynamicResource S18.Br.FFD2D2D2}"/></Trigger></ControlTemplate.Triggers></ControlTemplate>
+<ControlTemplate x:Key="S18.RotComboT" TargetType="ComboBox"><Grid SnapsToDevicePixels="True"><Border Background="{DynamicResource S18.ComboFace}"/><ContentPresenter x:Name="Cs" Margin="5,0,30,0" VerticalAlignment="Center" HorizontalAlignment="Left" IsHitTestVisible="False" Content="{Binding DataContext.Rotation, RelativeSource={RelativeSource TemplatedParent}}" ContentStringFormat="{}{0}&#176;" TextElement.FontSize="18" TextElement.Foreground="{DynamicResource S18.Br.FF000000}"/><Path x:Name="Ar" Data="M-0.5,0 L14.5,0 L7,9.5 Z" Fill="{DynamicResource S18.Br.FF000000}" Width="14" Height="9" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="307,9,0,0" IsHitTestVisible="False"/><ToggleButton Focusable="False" ClickMode="Press" IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}"><ToggleButton.Template><ControlTemplate TargetType="ToggleButton"><Border Background="{DynamicResource S18.Br.Clear}"/></ControlTemplate></ToggleButton.Template></ToggleButton><Popup x:Name="PART_Popup" IsOpen="{TemplateBinding IsDropDownOpen}" Placement="Bottom" AllowsTransparency="True" PopupAnimation="{DynamicResource Motion.Popup}" Focusable="False"><Border MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}" BorderThickness="1" BorderBrush="{DynamicResource S18.Br.FFB0B0B0}" Background="{DynamicResource S18.Br.FFF3F5FA}"><ItemsPresenter/></Border></Popup></Grid><ControlTemplate.Triggers><Trigger Property="IsEnabled" Value="False"><Setter TargetName="Cs" Property="TextElement.Foreground" Value="{DynamicResource S18.Br.FFD2D2D2}"/><Setter TargetName="Ar" Property="Fill" Value="{DynamicResource S18.Br.FFD2D2D2}"/></Trigger></ControlTemplate.Triggers></ControlTemplate>
+<Style x:Key="S18.Slider" TargetType="Slider"><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Slider"><Grid><Border><Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,0"><GradientStop Color="{DynamicResource S18.Co.FF000000}" Offset="0"/><GradientStop Color="{DynamicResource S18.Co.FFFFFFFF}" Offset="1"/></LinearGradientBrush></Border.Background></Border><Track x:Name="PART_Track" Margin="0,0,-2,0"><Track.DecreaseRepeatButton><RepeatButton Command="Slider.DecreaseLarge" Opacity="0" Focusable="False"/></Track.DecreaseRepeatButton><Track.IncreaseRepeatButton><RepeatButton Command="Slider.IncreaseLarge" Opacity="0" Focusable="False"/></Track.IncreaseRepeatButton><Track.Thumb><Thumb Width="3" Height="41"><Thumb.Template><ControlTemplate TargetType="Thumb"><Canvas Width="3" Height="41"><Rectangle Width="3" Height="41"><Rectangle.Fill><LinearGradientBrush StartPoint="0,0" EndPoint="1,0"><GradientStop Color="{DynamicResource S18.Co.FFBABABA}" Offset="0"/><GradientStop Color="{DynamicResource S18.Co.FFBABABA}" Offset="0.33"/><GradientStop Color="{DynamicResource S18.Co.FFE5E5E5}" Offset="0.33"/><GradientStop Color="{DynamicResource S18.Co.FFE5E5E5}" Offset="0.66"/><GradientStop Color="{DynamicResource S18.Co.FFBABABA}" Offset="0.66"/><GradientStop Color="{DynamicResource S18.Co.FFBABABA}" Offset="1"/></LinearGradientBrush></Rectangle.Fill></Rectangle><Path Canvas.Left="-6.5" Canvas.Top="41" Data="M0,9 L8,0 L16,9 Z" Fill="{DynamicResource S18.Br.FFB1B1B1}" Width="16" Height="9"/></Canvas></ControlTemplate></Thumb.Template></Thumb></Track.Thumb></Track></Grid></ControlTemplate></Setter.Value></Setter></Style>
+<Style x:Key="S18.UiSwitch" TargetType="CheckBox"><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="CheckBox"><Grid Background="{DynamicResource S18.Br.Clear}"><Border Height="15" VerticalAlignment="Center" BorderBrush="{DynamicResource S18.Br.FF333333}" BorderThickness="1" Background="{DynamicResource S18.Br.FFFFFFFF}" SnapsToDevicePixels="True"><Border x:Name="On" Background="{DynamicResource S18.Br.FF184A87}" HorizontalAlignment="Left" Width="19"/></Border></Grid><ControlTemplate.Triggers><Trigger Property="IsChecked" Value="True"><Setter TargetName="On" Property="HorizontalAlignment" Value="Right"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style>
+</DataTemplate.Resources>
+<StackPanel Width="894" HorizontalAlignment="Left">
+<Canvas Width="894" Height="752" Background="{DynamicResource S18.Br.FFFFFFFF}">
+<Border AutomationProperties.AutomationId="DevDetail.Preview" Canvas.Left="86" Canvas.Top="155" Width="722" Height="181" Background="{DynamicResource S18.Br.FF1B1B1B}"><Grid><Image Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" Source="{Binding DataContext.ActiveThemeItem.Thumbnail, RelativeSource={RelativeSource AncestorType=Window}}"/><Button HorizontalAlignment="Left" Width="36" Height="181" Tag="-1" Click="OnThemeShift" Focusable="False" AutomationProperties.AutomationId="DevDetail.Preview.Prev"><Button.Template><ControlTemplate TargetType="Button"><Grid Background="{DynamicResource S18.Br.ChevronScrim}"><Path x:Name="Ch" Margin="6,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center" Data="M13,1 L1,13.5 L13,26" Stroke="{DynamicResource S18.Br.OnImage}" StrokeThickness="2"/></Grid></ControlTemplate></Button.Template></Button><Button HorizontalAlignment="Right" Width="36" Height="181" Tag="1" Click="OnThemeShift" Focusable="False" AutomationProperties.AutomationId="DevDetail.Preview.Next"><Button.Template><ControlTemplate TargetType="Button"><Grid Background="{DynamicResource S18.Br.ChevronScrim}"><Path x:Name="Ch" Margin="18,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center" Data="M1,1 L13,13.5 L1,26" Stroke="{DynamicResource S18.Br.OnImage}" StrokeThickness="2"/></Grid></ControlTemplate></Button.Template></Button></Grid></Border>
+
+
+<TextBlock x:Name="DdLblTheme" Style="{StaticResource S18.Lbl}" Width="126" TextAlignment="Right" Canvas.Left="138" Canvas.Top="503" Text="{Binding DataContext[dev.detail.section.themes], RelativeSource={RelativeSource AncestorType=Window}}"/>
+<ComboBox Canvas.Left="276" Canvas.Top="499" Width="329" Height="31" IsEnabled="{Binding ControlsEditable}" Template="{StaticResource S18.ThemeComboT}" ItemContainerStyle="{StaticResource S18.ThemeItem}"
+          DropDownOpened="ThemeCombo_Opened" DropDownClosed="ThemeCombo_Closed" SelectionChanged="ThemeCombo_Changed" PreviewKeyDown="ThemeCombo_PreviewKeyDown" PreviewMouseMove="ThemeCombo_PreviewMouseMove" ItemsSource="{Binding DataContext.ThemeItems, RelativeSource={RelativeSource AncestorType=Window}}" SelectedItem="{Binding DataContext.ActiveThemeItem, Mode=TwoWay, RelativeSource={RelativeSource AncestorType=Window}}"
+          AutomationProperties.AutomationId="DevDetail.Theme.Combo" AutomationProperties.LabeledBy="{Binding ElementName=DdLblTheme}" AutomationProperties.Name="{Binding DataContext[dev.detail.section.themes], RelativeSource={RelativeSource AncestorType=Window}}">
+    <ComboBox.Style><Style TargetType="ComboBox"><Style.Triggers><DataTrigger Binding="{Binding DataContext.Themes.IsEmpty, RelativeSource={RelativeSource AncestorType=Window}}" Value="True"><Setter Property="Visibility" Value="Hidden"/></DataTrigger></Style.Triggers></Style></ComboBox.Style>
+</ComboBox>
+<Grid Canvas.Left="276" Canvas.Top="499" Width="329" Height="31" Visibility="{Binding DataContext.Themes.IsEmpty, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource DdB2V}}">
+<Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+<TextBlock VerticalAlignment="Center" FontSize="14" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource S18.Br.FF333333}" Text="{Binding DataContext[lib.empty.hint], RelativeSource={RelativeSource AncestorType=Window}}" ToolTip="{Binding DataContext[lib.empty.hint], RelativeSource={RelativeSource AncestorType=Window}}" AutomationProperties.AutomationId="DevDetail.Theme.EmptyHint" AutomationProperties.Name="{Binding DataContext[lib.empty.hint], RelativeSource={RelativeSource AncestorType=Window}}"/>
+<Button Grid.Column="1" Style="{StaticResource S18.Btn}" FontSize="14" Margin="8,0,0,0" Padding="10,2" MinWidth="72" Click="OnEmptyHintImport" Content="{Binding DataContext[lib.empty.import], RelativeSource={RelativeSource AncestorType=Window}}" AutomationProperties.AutomationId="DevDetail.Theme.EmptyHint.Import" AutomationProperties.Name="{Binding DataContext[lib.empty.import], RelativeSource={RelativeSource AncestorType=Window}}"/>
+</Grid>
+<TextBlock x:Name="DdLblRotation" Style="{StaticResource S18.Lbl}" Visibility="{Binding RotationAndBrightnessVisible, Converter={StaticResource DdB2V}}" Width="126" TextAlignment="Right" Canvas.Left="138" Canvas.Top="563" Text="{Binding DataContext[dev.s18.rotation.label], RelativeSource={RelativeSource AncestorType=Window}}"/>
+<ComboBox x:Name="RotationBox" Visibility="{Binding RotationAndBrightnessVisible, Converter={StaticResource DdB2V}}" Canvas.Left="276" Canvas.Top="559" Width="329" Height="31" IsEnabled="{Binding ControlsEditable}" Template="{StaticResource S18.RotComboT}" ItemContainerStyle="{StaticResource S18.RotItem}" ItemStringFormat="{}{0}&#176;" IsEditable="True" IsReadOnly="True" Text="{Binding Rotation, Mode=OneWay, StringFormat={}{0}&#176;}"
+          ItemsSource="{Binding RotationChoices}" SelectedItem="{Binding Rotation, Mode=OneWay}" SelectionChanged="OnRotationChanged" AutomationProperties.AutomationId="DevDetail.Display.Rotation" AutomationProperties.LabeledBy="{Binding ElementName=DdLblRotation}"/>
+<TextBlock x:Name="DdLblBrightness" Style="{StaticResource S18.Lbl}" Visibility="{Binding RotationAndBrightnessVisible, Converter={StaticResource DdB2V}}" Width="127" TextAlignment="Right" Canvas.Left="138" Canvas.Top="628" Text="{Binding DataContext[dev.detail.brightness.label], RelativeSource={RelativeSource AncestorType=Window}}"/>
+<Slider x:Name="DdBrightness" Visibility="{Binding RotationAndBrightnessVisible, Converter={StaticResource DdB2V}}" Canvas.Left="277" Canvas.Top="619" Width="325" Height="41" Minimum="0" Maximum="100" Style="{StaticResource S18.Slider}" Value="{Binding Brightness, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" LostMouseCapture="OnBrightnessRelease" KeyUp="OnBrightnessRelease"
+        AutomationProperties.AutomationId="DevDetail.Brightness" AutomationProperties.LabeledBy="{Binding ElementName=DdLblBrightness}" AutomationProperties.Name="{Binding DataContext[dev.detail.brightness.label], RelativeSource={RelativeSource AncestorType=Window}}"/>
+<TextBlock Style="{StaticResource S18.Lbl}" Width="126" TextAlignment="Right" Canvas.Left="52" Canvas.Top="685" Text="{Binding DataContext[dev.s18.ui.label], RelativeSource={RelativeSource AncestorType=Window}}" Visibility="{Binding UiSwitchVisible, Converter={StaticResource DdB2V}}"/>
+<CheckBox Style="{StaticResource S18.UiSwitch}" Canvas.Left="186" Canvas.Top="684" Width="40" Height="25" MinWidth="0" MinHeight="0" IsChecked="{Binding ShowUi, Mode=TwoWay}" Visibility="{Binding UiSwitchVisible, Converter={StaticResource DdB2V}}"
+          AutomationProperties.AutomationId="DevDetail.UiSwitch" AutomationProperties.Name="{Binding DataContext[dev.s18.ui.label], RelativeSource={RelativeSource AncestorType=Window}}"/>
+<Button Style="{StaticResource S18.Btn}" Canvas.Left="630" Canvas.Top="499" Width="127" Height="51" IsEnabled="{Binding BackgroundEnabled}" Command="{Binding BackgroundCommand}" Content="{Binding DataContext[edt.tb.background], RelativeSource={RelativeSource AncestorType=Window}}"
+        AutomationProperties.AutomationId="DevDetail.Btn.Background"/>
+<Button Style="{StaticResource S18.Btn}" Canvas.Left="630" Canvas.Top="558" Width="127" Height="111" Command="{Binding ToggleRunCommand}" AutomationProperties.AutomationId="DevDetail.Btn.StopStart">
+<TextBlock><TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Text" Value="{Binding DataContext[dev.s18.start.btn], RelativeSource={RelativeSource AncestorType=Window}}"/><Style.Triggers><DataTrigger Binding="{Binding ThemeRunning}" Value="True"><Setter Property="Text" Value="{Binding DataContext[dev.s18.stop.btn], RelativeSource={RelativeSource AncestorType=Window}}"/></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock></Button>
+<Button Style="{StaticResource S18.Btn}" Canvas.Left="419" Canvas.Top="678" Width="94" Height="38" IsEnabled="{Binding DeviceEditable}" Click="OnOpenSubPage" Content="{Binding DataContext[nav.device.label], RelativeSource={RelativeSource AncestorType=Window}}" AutomationProperties.AutomationId="DevDetail.Btn.Device"/>
+<Button Style="{StaticResource S18.Btn}" Canvas.Left="525" Canvas.Top="678" Width="94" Height="38" IsEnabled="{Binding DeviceEditable}" Command="{Binding RefreshCommand}" Content="{Binding DataContext[dev.refresh.btn], RelativeSource={RelativeSource AncestorType=Window}}" AutomationProperties.AutomationId="DevDetail.Btn.Refresh"/>
+<!-- user decision 2026-12-23: bottom row order Desktop mode, Device, Refresh, Clear cache; right edge = Run button -->
+<StackPanel Orientation="Horizontal" Canvas.Left="238" Canvas.Top="678" Width="174" Height="38" VerticalAlignment="Center" Visibility="{Binding DesktopModeVisible, Converter={StaticResource DdB2V}}">
+    <CheckBox Style="{StaticResource S18.UiSwitch}" Width="40" Height="25" MinWidth="0" MinHeight="0" VerticalAlignment="Center"
+              IsChecked="{Binding DesktopModeIsOn, Mode=OneWay}" IsEnabled="{Binding DesktopModeEnabled}" Command="{Binding ToggleDesktopModeCommand}"
+              AutomationProperties.AutomationId="DevDetail.DesktopMode" AutomationProperties.Name="{Binding DataContext[dev.desktopMode.label], RelativeSource={RelativeSource AncestorType=Window}}"/>
+    <StackPanel VerticalAlignment="Center" Margin="8,0,0,0">
+        <TextBlock FontSize="13" Foreground="{DynamicResource S18.Br.FF333333}" Text="{Binding DataContext[dev.desktopMode.label], RelativeSource={RelativeSource AncestorType=Window}}" TextTrimming="CharacterEllipsis" MaxWidth="122"/>
+        <TextBlock FontSize="10" Foreground="{DynamicResource S18.Br.FF666666}" Text="{Binding DataContext[dev.desktopMode.experimental], RelativeSource={RelativeSource AncestorType=Window}}" TextTrimming="CharacterEllipsis" MaxWidth="122"/>
+    </StackPanel>
+</StackPanel>
+<TextBlock Canvas.Left="138" Canvas.Top="563" Width="467" TextWrapping="Wrap" FontSize="14" Foreground="{DynamicResource S18.Br.FF333333}"
+           Visibility="{Binding DesktopModeIsOn, Converter={StaticResource DdB2V}}"
+           Text="{Binding DataContext[dev.desktopMode.activeInfo], RelativeSource={RelativeSource AncestorType=Window}}"
+           AutomationProperties.AutomationId="DevDetail.DesktopMode.ActiveInfo"/>
+<Button Style="{StaticResource S18.Btn}" Canvas.Left="138" Canvas.Top="622" Height="34" Padding="14,4" FontSize="13"
+        Visibility="{Binding DesktopModeIsOn, Converter={StaticResource DdB2V}}"
+        Command="{Binding ExportDesktopLogsCommand}"
+        Content="{Binding DataContext[dev.desktopMode.exportLogs], RelativeSource={RelativeSource AncestorType=Window}}"
+        AutomationProperties.AutomationId="DevDetail.DesktopMode.ExportLogs"/>
+<Button Style="{StaticResource S18.Btn}" Canvas.Left="631" Canvas.Top="678" Width="126" Height="38" FontSize="16" IsEnabled="{Binding ClearCacheEnabled}" Click="OnClearDeviceCache" Content="{Binding DataContext[set.cache.clear.label], RelativeSource={RelativeSource AncestorType=Window}}" AutomationProperties.AutomationId="DevDetail.Btn.ClearCache"/>
+</Canvas>
+<StackPanel Margin="16,8,26,0">
+<Border Style="{DynamicResource Style.Card}" Padding="16,8" Margin="0,0,0,8"><StackPanel>
+<TextBlock Style="{DynamicResource Style.SectionHeader}" Margin="0" Text="{Binding DataContext[set.section.display.label], RelativeSource={RelativeSource AncestorType=Window}}"/>
+                    <Label Target="{Binding ElementName=DdName}" Padding="0,0" Content="{Binding DataContext[dev.detail.name.label], RelativeSource={RelativeSource AncestorType=Window}}"/>
+                    <TextBox x:Name="DdName" Padding="6,4" Text="{Binding Name, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Margin="0"
+                             AutomationProperties.AutomationId="DevDetail.Name" AutomationProperties.Name="{Binding Name}"/>
+</StackPanel></Border>
+<Border Style="{DynamicResource Style.Card}" Padding="16,8" Margin="0,0,0,8"><StackPanel>
+<TextBlock Style="{DynamicResource Style.SectionHeader}" Margin="0" Text="{Binding DataContext[dev.detail.section.behaviour], RelativeSource={RelativeSource AncestorType=Window}}"/>
+                    <CheckBox Style="{DynamicResource Style.Switch}" Background="{DynamicResource Tok.Surface.Card}" Margin="0,16,0,8" IsChecked="{Binding SleepMode, Mode=TwoWay}" Content="{Binding DataContext[dev.detail.sleep.enabled.label], RelativeSource={RelativeSource AncestorType=Window}}" AutomationProperties.AutomationId="DevDetail.Sleep.Enabled"/>
+                    <Label Target="{Binding ElementName=DdSleepDelay}" Padding="0,0" Content="{Binding DataContext[dev.detail.sleep.delay.label], RelativeSource={RelativeSource AncestorType=Window}}"/>
+                    <TextBox x:Name="DdSleepDelay" Padding="6,4" Text="{Binding SleepDelayMin, Mode=TwoWay}" IsEnabled="{Binding SleepDelayEnabled}" Margin="0" AutomationProperties.AutomationId="DevDetail.Sleep.Delay"/>
+                    <Grid Tag="Pair"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><StackPanel><Label Target="{Binding ElementName=DdDisplayStartMode}" Padding="0,0" Content="{Binding DataContext[dev.detail.startmode.label], RelativeSource={RelativeSource AncestorType=Window}}"/>
+                    <ComboBox x:Name="DdDisplayStartMode" Margin="0" SelectedIndex="{Binding StartMode, Mode=TwoWay}" AutomationProperties.AutomationId="DevDetail.Display.StartMode"><ComboBoxItem Content="{Binding DataContext[dev.detail.startmode.resume], RelativeSource={RelativeSource AncestorType=Window}}"/><ComboBoxItem Content="{Binding DataContext[dev.detail.startmode.black], RelativeSource={RelativeSource AncestorType=Window}}"/><ComboBoxItem Content="{Binding DataContext[dev.detail.startmode.off], RelativeSource={RelativeSource AncestorType=Window}}"/></ComboBox>
+                    </StackPanel><StackPanel Grid.Column="2"><Label Target="{Binding ElementName=DdDisplayOfflineMode}" Padding="0,0" Content="{Binding DataContext[dev.detail.offlinemode.label], RelativeSource={RelativeSource AncestorType=Window}}"/>
+                    <ComboBox x:Name="DdDisplayOfflineMode" Margin="0" SelectedIndex="{Binding OfflineMode, Mode=TwoWay}" AutomationProperties.AutomationId="DevDetail.Display.OfflineMode"><ComboBoxItem Content="{Binding DataContext[dev.detail.offlinemode.standard], RelativeSource={RelativeSource AncestorType=Window}}"/><ComboBoxItem Content="{Binding DataContext[dev.detail.offlinemode.hold], RelativeSource={RelativeSource AncestorType=Window}}"/><ComboBoxItem Content="{Binding DataContext[dev.detail.offlinemode.black], RelativeSource={RelativeSource AncestorType=Window}}"/></ComboBox></StackPanel></Grid>
+</StackPanel></Border>
+<Border Style="{DynamicResource Style.Card}" Padding="16,8" Margin="0,0,0,8"><StackPanel>
+<TextBlock Style="{DynamicResource Style.SectionHeader}" Margin="0" Text="{Binding DataContext[dev.detail.section.displaydata], RelativeSource={RelativeSource AncestorType=Window}}"/>
+                    <CheckBox Style="{DynamicResource Style.Switch}" Margin="0,12,0,4" Visibility="{Binding OfflineClockVisible, Converter={StaticResource DdB2V}}" IsChecked="{Binding OfflineClock, Mode=TwoWay}" Content="{Binding DataContext[dev.detail.offlineclock.label], RelativeSource={RelativeSource AncestorType=Window}}" AutomationProperties.AutomationId="DevDetail.Display.OfflineClock"/>
+                    <CheckBox Style="{DynamicResource Style.Switch}" Margin="0,12,0,4" Visibility="{Binding BurnPreventVisible, Converter={StaticResource DdB2V}}" IsChecked="{Binding BurnPrevent, Mode=TwoWay}" Content="{Binding DataContext[dev.detail.burnprevent.label], RelativeSource={RelativeSource AncestorType=Window}}" AutomationProperties.AutomationId="DevDetail.Display.BurnPrevent"/>
+</StackPanel></Border>
+<Border Style="{DynamicResource Style.Card}" Padding="16,8" Margin="0,0,0,8"><StackPanel>
+<TextBlock Style="{DynamicResource Style.SectionHeader}" Margin="0" Text="{Binding DataContext[dev.detail.section.themes], RelativeSource={RelativeSource AncestorType=Window}}"/>
+                    <Grid Tag="Pair"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><StackPanel><Label Target="{Binding ElementName=DdThemeActive}" Padding="0,0" Content="{Binding DataContext[dev.detail.theme.active.label], RelativeSource={RelativeSource AncestorType=Window}}"/>
+                    <ComboBox x:Name="DdThemeActive" Margin="0" SelectedIndex="0" AutomationProperties.AutomationId="DevDetail.Theme.Active"><ComboBoxItem Content="{Binding DataContext[dev.detail.theme.active.none], RelativeSource={RelativeSource AncestorType=Window}}"/></ComboBox>
+                    </StackPanel></Grid>
+                    <CheckBox Style="{DynamicResource Style.Switch}" Background="{DynamicResource Tok.Surface.Card}" Margin="0,12,0,4" IsChecked="{Binding RandomThemeAtStart, Mode=TwoWay}" Content="{Binding DataContext[dev.detail.theme.randomatstart.label], RelativeSource={RelativeSource AncestorType=Window}}" AutomationProperties.AutomationId="DevDetail.Theme.RandomAtStart"/>
+</StackPanel></Border>
+<Border Style="{DynamicResource Style.Card}" Margin="0"><StackPanel>
+<TextBlock Style="{DynamicResource Style.SectionHeader}" Margin="0,0,0,16" Text="{Binding DataContext[dev.detail.schedule.label], RelativeSource={RelativeSource AncestorType=Window}}"/>
+                    <ListBox x:Name="DdSchedule" Height="40" ItemsSource="{Binding ScheduleText}" AutomationProperties.AutomationId="DevDetail.Schedule"/>
+</StackPanel></Border>
+</StackPanel></StackPanel>
+        </DataTemplate>
+        <Style x:Key="EditMenuItem.Focus"><Setter Property="Control.Template"><Setter.Value><ControlTemplate><Rectangle Margin="1" StrokeThickness="1" SnapsToDevicePixels="True" Stroke="{DynamicResource Tok.Accent}"/></ControlTemplate></Setter.Value></Setter></Style>
+        <Style x:Key="EditMenuItem" TargetType="Button">
+            <Setter Property="FocusVisualStyle" Value="{StaticResource EditMenuItem.Focus}"/>
+            <Setter Property="Foreground" Value="{DynamicResource S18.Br.FF000000}"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Template"><Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="Bg" Background="{DynamicResource S18.Br.Clear}"><ContentPresenter Margin="11,0,0,0" VerticalAlignment="Center" HorizontalAlignment="Left"/></Border>
+                    <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bg" Property="Background" Value="{DynamicResource S18.Br.FFFAFAFA}"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.4"/></Trigger></ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value></Setter>
+        </Style>
+    </Window.Resources>
+    <Grid Background="{DynamicResource Brush.Window.Bg}">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="246"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="48"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+        <views:RailView Grid.Column="0" Grid.RowSpan="3" Panel.ZIndex="10" Style="{StaticResource LoadingGate}"/>
+        <ContentControl x:Name="EditMenuBorder" Grid.RowSpan="3" Grid.ColumnSpan="2" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="178,415,0,0" Panel.ZIndex="50" Width="179" Height="107" Focusable="False" IsTabStop="False">
+            <ContentControl.Style>
+                <Style TargetType="ContentControl">
+                    <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ContentControl"><Grid/></ControlTemplate></Setter.Value></Setter>
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding IsLoading}" Value="True"><Setter Property="IsEnabled" Value="False"/></DataTrigger>
+                        <DataTrigger Binding="{Binding Themes.EditMenuOpen}" Value="True">
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="ContentControl">
+                                        <Border BorderThickness="2" BorderBrush="{DynamicResource S18.Br.FFB0B0B0}" Background="{DynamicResource S18.Br.FFF3F5FA}" AutomationProperties.AutomationId="DevDetail.EditMenu">
+                                <StackPanel Margin="0,6,0,0">
+                                    <views:RailNavButton IsEnabled="{Binding CanNewTheme}" Command="{Binding Themes.MenuNewCommand}" Height="31.5" Style="{StaticResource EditMenuItem}" AutomationProperties.AutomationId="DevDetail.EditMenu.New" Content="{Binding [ui.rail.menu.new]}"/>
+                                    <views:RailNavButton IsEnabled="{Binding CanEditCurrent}" Command="{Binding Themes.MenuEditCommand}" Height="31.5" Style="{StaticResource EditMenuItem}" AutomationProperties.AutomationId="DevDetail.EditMenu.EditCurrent" Content="{Binding [ui.rail.menu.edit]}"/>
+                                    <views:RailNavButton IsEnabled="{Binding CanOpenFromList}" Command="{Binding Themes.MenuOpenCommand}" Height="31.5" Style="{StaticResource EditMenuItem}" AutomationProperties.AutomationId="DevDetail.EditMenu.Open" Content="{Binding [ui.rail.menu.open]}"/>
+                                </StackPanel>
+                            </Border>
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </ContentControl.Style>
+        </ContentControl>
+        <Border Grid.Row="0" Grid.Column="1" Background="{DynamicResource S18.Br.FFFFFFFF}">
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,0,7,0">
+            <Button x:Name="MinButton" Style="{StaticResource ChromeButton}" FontSize="20" Padding="0,15,0,0" Click="OnWinMinimize" AutomationProperties.AutomationId="Win.Minimize"/>
+            <Button x:Name="CloseButton" Style="{StaticResource ChromeButton}" FontSize="27" Click="OnWinClose" AutomationProperties.AutomationId="Win.Close"/>
+        </StackPanel></Border>
+        <StackPanel Grid.Row="1" Grid.Column="1" Style="{StaticResource LoadingGate}">
+        <Border Margin="0,0,0,2" Padding="8,4" Background="{DynamicResource Tok.Surface.Card}" Visibility="{Binding HasAutoImportHint, Converter={StaticResource BoolToVis}}" AutomationProperties.AutomationId="Shell.AutoImportHint" AutomationProperties.Name="{Binding AutoImportHint}" AutomationProperties.LiveSetting="Polite">
+            <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" FontSize="{DynamicResource Metric.Type.Caption}" Foreground="{DynamicResource Tok.Text.Secondary}" Text="{Binding AutoImportHint}"/>
+                <Button Grid.Column="1" Padding="8,2" Click="OnAutoImportHintDismiss" Content="{Binding [shell.autoimport.dismiss]}" AutomationProperties.AutomationId="Shell.AutoImportHint.Dismiss" AutomationProperties.Name="{Binding [shell.autoimport.dismiss]}"/>
+            </Grid>
+        </Border>
+        <ItemsControl Focusable="False" ItemsSource="{Binding BannerItems}">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                    <Label Loaded="OnBannerLoaded" Foreground="{DynamicResource Tok.Text.Primary}" Padding="8" Margin="0,0,0,2" HorizontalContentAlignment="Stretch"
+                            AutomationProperties.AutomationId="{Binding BannerId}"
+                            AutomationProperties.Name="{Binding Text}"
+                            AutomationProperties.LiveSetting="Assertive">
+                        <Label.Template><ControlTemplate TargetType="Label"><Border Background="{TemplateBinding BorderBrush}"><Grid><Rectangle Width="3" HorizontalAlignment="Left" Fill="{TemplateBinding Background}"/><ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"/></Grid></Border></ControlTemplate></Label.Template>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="{Binding Text}" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                            <Button Grid.Column="1" Padding="10,4" Margin="0,0,6,0" Click="OnBannerOpen"
+                                    Visibility="{Binding OpenVisibility}"
+                                    Content="{Binding OpenText}"
+                                    AutomationProperties.Name="{Binding OpenText}"
+                                    AutomationProperties.AutomationId="{Binding OpenId}"/>
+                            <Button Grid.Column="2" Padding="10,4" Click="OnBannerDismiss"
+                                    Content="{Binding DataContext.BannerDismissText, RelativeSource={RelativeSource AncestorType=Window}}"
+                                    AutomationProperties.Name="{Binding DataContext.BannerDismissText, RelativeSource={RelativeSource AncestorType=Window}}"
+                                    AutomationProperties.AutomationId="{Binding DismissId}"/>
+                        </Grid>
+                    </Label>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        </StackPanel>
+        <Grid Grid.Row="2" Grid.Column="1" Style="{StaticResource LoadingGate}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+        <GroupBox Grid.Row="1" Margin="16,0,16,16" Padding="0" BorderThickness="0" Visibility="Collapsed">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="220"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <Button Grid.Row="0" Grid.Column="0" HorizontalAlignment="Left" Padding="12,6" Margin="0,0,0,12"
+                    Background="{DynamicResource Tok.Accent}" Foreground="{DynamicResource Tok.Accent.OnAccent}" BorderBrush="{DynamicResource Tok.Accent}"
+                    IsEnabled="{Binding Devices.RefreshEnabled}"
+                    AutomationProperties.AutomationId="Dev.Refresh" AutomationProperties.Name="{Binding RefreshText}">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="{StaticResource Glyph.Refresh}" FontFamily="{DynamicResource IconFont}" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                    <TextBlock Text="{Binding RefreshText}" VerticalAlignment="Center"/>
+                </StackPanel>
+            </Button>
+            <Grid Grid.Row="1" Grid.Column="0" Margin="0,0,16,0">
+                <Border Style="{DynamicResource Style.Card}" Visibility="{Binding Devices.EmptyVisible, Converter={StaticResource BoolToVis}}">
+                    <Label Padding="0"
+                            AutomationProperties.AutomationId="Dev.Empty" AutomationProperties.Name="{Binding EmptyText}"
+                            AutomationProperties.HelpText="{Binding EmptyHint}">
+                        <StackPanel>
+                            <TextBlock Text="{StaticResource Glyph.Empty}" FontFamily="{DynamicResource IconFont}" FontSize="20" Margin="0,0,0,8" Foreground="{DynamicResource Tok.Accent}"/>
+                            <TextBlock Text="{Binding EmptyText}" FontSize="18" Margin="0,0,0,4"/>
+                            <TextBlock Text="{Binding EmptyHint}" Foreground="{DynamicResource Brush.Muted.Fg}" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </Label>
+                </Border>
+                <ListBox x:Name="DeviceListBox" ItemsSource="{Binding Rows}"
+                         SelectionMode="Single" HorizontalContentAlignment="Stretch" BorderThickness="0"
+                         SelectionChanged="OnDeviceSelectionChanged"
+                         AutomationProperties.AutomationId="Dev.List">
+                    <ListBox.Style>
+                        <Style TargetType="ListBox">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Devices.EmptyVisible}" Value="True">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </ListBox.Style>
+                    <ListBox.Template>
+                        <ControlTemplate TargetType="ListBox">
+                            <ItemsPresenter/>
+                        </ControlTemplate>
+                    </ListBox.Template>
+                    <ListBox.ItemContainerStyle>
+                        <Style TargetType="ListBoxItem">
+                            <Setter Property="Background" Value="{DynamicResource Brush.Window.Bg}"/>
+                            <Setter Property="Foreground" Value="{DynamicResource Brush.Window.Fg}"/>
+                            <Setter Property="AutomationProperties.AutomationId"
+                                    Value="{Binding RowId}"/>
+                        </Style>
+                    </ListBox.ItemContainerStyle>
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <Border Style="{DynamicResource Style.Card}" Margin="0,0,0,6">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Name}" FontSize="{DynamicResource Metric.Type.BodyStrong}" FontWeight="{DynamicResource Metric.Weight.Strong}"
+                                                   AutomationProperties.AutomationId="{Binding NameId}"/>
+                                        <Border Style="{DynamicResource Style.Chip}" HorizontalAlignment="Left" Margin="0,4,0,0"><TextBlock Text="{Binding StateKey, Converter={StaticResource KeyText}}" FontSize="{DynamicResource Metric.Type.Caption}" Foreground="{DynamicResource Brush.Muted.Fg}" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="52"
+                                                   AutomationProperties.AutomationId="{Binding StateId}"/></Border>
+                                    </StackPanel>
+                                    <Button Grid.Column="1" Content="{StaticResource Glyph.Open}" FontFamily="{DynamicResource IconFont}" Width="32" Height="32" Padding="0" VerticalAlignment="Center"
+                                            ToolTip="{Binding DataContext[dev.row.open.tip], RelativeSource={RelativeSource AncestorType=Window}}"
+                                            IsEnabled="{Binding ControlsEnabled}" Click="OnRowSelectClick"
+                                            AutomationProperties.Name="{Binding Name}"
+                                            AutomationProperties.AutomationId="{Binding SelectId}"/>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </Grid>
+            <Grid x:Name="DeviceSplit" Grid.Row="0" Grid.RowSpan="2" Grid.Column="1" SizeChanged="OnDeviceSplitSizeChanged">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*" MinWidth="160"/><ColumnDefinition x:Name="DetailCol" Width="420" MinWidth="280"/></Grid.ColumnDefinitions>
+                <Border Grid.Column="0" Style="{DynamicResource Style.Card}" Margin="0,0,12,0" VerticalAlignment="Stretch" HorizontalAlignment="Stretch">
+                    <Grid HorizontalAlignment="Stretch"><Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                        <Viewbox Grid.Row="0" StretchDirection="DownOnly" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center"><Border Background="{DynamicResource Tok.Preview.Bezel}" BorderBrush="{DynamicResource Tok.Accent}" BorderThickness="1.5" CornerRadius="16" Padding="8" HorizontalAlignment="Center">
+                            <Label Width="140" Height="560" Padding="0" HorizontalAlignment="Center" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" BorderThickness="0" Background="{DynamicResource Tok.Preview.Bezel}" Foreground="{DynamicResource Tok.Preview.OnBezel}"
+                                   AutomationProperties.AutomationId="Preview.Live" AutomationProperties.Name="{Binding PreviewStateText}">
+                                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                                    <TextBlock Text="{StaticResource Glyph.Panel}" FontFamily="{DynamicResource IconFont}" FontSize="36" HorizontalAlignment="Center" Margin="0,0,0,8"/>
+                                    <TextBlock Text="{Binding DataContext[dev.preview.waiting], RelativeSource={RelativeSource AncestorType=Window}}" TextWrapping="Wrap" TextAlignment="Center" MaxWidth="110"/>
+                                </StackPanel>
+                            </Label>
+                        </Border></Viewbox>
+                        <StackPanel Grid.Row="1" Margin="0,12,0,0">
+                            <TextBlock Text="{Binding Devices.Detail.PanelName}" FontSize="{DynamicResource Metric.Type.BodyStrong}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding Devices.Detail.PanelName}"/>
+                            <TextBlock Text="{Binding DataContext[dev.preview.resolution], RelativeSource={RelativeSource AncestorType=Window}}" FontSize="{DynamicResource Metric.Type.Body}" Foreground="{DynamicResource Tok.Text.Secondary}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+                            <Border Style="{DynamicResource Style.Chip}" HorizontalAlignment="Left" Margin="0,8,0,0"><TextBlock Text="{Binding PreviewStateText}" FontSize="{DynamicResource Metric.Type.Caption}" Foreground="{DynamicResource Brush.Muted.Fg}"
+                                       AutomationProperties.AutomationId="Preview.Live.State" AutomationProperties.Name="{Binding PreviewStateText}"/></Border>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+            </Grid>
+
+        </Grid>
+        </GroupBox>
+        <ScrollViewer Grid.Row="1" Margin="0" Visibility="Collapsed" Background="{DynamicResource S18.Br.FFFFFFFF}" VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled" Padding="0" Focusable="False"><ContentControl x:Name="DetailHost" Focusable="False" Content="{Binding Devices.Detail}"/></ScrollViewer>
+        <views:DeviceSubPageView Grid.Row="1" BackRequested="OnSubPageBack"/>
+        <views:SettingsView Grid.Row="1" Margin="0" Visibility="Collapsed"/>
+        <views:InfoView Grid.Row="0" Grid.RowSpan="2" Margin="0" VerticalAlignment="Stretch"/>
+        <views:SysInfoView Grid.Row="0" Grid.RowSpan="2" Margin="0" VerticalAlignment="Stretch" Visibility="Collapsed"/>
+        <Border Grid.Row="0" Margin="16,0,16,24" Visibility="Collapsed" AutomationProperties.AutomationId="Page.Header">
+            <TextBlock FontSize="{DynamicResource Metric.Type.PageTitle}" FontWeight="{DynamicResource Metric.Weight.Strong}" VerticalAlignment="Top" FontFamily="{DynamicResource Type.Family}"/>
+        </Border>
+        </Grid>
+        <!-- T347: loading box; row 0 (window title buttons) stays usable. -->
+        <Border Grid.Row="1" Grid.RowSpan="2" Grid.ColumnSpan="2" Panel.ZIndex="100" Background="{DynamicResource Tok.Surface.Window}" Visibility="{Binding IsLoading, Converter={StaticResource BoolToVis}}" AutomationProperties.AutomationId="Shell.Loading" AutomationProperties.Name="{Binding [app.title]}">
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                <TextBlock HorizontalAlignment="Center" Margin="0,0,0,12" FontSize="{DynamicResource Metric.Type.Title}" FontWeight="{DynamicResource Metric.Weight.Strong}" Foreground="{DynamicResource Tok.Text.Primary}" Text="{Binding [app.title]}"/>
+                <TextBlock HorizontalAlignment="Center" Margin="0,0,0,12" Foreground="{DynamicResource Tok.Text.Secondary}" Text="{Binding [shell.loading.label]}"/>
+                <TextBlock HorizontalAlignment="Center" TextWrapping="Wrap" Margin="0,0,0,12" Foreground="{DynamicResource Tok.Text.Secondary}" Text="{Binding LoadingTip}"/>
+                <ProgressBar Width="220" Height="16" IsIndeterminate="True" Foreground="{DynamicResource Tok.Accent}" Background="{DynamicResource Tok.Bar.Track}" BorderThickness="0"/>
+            </StackPanel>
+        </Border>
+        <Border Grid.Row="2" Grid.Column="1" Panel.ZIndex="20" Background="{DynamicResource Brush.Window.Bg}" Padding="16" AutomationProperties.AutomationId="Dev.NotConnected.Help">
+            <Border.Style><Style TargetType="Border"><Setter Property="Visibility" Value="Collapsed"/>
+                <Style.Triggers><DataTrigger Binding="{Binding Devices.NotConnectedHelpVisible}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger><DataTrigger Binding="{Binding IsLoading}" Value="True"><Setter Property="IsEnabled" Value="False"/></DataTrigger></Style.Triggers></Style></Border.Style>
+            <Border Style="{DynamicResource Style.Card}" VerticalAlignment="Top">
+                <StackPanel Margin="8">
+                    <TextBlock Text="{Binding [dev.notconnected.help.title]}" FontSize="{DynamicResource Metric.Type.Title}" FontWeight="SemiBold" TextWrapping="Wrap" Foreground="{DynamicResource Tok.Text.Primary}" Margin="0,0,0,20"/>
+                    <Viewbox Height="120" HorizontalAlignment="Left" Margin="0,0,0,24">
+                        <Canvas Width="420" Height="120">
+                            <Rectangle Canvas.Left="10" Canvas.Top="20" Width="100" Height="70" RadiusX="6" RadiusY="6" Stroke="{DynamicResource Tok.Text.Secondary}" StrokeThickness="3"/>
+                            <Line X1="30" Y1="104" X2="90" Y2="104" Stroke="{DynamicResource Tok.Text.Secondary}" StrokeThickness="3"/>
+                            <Path Data="M110,55 C170,55 180,100 240,100 C270,100 265,55 292,55" Stroke="{DynamicResource Tok.Accent}" StrokeThickness="4"/>
+                            <Rectangle Canvas.Left="292" Canvas.Top="47" Width="16" Height="16" Fill="{DynamicResource Tok.Accent}"/>
+                            <Rectangle Canvas.Left="310" Canvas.Top="5" Width="56" Height="110" RadiusX="8" RadiusY="8" Stroke="{DynamicResource Tok.Text.Secondary}" StrokeThickness="3"/>
+                        </Canvas>
+                    </Viewbox>
+                    <TextBlock Text="{Binding [dev.notconnected.help.cable], StringFormat='•  {0}'}" TextWrapping="Wrap" FontSize="{DynamicResource Metric.Type.Body}" Foreground="{DynamicResource Tok.Text.Primary}" Margin="0,0,0,10"/>
+                    <TextBlock Text="{Binding [dev.notconnected.help.power], StringFormat='•  {0}'}" TextWrapping="Wrap" FontSize="{DynamicResource Metric.Type.Body}" Foreground="{DynamicResource Tok.Text.Primary}" Margin="0,0,0,10"/>
+                    <TextBlock Text="{Binding [dev.notconnected.help.driver], StringFormat='•  {0}'}" TextWrapping="Wrap" FontSize="{DynamicResource Metric.Type.Body}" Foreground="{DynamicResource Tok.Text.Primary}" Margin="0,0,0,10"/>
+                    <TextBlock Text="{Binding [dev.notconnected.help.replug], StringFormat='•  {0}'}" TextWrapping="Wrap" FontSize="{DynamicResource Metric.Type.Body}" Foreground="{DynamicResource Tok.Text.Primary}" Margin="0,0,0,10"/>
+                    <TextBlock Text="{Binding [dev.notconnected.help.restart], StringFormat='•  {0}'}" TextWrapping="Wrap" FontSize="{DynamicResource Metric.Type.Body}" Foreground="{DynamicResource Tok.Text.Primary}" Margin="0,0,0,10"/>
+                </StackPanel>
+            </Border>
+        </Border>
+    </Grid>
+</Window>

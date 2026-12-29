@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Copyright (c) Open-TURZX-OWM contributors -->
+<!-- S09 TH1 dark palette. Contrast (WCAG): text >= 4.5:1 on its background, borders >= 3:1. -->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:po="http://schemas.microsoft.com/winfx/2006/xaml/presentation/options" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" mc:Ignorable="po">
+    <SolidColorBrush x:Key="Brush.Window.Bg" Color="#FF202020"/>
+    <SolidColorBrush x:Key="Brush.Window.Fg" Color="#FFF0F0F0"/>
+    <SolidColorBrush x:Key="Brush.Nav.Bg" Color="#FF2B2B2B"/>
+    <SolidColorBrush x:Key="Brush.Nav.Fg" Color="#FFF0F0F0"/>
+    <SolidColorBrush x:Key="Brush.Panel.Border" Color="#FF8A8A8A"/>
+    <SolidColorBrush x:Key="Brush.Banner.Bg" Color="#FF3A3320"/>
+    <SolidColorBrush x:Key="Brush.Banner.Border" Color="#FFB59A3C"/>
+    <SolidColorBrush x:Key="Brush.Banner.Fg" Color="#FFFFF3C4"/>
+    <SolidColorBrush x:Key="Brush.Muted.Fg" Color="#FFB0B0B0"/>
+    <SolidColorBrush x:Key="Brush.Accent" Color="#FF4CA3FF"/>
+    <SolidColorBrush x:Key="Brush.Control.Bg" Color="#FF2B2B2B"/>
+    <SolidColorBrush x:Key="Brush.Control.Fg" Color="#FFF0F0F0"/>
+    <SolidColorBrush x:Key="Brush.Control.Border" Color="#FF8A8A8A"/>
+    <SolidColorBrush x:Key="Brush.Control.Hover.Bg" Color="#FF444444"/>
+    <SolidColorBrush x:Key="Brush.Error.Fg" Color="#FFFF8A8A"/>
+    <!-- S14 2.1 Familiar tokens -->
+    <SolidColorBrush x:Key="Tok.Surface.Window" Color="#FF15171C"/>
+    <SolidColorBrush x:Key="Tok.Surface.Card" Color="#FF1F2229"/>
+    <SolidColorBrush x:Key="Tok.Surface.CardBody" Color="#FF1B1E24"/>
+    <SolidColorBrush x:Key="Tok.Preview.Bezel" Color="#FF000000"/>
+    <SolidColorBrush x:Key="Tok.Stroke.Card" Color="#FF30343E"/>
+    <Color x:Key="Rail.Top">#FF154277</Color>
+    <Color x:Key="Rail.Bottom">#FF644B82</Color>
+    <SolidColorBrush x:Key="Rail.Ink" Color="#FFD6D6D6"/>
+    <SolidColorBrush x:Key="Rail.Surface" Color="#FF1A5091"/>
+    <SolidColorBrush x:Key="Rail.Overlay.Low" Color="#1AFFFFFF"/>
+    <SolidColorBrush x:Key="Rail.Overlay.Mid" Color="#33FFFFFF"/>
+    <SolidColorBrush x:Key="Rail.Overlay.High" Color="#4DFFFFFF"/>
+    <Color x:Key="Tok.Rail.Top.Color">#FF1B5E72</Color>
+    <SolidColorBrush x:Key="Tok.Rail.Top" Color="#FF1B5E72"/>
+    <Color x:Key="Tok.Rail.Bottom.Color">#FF6B4FA0</Color>
+    <SolidColorBrush x:Key="Tok.Rail.Bottom" Color="#FF6B4FA0"/>
+    <Color x:Key="Tok.Brand.Start.Color">#FF5B9DFF</Color>
+    <SolidColorBrush x:Key="Tok.Brand.Start" Color="#FF5B9DFF"/>
+    <Color x:Key="Tok.Brand.End.Color">#FF4FD08A</Color>
+    <SolidColorBrush x:Key="Tok.Brand.End" Color="#FF4FD08A"/>
+    <SolidColorBrush x:Key="Tok.Rail.Text" Color="#FFFFFFFF"/>
+    <SolidColorBrush x:Key="Tok.Rail.Marker" Color="#FFFFFFFF"/>
+    <SolidColorBrush x:Key="Tok.Text.OnHue" Color="#FFFFFFFF"/>
+    <SolidColorBrush x:Key="Tok.Hue.Cpu" Color="#FF3461B4"/>
+    <SolidColorBrush x:Key="Tok.Hue.Gpu" Color="#FF739BE4"/>
+    <SolidColorBrush x:Key="Tok.Hue.Ram" Color="#FFAF9BD4"/>
+    <SolidColorBrush x:Key="Tok.Hue.Cpu.Text" Color="#FF7FB8EE"/>
+    <SolidColorBrush x:Key="Tok.Hue.Gpu.Text" Color="#FF6CD0C8"/>
+    <SolidColorBrush x:Key="Tok.Hue.Ram.Text" Color="#FFBFA1E6"/>
+    <SolidColorBrush x:Key="Tok.Hue.OnHue" Color="#FFFFFFFF"/>
+    <SolidColorBrush x:Key="Tok.Caption.Bg" Color="#FF202020"/>
+    <SolidColorBrush x:Key="Tok.Caption.Fg" Color="#FFD0D4DC"/>
+    <SolidColorBrush x:Key="Tok.Bar.Track" Color="#FF2C303A"/>
+    <SolidColorBrush x:Key="Tok.Text.Primary" Color="#FFD6D6D6"/>
+    <SolidColorBrush x:Key="Tok.Text.Secondary" Color="#FFAEB4C2"/>
+    <SolidColorBrush x:Key="Tok.Accent" Color="#FF5B9DFF"/>
+    <SolidColorBrush x:Key="Tok.Accent.OnAccent" Color="#FF0B1220"/>
+    <SolidColorBrush x:Key="Tok.Ok" Color="#FF4FD08A"/>
+    <SolidColorBrush x:Key="Tok.Warn" Color="#FFF2B84B"/>
+    <SolidColorBrush x:Key="Tok.Err" Color="#FFFF6B6B"/>
+    <SolidColorBrush x:Key="Tok.Ok.Bg" Color="#FF1D3A2C"/>
+    <SolidColorBrush x:Key="Tok.Warn.Bg" Color="#FF3F3320"/>
+    <SolidColorBrush x:Key="Tok.Err.Bg" Color="#FF40262A"/>
+    <SolidColorBrush x:Key="Tok.Preview.OnBezel" Color="#FFC4C9D4"/>
+    <SolidColorBrush x:Key="Tok.Status.OnFill" Color="#FF10141A"/>
+    <SolidColorBrush x:Key="Tok.Control.Bg" Color="#FF2B2B2B"/>
+    <SolidColorBrush x:Key="Tok.Focus.Ring" Color="#FFFFFFFF"/>
+    <!-- S18 device page palette: Light = spec colours, Dark = dark equivalents (same keys) -->
+    <SolidColorBrush x:Key="S18.Br.Clear" Color="Transparent"/>
+    <SolidColorBrush x:Key="S18.Br.FF000000" Color="#FFD6D6D6"/>
+    <SolidColorBrush x:Key="S18.Br.FF184A87" Color="#FF6EA8E8"/>
+    <SolidColorBrush x:Key="S18.Br.FF1A5091" Color="#FF6EA8E8"/>
+    <SolidColorBrush x:Key="S18.Br.FF1B1B1B" Color="#FF3C3C3C"/>
+    <SolidColorBrush x:Key="S18.Br.FF333333" Color="#FFC9CDD6"/>
+    <SolidColorBrush x:Key="S18.Br.FFB0B0B0" Color="#FF5A5A5A"/>
+    <SolidColorBrush x:Key="S18.Br.FFD1DCE9" Color="#FF2F4A68"/>
+    <SolidColorBrush x:Key="S18.Br.FFF3F5FA" Color="#FF2B2B2B"/>
+    <SolidColorBrush x:Key="S18.Br.FFFAFAFA" Color="#FF1F2229"/>
+    <SolidColorBrush x:Key="S18.Br.FFD2D2D2" Color="#FF5A5F6C"/>
+    <SolidColorBrush x:Key="S18.Br.FFB1B1B1" Color="#FF8A90A0"/>
+    <SolidColorBrush x:Key="S18.Br.OnImage" Color="#FFFFFFFF"/>
+    <SolidColorBrush x:Key="S18.Br.ChevronScrim" Color="#99000000"/>
+    <Color x:Key="S18.Co.FF000000">#FF000000</Color>
+    <Color x:Key="S18.Co.FFFFFFFF">#FFFFFFFF</Color>
+    <Color x:Key="S18.Co.FFBABABA">#FF8A90A0</Color>
+    <Color x:Key="S18.Co.FFE5E5E5">#FFC9CDD6</Color>
+    <SolidColorBrush x:Key="S18.Br.FFFFFFFF" Color="#FF202020"/>
+    <SolidColorBrush x:Key="S18.ComboFace" Color="#FF2B2B2B"/>
+    <SolidColorBrush x:Key="S18.Br.FF707070" Color="#FF9AA0AE"/>
+    <SolidColorBrush x:Key="S18.Br.FFFF0000" Color="#FFFF6B6B"/>
+    <SolidColorBrush x:Key="S18.Br.FFE3E8F2" Color="#FF383838"/>
+    <SolidColorBrush x:Key="S27.Br.ItemSel" Color="#FF1A5091"/>
+    <SolidColorBrush x:Key="S18.Br.BtnFill" po:Freeze="True" Color="#FF2A5FA8"/>
+    <SolidColorBrush x:Key="S18.Br.BtnText" Color="#FFF2F4F8"/>
+    <SolidColorBrush x:Key="S18.Br.BtnOffFill" Color="#FF2F4A68"/>
+    <SolidColorBrush x:Key="S18.Br.BtnOffText" Color="#FF6F7F98"/>
+    <SolidColorBrush x:Key="S21.Br.BtnBlueFill" Color="#FF1E5AA8"/>
+    <SolidColorBrush x:Key="S21.Br.BtnSecondaryFill" po:Freeze="True" Color="#FF86ADE6"/>
+    <SolidColorBrush x:Key="S21.Br.BtnSecondaryInk" po:Freeze="True" Color="#FF101820"/>
+    <SolidColorBrush x:Key="S21.Br.FF1890FF" Color="#FF1F6FBF"/>
+    <LinearGradientBrush x:Key="S21.Br.Divider" StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#FF7A6AA8" Offset="0"/><GradientStop Color="#FF6EA8E8" Offset="1"/></LinearGradientBrush>
+    <SolidColorBrush x:Key="Info.Page" Color="#FF202020"/>
+    <SolidColorBrush x:Key="Info.Body" Color="#FF2B2B2B"/>
+    <SolidColorBrush x:Key="Info.CpuText" Color="#FF5A98E1"/>
+    <SolidColorBrush x:Key="Info.GpuText" Color="#FF739BE4"/>
+    <SolidColorBrush x:Key="Info.RamText" Color="#FF739BE4"/>
+    <SolidColorBrush x:Key="Info.Chart" Color="#FF262626"/>
+    <SolidColorBrush x:Key="Info.Track" Color="#FF262626"/>
+    <SolidColorBrush x:Key="SysInfo.Track" Color="#FF3A3A3A"/>
+    <SolidColorBrush x:Key="Info.RamGraphBorder" Color="#FF6B5A93"/>
+    <SolidColorBrush x:Key="Info.RamGraphFill" Color="#FF262626"/>
+    <SolidColorBrush x:Key="Info.Navy" Color="#FF1A5091"/>
+    <SolidColorBrush x:Key="Info.RamGraphLine" Color="#FFB5A3D7"/>
+    <Color x:Key="Info.Ring0.From">#FFE85C9E</Color>
+    <Color x:Key="Info.Ring0.To">#FF9A6CC8</Color>
+    <SolidColorBrush x:Key="Info.Ring0.Text" Color="#FFA06CC8"/>
+    <Color x:Key="Info.Ring1.From">#FFF29A5E</Color>
+    <Color x:Key="Info.Ring1.To">#FFE84F8A</Color>
+    <SolidColorBrush x:Key="Info.Ring1.Text" Color="#FFE88A5E"/>
+    <Color x:Key="Info.Ring2.From">#FF4FC3F0</Color>
+    <Color x:Key="Info.Ring2.To">#FFB05CC8</Color>
+    <SolidColorBrush x:Key="Info.Ring2.Text" Color="#FF4FB8E8"/>
+    <SolidColorBrush x:Key="Info.NetLine1" Color="#FF9AA3C4"/>
+    <SolidColorBrush x:Key="Info.NetLine2" Color="#FF6EA8E8"/>
+    <SolidColorBrush x:Key="Info.MeterTrack" Color="#FF262626"/>
+    <SolidColorBrush x:Key="Info.OnHueText" Color="#FFD6D6D6"/>
+    <SolidColorBrush x:Key="Info.Text" Color="#FFD6D6D6"/>
+    <SolidColorBrush x:Key="Info.HdrCpu" Color="#FF244479"/>
+    <SolidColorBrush x:Key="Info.HdrGpu" Color="#FF46487E"/>
+    <SolidColorBrush x:Key="Info.HdrRam" Color="#FF644B82"/>
+    <SolidColorBrush x:Key="Info.HdrSys" Color="#FF154277"/>
+    <SolidColorBrush x:Key="Info.BarCpu" Color="#FF4C7FBF"/>
+    <SolidColorBrush x:Key="Info.BarGpu" Color="#FF739BE4"/>
+    <SolidColorBrush x:Key="Info.BarRam" Color="#FFAF9BD4"/>
+    <SolidColorBrush x:Key="Info.CpuValue" Color="#FFD6D6D6"/>
+    <SolidColorBrush x:Key="Info.GpuValue" Color="#FFD6D6D6"/>
+    <SolidColorBrush x:Key="Info.RamValue" Color="#FFD6D6D6"/>
+    <SolidColorBrush x:Key="Info.DiskRing.Inner" Color="#FF2B2B2B"/>
+    <SolidColorBrush x:Key="Info.DiskRing.Track" Color="#FF3C3C3C"/>
+    <SolidColorBrush x:Key="Info.DiskRing.Label" Color="#FF5A98E1"/>
+    <SolidColorBrush x:Key="Brush.Popup.Bg" Color="#FF2B2B2B"/>
+    <SolidColorBrush x:Key="Brush.Popup.Hover" Color="#FF383838"/>
+    <SolidColorBrush x:Key="Brush.Popup.Border" Color="#FF5A5A5A"/>
+    <SolidColorBrush x:Key="Brush.Popup.Selected" Color="#FF1A5091"/>
+    <SolidColorBrush x:Key="Brush.Popup.ItemFg" Color="#FFD6D6D6"/>
+    <FontWeight x:Key="Popup.ItemHoverWeight">Normal</FontWeight>
+    <SolidColorBrush x:Key="Brush.Popup.Role" Color="#FFFFFFFF"/>
+    <SolidColorBrush x:Key="Brush.Popup.Header" Color="#FFB0B0B0"/>
+    <SolidColorBrush x:Key="Brush.Popup.Sep" Color="#FF5A5A5A"/>
+</ResourceDictionary>

@@ -1,0 +1,93 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<UserControl x:Class="OpenTurzx.App.Views.DeviceSubPageView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Visibility="Collapsed" Focusable="False">
+    <UserControl.Resources><ResourceDictionary>
+        <ResourceDictionary.MergedDictionaries><ResourceDictionary Source="/OpenTURZX;component/Themes/CheckS21.xaml"/></ResourceDictionary.MergedDictionaries>
+        <Style x:Key="S20.Focus"><Setter Property="Control.Template"><Setter.Value><ControlTemplate><Rectangle Margin="1" StrokeThickness="1" SnapsToDevicePixels="True" Stroke="{DynamicResource Tok.Accent}"/></ControlTemplate></Setter.Value></Setter></Style>
+        <Style x:Key="S20.Btn" TargetType="Button">
+            <Setter Property="Foreground" Value="{DynamicResource S18.Br.BtnText}"/><Setter Property="FontSize" Value="22"/>
+            <Setter Property="FocusVisualStyle" Value="{StaticResource S20.Focus}"/>
+            <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+                <Border x:Name="Bd" Background="{DynamicResource S18.Br.BtnOffFill}" CornerRadius="4"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                <ControlTemplate.Triggers><Trigger Property="IsEnabled" Value="True"><Setter TargetName="Bd" Property="Background" Value="{DynamicResource S18.Br.BtnFill}"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter Property="Foreground" Value="{DynamicResource S18.Br.BtnOffText}"/></Trigger></ControlTemplate.Triggers>
+            </ControlTemplate></Setter.Value></Setter>
+        </Style>
+        <Style x:Key="S20.Combo" TargetType="ComboBox">
+            <Setter Property="ItemContainerStyle" Value="{StaticResource S27.ComboItem}"/>
+            <Setter Property="FocusVisualStyle" Value="{StaticResource S20.Focus}"/>
+            <Setter Property="Background" Value="{DynamicResource S18.ComboFace}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource S18.Br.Clear}"/><Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Foreground" Value="{DynamicResource S18.Br.FF000000}"/>
+            <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ComboBox">
+                <Grid SnapsToDevicePixels="True">
+                    <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"/>
+                    <ContentPresenter x:Name="ContentSite" Margin="4,0,24,0" VerticalAlignment="Center" HorizontalAlignment="Left" IsHitTestVisible="False" Content="{TemplateBinding SelectionBoxItem}" TextElement.FontSize="17" TextElement.Foreground="{TemplateBinding Foreground}"/>
+                    <Path x:Name="Ar" Data="M0,0 L14,0 L7,8 Z" Fill="{TemplateBinding Foreground}" Width="14" Height="8" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,12,0" IsHitTestVisible="False"/>
+                    <ToggleButton Focusable="False" ClickMode="Press" IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}"><ToggleButton.Template><ControlTemplate TargetType="ToggleButton"><Border Background="{DynamicResource S18.Br.Clear}"/></ControlTemplate></ToggleButton.Template></ToggleButton>
+                    <Popup IsOpen="{TemplateBinding IsDropDownOpen}" Placement="Bottom" AllowsTransparency="True" PopupAnimation="{DynamicResource Motion.Popup}" Focusable="False">
+                        <Border x:Name="DropDownBorder" MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}" BorderThickness="2" CornerRadius="1,1,3,3" BorderBrush="{DynamicResource Brush.Popup.Border}" Background="{DynamicResource Brush.Popup.Bg}"><ItemsPresenter/></Border>
+                    </Popup>
+                </Grid>
+                <ControlTemplate.Triggers><Trigger Property="IsEnabled" Value="False"><Setter TargetName="ContentSite" Property="TextElement.Foreground" Value="{DynamicResource S18.Br.FFD2D2D2}"/><Setter TargetName="Ar" Property="Fill" Value="{DynamicResource S18.Br.FFD2D2D2}"/></Trigger></ControlTemplate.Triggers>
+            </ControlTemplate></Setter.Value></Setter>
+        </Style>
+        <Style x:Key="S20.Lbl" TargetType="TextBlock"><Setter Property="Foreground" Value="{DynamicResource S18.Br.FF000000}"/><Setter Property="FontSize" Value="18"/></Style>
+        <Style x:Key="S20.FileItem" TargetType="ListBoxItem">
+            <Setter Property="Foreground" Value="{DynamicResource S18.Br.FF000000}"/><Setter Property="FontSize" Value="17"/><Setter Property="FocusVisualStyle" Value="{StaticResource S20.Focus}"/>
+            <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem">
+                <Border x:Name="Bg" Padding="8,2" Background="{DynamicResource S18.Br.Clear}"><ContentPresenter/></Border>
+                <ControlTemplate.Triggers><Trigger Property="IsSelected" Value="True"><Setter TargetName="Bg" Property="Background" Value="{DynamicResource S18.Br.FF1A5091}"/><Setter Property="Foreground" Value="{DynamicResource S18.Br.FFFFFFFF}"/></Trigger></ControlTemplate.Triggers>
+            </ControlTemplate></Setter.Value></Setter>
+        </Style>
+        <Style x:Key="S20.Panel" TargetType="Border"><Setter Property="BorderBrush" Value="{DynamicResource S18.Br.FF1A5091}"/><Setter Property="BorderThickness" Value="2"/><Setter Property="CornerRadius" Value="6"/><Setter Property="Background" Value="{DynamicResource S18.Br.FFFFFFFF}"/></Style>
+        <BooleanToVisibilityConverter x:Key="B2V"/>
+    </ResourceDictionary></UserControl.Resources>
+    <Canvas Width="894" Height="752" Background="{DynamicResource S18.Br.FFFFFFFF}">
+        <Button Style="{StaticResource S20.Btn}" Canvas.Left="38" Canvas.Top="44" Width="142" Height="46" Click="OnBack" AutomationProperties.AutomationId="DevSub.Back" AutomationProperties.Name="{Binding DataContext[dev.sub.back], RelativeSource={RelativeSource AncestorType=Window}}">
+            <StackPanel Orientation="Horizontal"><Path Data="M12,0 L2,9 L12,18" Stroke="{DynamicResource S18.Br.FFFFFFFF}" StrokeThickness="3" Width="14" Height="18" Margin="0,0,28,0"/><TextBlock Text="{Binding DataContext[dev.sub.back], RelativeSource={RelativeSource AncestorType=Window}}"/></StackPanel>
+        </Button>
+        <Border Style="{StaticResource S20.Panel}" Canvas.Left="36" Canvas.Top="147" Width="188" Height="260" AutomationProperties.AutomationId="DevSub.Storage" AutomationProperties.Name="{Binding DataContext[dev.sub.storage.name], RelativeSource={RelativeSource AncestorType=Window}}">
+            <ItemsControl Margin="2,2,0,0" Focusable="False" ItemsSource="{Binding StorageLines}"><ItemsControl.ItemTemplate><DataTemplate><TextBlock FontSize="15" LineHeight="20" TextWrapping="NoWrap" Foreground="{DynamicResource S18.Br.FF000000}" Text="{Binding}"/></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+        </Border>
+        <Button Style="{StaticResource S20.Btn}" Canvas.Left="249" Canvas.Top="147" Width="188" Height="57" IsEnabled="{Binding FileOpsEnabled}" Command="{Binding RefreshStorageCommand}" Content="{Binding DataContext[dev.sub.refreshstorage], RelativeSource={RelativeSource AncestorType=Window}}" AutomationProperties.AutomationId="DevSub.Btn.RefreshStorage"/>
+        <Button Style="{StaticResource S20.Btn}" Canvas.Left="249" Canvas.Top="214" Width="188" Height="57" IsEnabled="{Binding RestartEnabled}" Command="{Binding RestartCommand}" Content="{Binding DataContext[dev.sub.restart], RelativeSource={RelativeSource AncestorType=Window}}" AutomationProperties.AutomationId="DevSub.Btn.Restart"/>
+        <Button Style="{StaticResource S20.Btn}" Canvas.Left="249" Canvas.Top="282" Width="188" Height="57" IsEnabled="{Binding UpdateRomEnabled}" Content="{Binding DataContext[dev.sub.updaterom], RelativeSource={RelativeSource AncestorType=Window}}" AutomationProperties.AutomationId="DevSub.Btn.UpdateRom"/>
+        <Button Style="{StaticResource S20.Btn}" Canvas.Left="249" Canvas.Top="349" Width="188" Height="57" IsEnabled="{Binding ActionsEnabled}" Command="{Binding SaveCommand}" Content="{Binding DataContext[dev.sub.save], RelativeSource={RelativeSource AncestorType=Window}}" AutomationProperties.AutomationId="DevSub.Btn.Save"/>
+        <TextBlock x:Name="LblStart" Style="{StaticResource S20.Lbl}" Canvas.Left="41" Canvas.Top="420" Text="{Binding DataContext[dev.sub.startmode.label], RelativeSource={RelativeSource AncestorType=Window}}"/>
+        <ComboBox Style="{StaticResource S20.Combo}" Canvas.Left="248" Canvas.Top="417" Width="189" Height="23" IsEnabled="{Binding ActionsEnabled}" SelectedIndex="{Binding StartMode, Mode=TwoWay}" AutomationProperties.AutomationId="DevSub.StartMode" AutomationProperties.LabeledBy="{Binding ElementName=LblStart}">
+            <ComboBoxItem Content="{Binding DataContext[dev.sub.startmode.0], RelativeSource={RelativeSource AncestorType=Window}}"/>
+            <ComboBoxItem Content="{Binding DataContext[dev.sub.startmode.1], RelativeSource={RelativeSource AncestorType=Window}}"/>
+            <ComboBoxItem Content="{Binding DataContext[dev.sub.startmode.2], RelativeSource={RelativeSource AncestorType=Window}}"/>
+        </ComboBox>
+        <TextBlock x:Name="LblSleep" Style="{StaticResource S20.Lbl}" Canvas.Left="41" Canvas.Top="455" Text="{Binding DataContext[dev.sub.sleep.label], RelativeSource={RelativeSource AncestorType=Window}}"/>
+        <ComboBox Style="{StaticResource S20.Combo}" Canvas.Left="248" Canvas.Top="455" Width="189" Height="21" IsEnabled="{Binding ActionsEnabled}" SelectedIndex="{Binding SleepMinutes, Mode=TwoWay}" AutomationProperties.AutomationId="DevSub.SleepMinutes" AutomationProperties.LabeledBy="{Binding ElementName=LblSleep}">
+            <ComboBoxItem Content="{Binding DataContext[dev.sub.sleep.none], RelativeSource={RelativeSource AncestorType=Window}}"/>
+            <ComboBoxItem Content="1"/><ComboBoxItem Content="2"/><ComboBoxItem Content="3"/><ComboBoxItem Content="4"/><ComboBoxItem Content="5"/>
+            <ComboBoxItem Content="6"/><ComboBoxItem Content="7"/><ComboBoxItem Content="8"/><ComboBoxItem Content="9"/><ComboBoxItem Content="10"/>
+        </ComboBox>
+        <CheckBox Canvas.Left="249" Canvas.Top="495" IsEnabled="{Binding ActionsEnabled}" Visibility="{Binding FlipVisible, Converter={StaticResource B2V}}" IsChecked="{Binding AlbumFlip, Mode=TwoWay}" FocusVisualStyle="{StaticResource S20.Focus}" AutomationProperties.AutomationId="DevSub.AlbumFlip" AutomationProperties.Name="{Binding DataContext[dev.sub.flip.label], RelativeSource={RelativeSource AncestorType=Window}}">
+            <CheckBox.Template><ControlTemplate TargetType="CheckBox">
+                <StackPanel Orientation="Horizontal" Background="{DynamicResource S18.Br.Clear}">
+                    <Border Width="14" Height="14" BorderThickness="1" BorderBrush="{DynamicResource S18.Br.FF707070}" Background="{DynamicResource S18.Br.FFFFFFFF}"><Path x:Name="Tick" Visibility="Collapsed" Data="M2,6 L5,9 L11,2" Stroke="{DynamicResource S18.Br.FF000000}" StrokeThickness="2"/></Border>
+                    <TextBlock Margin="6,0,0,0" FontSize="16" Foreground="{DynamicResource S18.Br.FF000000}" Text="{Binding DataContext[dev.sub.flip.label], RelativeSource={RelativeSource AncestorType=Window}}"/>
+                </StackPanel>
+                <ControlTemplate.Triggers><Trigger Property="IsChecked" Value="True"><Setter TargetName="Tick" Property="Visibility" Value="Visible"/></Trigger></ControlTemplate.Triggers>
+            </ControlTemplate></CheckBox.Template>
+        </CheckBox>
+        <TextBlock Canvas.Left="32" Canvas.Top="605" FontSize="14" Foreground="{DynamicResource S18.Br.FFFF0000}" Text="{Binding DataContext[dev.sub.startmode.note], RelativeSource={RelativeSource AncestorType=Window}}" AutomationProperties.AutomationId="DevSub.StartModeNote"/>
+        <TextBlock x:Name="StatusText" Canvas.Left="36" Canvas.Top="640" Width="852" FontSize="16" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource S18.Br.FF000000}" AutomationProperties.AutomationId="DevSub.Status" AutomationProperties.LiveSetting="Polite"/>
+        <ComboBox x:Name="FolderBox" Style="{StaticResource S20.Combo}" Canvas.Left="461" Canvas.Top="147" Width="189" Height="41" Background="{DynamicResource Tok.Control.Bg}" BorderBrush="{DynamicResource S18.Br.FFB0B0B0}" BorderThickness="1" IsEnabled="{Binding FileOpsEnabled}" ItemsSource="{Binding Roots}" SelectionChanged="OnRootChanged" AutomationProperties.AutomationId="DevSub.Folder.Combo" AutomationProperties.Name="{Binding DataContext[dev.sub.folder.label], RelativeSource={RelativeSource AncestorType=Window}}"/>
+        <Border Style="{StaticResource S20.Panel}" Canvas.Left="461" Canvas.Top="188" Width="189" Height="402" ClipToBounds="True">
+            <ListBox BorderThickness="0" Background="{DynamicResource S18.Br.Clear}" ItemContainerStyle="{StaticResource S20.FileItem}" SelectionMode="Single" IsEnabled="{Binding FileOpsEnabled}" ItemsSource="{Binding Files}" SelectedItem="{Binding SelectedFile, Mode=TwoWay}" AutomationProperties.AutomationId="DevSub.Files" AutomationProperties.Name="{Binding DataContext[dev.sub.files.label], RelativeSource={RelativeSource AncestorType=Window}}">
+                <ListBox.Template><ControlTemplate TargetType="ListBox"><Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" SnapsToDevicePixels="True"><ScrollViewer Focusable="False" Padding="{TemplateBinding Padding}"><ItemsPresenter SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"/></ScrollViewer></Border></ControlTemplate></ListBox.Template>
+            </ListBox>
+        </Border>
+        <Button Style="{StaticResource S20.Btn}" Canvas.Left="674" Canvas.Top="147" Width="188" Height="77" IsEnabled="{Binding FileOpsEnabled}" Command="{Binding ReloadCommand}" Content="{Binding DataContext[dev.sub.reload], RelativeSource={RelativeSource AncestorType=Window}}" AutomationProperties.AutomationId="DevSub.Btn.Reload"/>
+        <Button Style="{StaticResource S20.Btn}" Canvas.Left="674" Canvas.Top="238" Width="188" Height="77" IsEnabled="{Binding WriteOpsEnabled}" Command="{Binding UploadCommand}" Content="{Binding DataContext[dev.sub.upload], RelativeSource={RelativeSource AncestorType=Window}}" AutomationProperties.AutomationId="DevSub.Btn.Upload"/>
+        <Button Style="{StaticResource S20.Btn}" Canvas.Left="674" Canvas.Top="330" Width="188" Height="77" IsEnabled="{Binding WriteOpsEnabled}" Command="{Binding DeleteCommand}" Content="{Binding DataContext[dev.sub.delete], RelativeSource={RelativeSource AncestorType=Window}}" AutomationProperties.AutomationId="DevSub.Btn.Delete"/>
+        <Button Style="{StaticResource S20.Btn}" Canvas.Left="674" Canvas.Top="421" Width="188" Height="77" IsEnabled="{Binding WriteOpsEnabled}" Command="{Binding PlayCommand}" Content="{Binding DataContext[dev.sub.play], RelativeSource={RelativeSource AncestorType=Window}}" AutomationProperties.AutomationId="DevSub.Btn.Play"/>
+        <Button Style="{StaticResource S20.Btn}" Canvas.Left="674" Canvas.Top="512" Width="188" Height="77" IsEnabled="{Binding WriteOpsEnabled}" Command="{Binding StopCommand}" Content="{Binding DataContext[dev.sub.stop], RelativeSource={RelativeSource AncestorType=Window}}" AutomationProperties.AutomationId="DevSub.Btn.Stop"/>
+    </Canvas>
+</UserControl>

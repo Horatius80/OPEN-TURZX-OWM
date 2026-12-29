@@ -1,0 +1,13 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Copyright (c) Open-TURZX-OWM contributors -->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="ui-ids.json" LogicalName="OpenTurzx.App.ViewModels.ui-ids.json" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\OpenTurzx.Core\OpenTurzx.Core.csproj" />
+  </ItemGroup>
+</Project>

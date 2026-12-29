@@ -1,0 +1,3 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+*.cs text eol=crlf
+lang/*.json text eol=lf

@@ -1,0 +1,43 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Copyright (c) Open-TURZX-OWM contributors -->
+<!-- S15 P8: owner-attested sample-data flyout look (Studio MainWindow sample panel), brush keys mapped to Studio.*. -->
+<UserControl x:Class="OpenTurzx.App.Editor.Views.SamplePanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="clr-namespace:OpenTurzx.App.Editor.Infrastructure"
+             AutomationProperties.AutomationId="Edt.Sample.Panel"
+             Width="300" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="12" Visibility="Collapsed">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/OpenTURZX;component/Themes/StudioStyles.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </UserControl.Resources>
+    <Border Padding="14,10" Background="{DynamicResource Studio.Surface}" BorderBrush="{DynamicResource Studio.Border}" BorderThickness="1" CornerRadius="6">
+        <Border.Effect><DropShadowEffect BlurRadius="12" ShadowDepth="2" Opacity="0.3"/></Border.Effect>
+        <StackPanel>
+            <DockPanel Margin="0,0,0,6">
+                <Button x:Name="ResetBtn" DockPanel.Dock="Right" Style="{StaticResource CmdButton}" AutomationProperties.AutomationId="Edt.Sample.ResetAll" Content="{l:T edt.sample.reset}"/>
+                <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Text="{l:T edt.sample.title}"/>
+            </DockPanel>
+            <ScrollViewer MaxHeight="480" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Margin="0,0,23,0">
+                    <Grid Margin="0,3,0,6">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="100"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                        <TextBlock VerticalAlignment="Center" Style="{StaticResource Muted}" Text="{l:T edt.sample.clock}"/>
+                        <TextBox x:Name="ClockBox" Grid.Column="1" Style="{StaticResource EditBox}" AutomationProperties.AutomationId="Edt.Sample.Clock"/>
+                    </Grid>
+                    <DockPanel Margin="0,0,0,6">
+                        <TextBlock VerticalAlignment="Center" Width="100" Style="{StaticResource Muted}" Text="{l:T edt.sample.timeapm}"/>
+                        <ToggleButton x:Name="Us12hBtn" HorizontalAlignment="Left" Style="{StaticResource CmdToggle}" AutomationProperties.AutomationId="Edt.Sample.Us12h">
+                            <TextBlock x:Name="TimeModeText" AutomationProperties.AutomationId="Edt.Sample.TimeMode"/>
+                        </ToggleButton>
+                    </DockPanel>
+                    <TextBlock x:Name="ClockPreview" Margin="100,0,0,6" Style="{StaticResource Muted}" AutomationProperties.AutomationId="Edt.Sample.ClockPreview"/>
+                    <StackPanel x:Name="Rows"/>
+                </StackPanel>
+            </ScrollViewer>
+        </StackPanel>
+    </Border>
+</UserControl>

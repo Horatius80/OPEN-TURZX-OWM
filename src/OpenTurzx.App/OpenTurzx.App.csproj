@@ -1,0 +1,52 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Copyright (c) Open-TURZX-OWM contributors -->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <AssemblyName>OpenTURZX</AssemblyName>
+    <RootNamespace>OpenTurzx.App</RootNamespace>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
+  </PropertyGroup>
+  <ItemGroup>
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\OpenTurzx.Core\OpenTurzx.Core.csproj" />
+    <ProjectReference Include="..\OpenTurzx.App.ViewModels\OpenTurzx.App.ViewModels.csproj" />
+    <ProjectReference Include="..\OpenTurzx.Editor\OpenTurzx.Editor.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- T233: build-only deployment of the elevated helper next to OpenTURZX.exe (ElevatedHelperLauncher). Publish ships it separately (tools/publish.ps1). -->
+    <!-- T270: Private="false" keeps the helper's own copy items (deps.json, runtimeconfig.json, apphost) out of the App publish dir. -->
+    <ProjectReference Include="..\OpenTurzx.Helper\OpenTurzx.Helper.csproj" ReferenceOutputAssembly="false" Private="false" />
+  </ItemGroup>
+  <Target Name="DeployHelper" AfterTargets="Build" Condition="'$(_IsPublishing)' != 'true'">
+    <PropertyGroup>
+      <HelperOutDir>$(MSBuildThisFileDirectory)..\OpenTurzx.Helper\bin\$(Configuration)\$(TargetFramework)\</HelperOutDir>
+    </PropertyGroup>
+    <ItemGroup>
+      <HelperFile Include="$(HelperOutDir)**\*" Exclude="$(HelperOutDir)**\*.pdb" />
+    </ItemGroup>
+    <Copy SourceFiles="@(HelperFile)" DestinationFiles="@(HelperFile->'$(OutDir)%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+  </Target>
+  <ItemGroup>
+    <Content Include="..\..\lang\*.json" Link="lang\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\Driver\*" Link="Driver\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
+    <Resource Include="Assets\Fonts\*.ttf" />
+    <Resource Include="Assets\Fonts\*.otf" />
+    <Resource Include="Assets\app.ico" />
+    <Resource Include="Assets\editor.ico" />
+    <EmbeddedResource Include="Assets\ClockHands\hour.png" LogicalName="OpenTurzx.App.ClockHands.hour.png" />
+    <EmbeddedResource Include="Assets\ClockHands\minute.png" LogicalName="OpenTurzx.App.ClockHands.minute.png" />
+    <EmbeddedResource Include="Assets\ClockHands\second.png" LogicalName="OpenTurzx.App.ClockHands.second.png" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Assets\WeatherRealistic\*.png" />
+  </ItemGroup>
+</Project>

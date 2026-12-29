@@ -1,0 +1,303 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Copyright (c) Open-TURZX-OWM contributors -->
+<!-- OWM look step 2: Info dashboard, white page, 3x2 cards (hue header cards on top, title-strip cards below). Fixed 3x2 grid, see InfoView.xaml.cs. -->
+<UserControl x:Class="OpenTurzx.App.Views.InfoView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:OpenTurzx.App.Views"
+             Background="{DynamicResource Info.Page}" FontFamily="{DynamicResource BodyFont}">
+    <UserControl.Resources>
+        <local:InfoLoc x:Key="L"/>
+        <local:InfoTextConverter x:Key="TextPart"/>
+        <Style x:Key="Info.Card" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource Info.Body}"/>
+            <Setter Property="CornerRadius" Value="10"/>
+            <Setter Property="SnapsToDevicePixels" Value="True"/>
+            <Setter Property="Padding" Value="0"/>
+        </Style>
+        <Style x:Key="Info.OnHue" TargetType="TextBlock">
+            <Setter Property="Tag" Value="Model"/>
+            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+            <Setter Property="FontFamily" Value="{DynamicResource DashFont}"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="FontSize" Value="16.5"/>
+            <Setter Property="Foreground" Value="{DynamicResource Info.OnHueText}"/>
+            <Setter Property="VerticalAlignment" Value="Top"/>
+        </Style>
+        <Style x:Key="Info.Tag" TargetType="TextBlock">
+            <Setter Property="Tag" Value="TypeLabel"/>
+            <Setter Property="FontFamily" Value="{DynamicResource TitleFont}"/>
+            <Setter Property="FontSize" Value="16"/>
+            <Setter Property="Foreground" Value="{DynamicResource Info.OnHueText}"/>
+            <Setter Property="VerticalAlignment" Value="Top"/>
+            <Setter Property="HorizontalAlignment" Value="Right"/>
+        </Style>
+        <Style x:Key="Info.Hero" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="{DynamicResource DashFont}"/>
+            <Setter Property="FontSize" Value="64"/>
+            <Setter Property="FontWeight" Value="ExtraBold"/>
+            <Setter Property="Foreground" Value="{DynamicResource Info.OnHueText}"/>
+            <Setter Property="VerticalAlignment" Value="Bottom"/>
+            <Setter Property="HorizontalAlignment" Value="Left"/>
+        </Style>
+        <Style x:Key="Info.HeroUnit" TargetType="TextBlock">
+            <Setter Property="Tag" Value="HeroUnit"/>
+            <Setter Property="FontFamily" Value="{DynamicResource DashFont}"/>
+            <Setter Property="FontSize" Value="26"/>
+            <Setter Property="FontWeight" Value="ExtraBold"/>
+            <Setter Property="Foreground" Value="{DynamicResource Info.OnHueText}"/>
+            <Setter Property="VerticalAlignment" Value="Bottom"/>
+            <Setter Property="HorizontalAlignment" Value="Right"/>
+        </Style>
+        <Style x:Key="Info.Strip" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource Info.HdrSys}"/>
+            <Setter Property="CornerRadius" Value="10,10,0,0"/>
+            <Setter Property="Height" Value="42"/>
+            <Setter Property="Padding" Value="23,0"/>
+        </Style>
+        <Style x:Key="Info.StripTitle" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="{DynamicResource TitleFont}"/>
+            <Setter Property="FontSize" Value="19"/>
+            <Setter Property="Foreground" Value="{DynamicResource Info.OnHueText}"/>
+            <Setter Property="VerticalAlignment" Value="Top"/>
+            <Setter Property="Tag" Value="StripTitle"/>
+        </Style>
+        <Style x:Key="Info.Row" TargetType="StackPanel">
+            <Setter Property="Margin" Value="0,0,0,15.9"/>
+        </Style>
+        <Style x:Key="Info.Label" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="{DynamicResource BodyFont}"/>
+            <Setter Property="FontSize" Value="22"/>
+            <Setter Property="Foreground" Value="{DynamicResource Info.Text}"/>
+        </Style>
+        <Style x:Key="Info.Value" TargetType="TextBlock" BasedOn="{StaticResource Info.Label}">
+            <Setter Property="HorizontalAlignment" Value="Right"/>
+        </Style>
+        <Style x:Key="Info.Small" TargetType="TextBlock" BasedOn="{StaticResource Info.Label}">
+            <Setter Property="FontSize" Value="21"/>
+        </Style>
+        <Style x:Key="Info.Meter" TargetType="ProgressBar">
+            <Setter Property="Height" Value="18"/>
+            <Setter Property="Minimum" Value="0"/>
+            <Setter Property="Maximum" Value="1"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Background" Value="{DynamicResource Info.Track}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ProgressBar">
+                        <Grid>
+                            <Border Background="{TemplateBinding Background}" CornerRadius="2"/>
+                            <Border x:Name="PART_Track">
+                                <Border x:Name="PART_Indicator" HorizontalAlignment="Left" Background="{TemplateBinding Foreground}" CornerRadius="2"/>
+                            </Border>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+    <ScrollViewer VerticalScrollBarVisibility="Disabled" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+    <local:InfoGrid x:Name="PageGrid" AutomationProperties.AutomationId="Info.Page" AutomationProperties.Name="{Binding [ui.info.page], Source={StaticResource L}}">
+        <!-- CPU -->
+        <local:InfoCard Style="{StaticResource Info.Card}" AutomationProperties.AutomationId="Info.Cpu.Card" AutomationProperties.Name="{Binding [ui.info.cpu], Source={StaticResource L}}">
+            <Grid>
+                <Grid.RowDefinitions><RowDefinition Height="148*"/><RowDefinition Height="278*"/></Grid.RowDefinitions>
+                <Border Background="{DynamicResource Info.HdrCpu}" CornerRadius="10,10,0,0" Padding="21,20,20,16">
+                    <Grid>
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                        <TextBlock Style="{StaticResource Info.OnHue}" Grid.ColumnSpan="2" Text="{Binding CpuModelLines, Mode=OneWay}" ToolTip="{Binding CpuTipText, Mode=OneWay}" AutomationProperties.HelpText="{Binding CpuTipText, Mode=OneWay}" AutomationProperties.AutomationId="Info.Cpu.Model"/>
+                        <TextBlock Style="{StaticResource Info.Tag}" Grid.Column="1" Grid.RowSpan="2" Text="{Binding [ui.info.cpu], Source={StaticResource L}, Converter={StaticResource TextPart}, ConverterParameter=upper}"/>
+                        <local:InfoGrid Grid.Row="1" Grid.ColumnSpan="2" AutomationProperties.AutomationId="Info.Cpu.Load" AutomationProperties.Name="{Binding CpuLoadText, Mode=OneWay}">
+                            <TextBlock Style="{StaticResource Info.Hero}" Tag="Hero" Text="{Binding CpuLoadText, Mode=OneWay, Converter={StaticResource TextPart}, ConverterParameter=number}"/>
+                            <TextBlock Style="{StaticResource Info.HeroUnit}" Text="{Binding CpuLoadText, Mode=OneWay, Converter={StaticResource TextPart}, ConverterParameter=suffix}"/>
+                        </local:InfoGrid>
+                    </Grid>
+                </Border>
+                <StackPanel Grid.Row="1" Margin="30,57,36,0" VerticalAlignment="Top">
+                    <StackPanel Style="{StaticResource Info.Row}">
+                        <ProgressBar Style="{StaticResource Info.Meter}" Foreground="{DynamicResource Info.BarCpu}" Value="{Binding CpuTempFraction, Mode=OneWay, TargetNullValue=0}"/>
+                        <Grid Margin="0,5,0,0">
+                            <TextBlock Style="{StaticResource Info.Label}" Foreground="{DynamicResource Info.CpuText}" Text="{Binding [ui.info.temp], Source={StaticResource L}, Converter={StaticResource TextPart}, ConverterParameter=upper}"/>
+                            <TextBlock Style="{StaticResource Info.Value}" Foreground="{DynamicResource Info.CpuValue}" Text="{Binding CpuTempText, Mode=OneWay}" AutomationProperties.AutomationId="Info.Cpu.Temp"/>
+                        </Grid>
+                    </StackPanel>
+                    <StackPanel Style="{StaticResource Info.Row}">
+                        <ProgressBar Style="{StaticResource Info.Meter}" Foreground="{DynamicResource Info.BarCpu}" Value="{Binding CpuClockFraction, Mode=OneWay, TargetNullValue=0}"/>
+                        <Grid Margin="0,5,0,0">
+                            <TextBlock Style="{StaticResource Info.Label}" Foreground="{DynamicResource Info.CpuText}" Text="{Binding [ui.info.clock], Source={StaticResource L}, Converter={StaticResource TextPart}, ConverterParameter=upper}"/>
+                            <TextBlock Style="{StaticResource Info.Value}" Foreground="{DynamicResource Info.CpuValue}" Text="{Binding CpuClockText, Mode=OneWay}" AutomationProperties.AutomationId="Info.Cpu.Clock"/>
+                        </Grid>
+                    </StackPanel>
+                    <StackPanel Style="{StaticResource Info.Row}">
+                        <ProgressBar Style="{StaticResource Info.Meter}" Foreground="{DynamicResource Info.BarCpu}" Value="{Binding CpuFanFraction, Mode=OneWay, TargetNullValue=0}"/>
+                        <Grid Margin="0,5,0,0">
+                            <TextBlock Style="{StaticResource Info.Label}" Foreground="{DynamicResource Info.CpuText}" Text="{Binding [ui.info.fan], Source={StaticResource L}, Converter={StaticResource TextPart}, ConverterParameter=upper}"/>
+                            <TextBlock Style="{StaticResource Info.Value}" Foreground="{DynamicResource Info.CpuValue}" Text="{Binding CpuFanText, Mode=OneWay}" AutomationProperties.AutomationId="Info.Cpu.Fan"/>
+                        </Grid>
+                    </StackPanel>
+                </StackPanel>
+            </Grid>
+        </local:InfoCard>
+        <!-- GPU -->
+        <local:InfoCard Style="{StaticResource Info.Card}" AutomationProperties.AutomationId="Info.Gpu.Card" AutomationProperties.Name="{Binding [ui.info.gpu], Source={StaticResource L}}">
+            <Grid>
+                <Grid.RowDefinitions><RowDefinition Height="148*"/><RowDefinition Height="278*"/></Grid.RowDefinitions>
+                <Border Background="{DynamicResource Info.HdrGpu}" CornerRadius="10,10,0,0" Padding="21,20,20,16">
+                    <Grid>
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                        <TextBlock Style="{StaticResource Info.OnHue}" Grid.ColumnSpan="2" Text="{Binding GpuModelLines, Mode=OneWay}" ToolTip="{Binding GpuTipText, Mode=OneWay}" AutomationProperties.HelpText="{Binding GpuTipText, Mode=OneWay}" AutomationProperties.AutomationId="Info.Gpu.Model"/>
+                        <TextBlock Style="{StaticResource Info.Tag}" Grid.Column="1" Grid.RowSpan="2" Text="{Binding [ui.info.gpu], Source={StaticResource L}, Converter={StaticResource TextPart}, ConverterParameter=upper}"/>
+                        <local:InfoGrid Grid.Row="1" Grid.ColumnSpan="2" AutomationProperties.AutomationId="Info.Gpu.Load" AutomationProperties.Name="{Binding GpuLoadText, Mode=OneWay}">
+                            <TextBlock Style="{StaticResource Info.Hero}" Tag="Hero" Text="{Binding GpuLoadText, Mode=OneWay, Converter={StaticResource TextPart}, ConverterParameter=number}"/>
+                            <TextBlock Style="{StaticResource Info.HeroUnit}" Text="{Binding GpuLoadText, Mode=OneWay, Converter={StaticResource TextPart}, ConverterParameter=suffix}"/>
+                        </local:InfoGrid>
+                    </Grid>
+                </Border>
+                <StackPanel Grid.Row="1" Margin="32,57,34,0" VerticalAlignment="Top">
+                    <StackPanel Style="{StaticResource Info.Row}">
+                        <ProgressBar Style="{StaticResource Info.Meter}" Foreground="{DynamicResource Info.BarGpu}" Value="{Binding GpuTempFraction, Mode=OneWay, TargetNullValue=0}"/>
+                        <Grid Margin="0,5,0,0">
+                            <TextBlock Style="{StaticResource Info.Label}" Foreground="{DynamicResource Info.GpuText}" Text="{Binding [ui.info.temp], Source={StaticResource L}, Converter={StaticResource TextPart}, ConverterParameter=upper}"/>
+                            <TextBlock Style="{StaticResource Info.Value}" Foreground="{DynamicResource Info.GpuValue}" Text="{Binding GpuTempText, Mode=OneWay}" AutomationProperties.AutomationId="Info.Gpu.Temp"/>
+                        </Grid>
+                    </StackPanel>
+                    <StackPanel Style="{StaticResource Info.Row}">
+                        <ProgressBar Style="{StaticResource Info.Meter}" Foreground="{DynamicResource Info.BarGpu}" Value="{Binding GpuClockFraction, Mode=OneWay, TargetNullValue=0}"/>
+                        <Grid Margin="0,5,0,0">
+                            <TextBlock Style="{StaticResource Info.Label}" Foreground="{DynamicResource Info.GpuText}" Text="{Binding [ui.info.clock], Source={StaticResource L}, Converter={StaticResource TextPart}, ConverterParameter=upper}"/>
+                            <TextBlock Style="{StaticResource Info.Value}" Foreground="{DynamicResource Info.GpuValue}" Text="{Binding GpuClockText, Mode=OneWay}" AutomationProperties.AutomationId="Info.Gpu.Clock"/>
+                        </Grid>
+                    </StackPanel>
+                    <StackPanel Style="{StaticResource Info.Row}">
+                        <ProgressBar Style="{StaticResource Info.Meter}" Foreground="{DynamicResource Info.BarGpu}" Value="{Binding GpuFanFraction, Mode=OneWay, TargetNullValue=0}"/>
+                        <Grid Margin="0,5,0,0">
+                            <TextBlock Style="{StaticResource Info.Label}" Foreground="{DynamicResource Info.GpuText}" Text="{Binding [ui.info.fan], Source={StaticResource L}, Converter={StaticResource TextPart}, ConverterParameter=upper}"/>
+                            <TextBlock Style="{StaticResource Info.Value}" Foreground="{DynamicResource Info.GpuValue}" Text="{Binding GpuFanText, Mode=OneWay}" AutomationProperties.AutomationId="Info.Gpu.Fan"/>
+                        </Grid>
+                    </StackPanel>
+                </StackPanel>
+            </Grid>
+        </local:InfoCard>
+        <!-- RAM -->
+        <local:InfoCard Style="{StaticResource Info.Card}" AutomationProperties.AutomationId="Info.Ram.Card" AutomationProperties.Name="{Binding [ui.info.ram], Source={StaticResource L}}">
+            <Grid>
+                <Grid.RowDefinitions><RowDefinition Height="148*"/><RowDefinition Height="278*"/></Grid.RowDefinitions>
+                <Border Background="{DynamicResource Info.HdrRam}" CornerRadius="10,10,0,0" Padding="21,20,20,16">
+                    <Grid>
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                        <TextBlock Style="{StaticResource Info.OnHue}" Grid.ColumnSpan="2" Text="{Binding RamTotalText, Mode=OneWay}" ToolTip="{Binding RamTipText, Mode=OneWay}" AutomationProperties.HelpText="{Binding RamTipText, Mode=OneWay}" AutomationProperties.AutomationId="Info.Ram.Total"/>
+                        <TextBlock Style="{StaticResource Info.Tag}" Grid.Column="1" Grid.RowSpan="2" Text="{Binding [ui.info.ram], Source={StaticResource L}, Converter={StaticResource TextPart}, ConverterParameter=upper}"/>
+                        <local:InfoGrid Grid.Row="1" Grid.ColumnSpan="2" AutomationProperties.AutomationId="Info.Ram.Load" AutomationProperties.Name="{Binding RamLoadText, Mode=OneWay}">
+                            <TextBlock Style="{StaticResource Info.Hero}" Tag="Hero" Text="{Binding RamLoadText, Mode=OneWay, Converter={StaticResource TextPart}, ConverterParameter=number}"/>
+                            <TextBlock Style="{StaticResource Info.HeroUnit}" Text="{Binding RamLoadText, Mode=OneWay, Converter={StaticResource TextPart}, ConverterParameter=suffix}"/>
+                        </local:InfoGrid>
+                    </Grid>
+                </Border>
+                <StackPanel Grid.Row="1" Margin="32,57,34,0" VerticalAlignment="Top">
+                    <StackPanel Style="{StaticResource Info.Row}">
+                        <ProgressBar Style="{StaticResource Info.Meter}" Foreground="{DynamicResource Info.BarRam}" Value="{Binding RamFreeFraction, Mode=OneWay, TargetNullValue=0}"/>
+                        <Grid Margin="0,5,0,0">
+                            <TextBlock Style="{StaticResource Info.Label}" Foreground="{DynamicResource Info.RamText}" Text="{Binding [ui.info.free], Source={StaticResource L}, Converter={StaticResource TextPart}, ConverterParameter=upper}"/>
+                            <TextBlock Style="{StaticResource Info.Value}" Margin="0,0,-1,0" Foreground="{DynamicResource Info.RamValue}" Text="{Binding RamFreeText, Mode=OneWay}" AutomationProperties.AutomationId="Info.Ram.Free"/>
+                        </Grid>
+                    </StackPanel>
+                    <StackPanel Style="{StaticResource Info.Row}">
+                        <ProgressBar Style="{StaticResource Info.Meter}" Foreground="{DynamicResource Info.BarRam}" Value="{Binding RamUsedFraction, Mode=OneWay, TargetNullValue=0}"/>
+                        <Grid Margin="0,5,0,0">
+                            <TextBlock Style="{StaticResource Info.Label}" Foreground="{DynamicResource Info.RamText}" Text="{Binding [ui.info.used], Source={StaticResource L}, Converter={StaticResource TextPart}, ConverterParameter=upper}"/>
+                            <TextBlock Style="{StaticResource Info.Value}" Foreground="{DynamicResource Info.RamValue}" Text="{Binding RamUsedText, Mode=OneWay}" AutomationProperties.AutomationId="Info.Ram.Used"/>
+                        </Grid>
+                    </StackPanel>
+                    <!-- RAM history chart: the view model has no RAM history yet, frame only. -->
+                    <Border Height="43" HorizontalAlignment="Stretch" BorderThickness="1" BorderBrush="{DynamicResource Info.RamGraphBorder}" Background="Transparent"><local:InfoGrid x:Name="RamGraph" AutomationProperties.AutomationId="Info.Ram.Graph"><Polygon Stretch="None" HorizontalAlignment="Left" VerticalAlignment="Top" Fill="{DynamicResource Info.RamGraphFill}"/><Polyline Stretch="None" HorizontalAlignment="Left" VerticalAlignment="Top" StrokeThickness="1" StrokeLineJoin="Round" Stroke="{DynamicResource Info.RamGraphLine}"/></local:InfoGrid></Border>
+                </StackPanel>
+            </Grid>
+        </local:InfoCard>
+        <!-- Net -->
+        <local:InfoCard Style="{StaticResource Info.Card}" AutomationProperties.AutomationId="Info.Net.Card" AutomationProperties.Name="{Binding [ui.info.net], Source={StaticResource L}}">
+            <Grid>
+                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                <Border Style="{StaticResource Info.Strip}"><TextBlock Style="{StaticResource Info.StripTitle}" Text="{Binding [ui.info.net], Source={StaticResource L}, Converter={StaticResource TextPart}, ConverterParameter=upper}"/></Border>
+                <Grid Grid.Row="1" Margin="21,0,2,23">
+                    <Grid.RowDefinitions><RowDefinition Height="41"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                    <UniformGrid Rows="1" Margin="0,6,0,0" VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Info.Small}" FontSize="15.8" Text="&#x2191;  "/><TextBlock Style="{StaticResource Info.Small}" FontSize="15.8" Text="{Binding NetUpText, Mode=OneWay}" AutomationProperties.AutomationId="Info.Net.Up"/></StackPanel>
+                        <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Info.Small}" FontSize="15.8" Text="&#x2193;  "/><TextBlock Style="{StaticResource Info.Small}" FontSize="15.8" Text="{Binding NetDownText, Mode=OneWay}" AutomationProperties.AutomationId="Info.Net.Down"/></StackPanel>
+                    </UniformGrid>
+                    <Border Grid.Row="1" Width="219" Height="82" HorizontalAlignment="Left" VerticalAlignment="Top" BorderThickness="1" BorderBrush="{DynamicResource Info.Navy}" Background="{DynamicResource Info.Body}" Padding="0">
+                        <local:InfoGrid x:Name="NetGraph" AutomationProperties.AutomationId="Info.Net.Graph" AutomationProperties.Name="{Binding [ui.info.nethistory], Source={StaticResource L}}">
+                            <Polygon Stretch="None" HorizontalAlignment="Left" VerticalAlignment="Top" Fill="{DynamicResource Info.Chart}"/>
+                            <Polyline Stretch="None" HorizontalAlignment="Left" VerticalAlignment="Top" StrokeThickness="0.75" StrokeLineJoin="Round" Stroke="{DynamicResource Info.NetLine1}"/>
+                            <Polyline Stretch="None" HorizontalAlignment="Left" VerticalAlignment="Top" StrokeThickness="0.75" StrokeLineJoin="Round" Stroke="{DynamicResource Info.NetLine2}"/>
+                        </local:InfoGrid>
+                    </Border>
+                </Grid>
+            </Grid>
+        </local:InfoCard>
+        <!-- System -->
+        <local:InfoCard Style="{StaticResource Info.Card}" AutomationProperties.AutomationId="Info.Sys.Card" AutomationProperties.Name="{Binding [ui.info.system], Source={StaticResource L}}">
+            <Grid>
+                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                <Border Style="{StaticResource Info.Strip}"><TextBlock Style="{StaticResource Info.StripTitle}" Text="{Binding [ui.info.system], Source={StaticResource L}, Converter={StaticResource TextPart}, ConverterParameter=upper}"/></Border>
+                <Grid Grid.Row="1" Margin="12,12,12,16">
+                    <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                    <Grid>
+                        <UniformGrid x:Name="RingHost" Rows="1" VerticalAlignment="Top" Margin="5.25,4.5,5.25,0"/>
+                        <TextBlock Style="{StaticResource Info.Label}" Text="&#x2014;" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Grid>
+                    <Grid Grid.Row="1">
+                        <local:DiskRowPanel Margin="-6,0,-6,0" BaseFontSize="15.8">
+                            <TextBlock Style="{StaticResource Info.Small}" FontSize="15.8" VerticalAlignment="Center" TextWrapping="NoWrap" Text="{Binding [ui.info.disk], Source={StaticResource L}, Converter={StaticResource TextPart}, ConverterParameter=upper}" AutomationProperties.AutomationId="Info.Sys.DiskRow.Label"/>
+                            <TextBlock Style="{StaticResource Info.Small}" FontFamily="{DynamicResource IconFont}" VerticalAlignment="Center" Text="&#xF78F;" AutomationProperties.AutomationId="Info.Sys.DiskRow.Icon"/>
+                            <Border Height="8" Margin="0,0,0,4" VerticalAlignment="Center" AutomationProperties.AutomationId="Info.Sys.DiskRow.Bar">
+                                <ProgressBar Style="{StaticResource Info.Meter}" Height="8" Background="{DynamicResource Info.MeterTrack}" Foreground="{DynamicResource Info.BarCpu}" Value="{Binding DiskTempFraction, Mode=OneWay, TargetNullValue=0}"/>
+                            </Border>
+                            <TextBlock Style="{StaticResource Info.Small}" FontSize="15.8" VerticalAlignment="Center" TextWrapping="NoWrap" Text="{Binding DiskTempText, Mode=OneWay}" AutomationProperties.AutomationId="Info.Sys.DiskRow.Value"/>
+                        </local:DiskRowPanel>
+                        <!-- Zero-size mirrors keep the pre-S17 automation ids (DiskTemp, DiskActivity). -->
+                        <TextBlock Width="0" Height="0" Opacity="0" HorizontalAlignment="Right" VerticalAlignment="Top" Text="{Binding DiskTempText, Mode=OneWay}" AutomationProperties.AutomationId="Info.Sys.DiskTemp"/>
+                        <TextBlock Width="0" Height="0" Opacity="0" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding DiskActivityText, Mode=OneWay}" AutomationProperties.AutomationId="Info.Sys.DiskActivity"/>
+                    </Grid>
+                </Grid>
+            </Grid>
+        </local:InfoCard>
+        <!-- Data -->
+        <local:InfoCard Style="{StaticResource Info.Card}" AutomationProperties.AutomationId="Info.Data.Card" AutomationProperties.Name="{Binding [ui.info.data], Source={StaticResource L}}">
+            <Grid>
+                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                <Border Style="{StaticResource Info.Strip}"><TextBlock Style="{StaticResource Info.StripTitle}" Text="{Binding [ui.info.data], Source={StaticResource L}, Converter={StaticResource TextPart}, ConverterParameter=upper}"/></Border>
+                <StackPanel Grid.Row="1" Margin="34,13,33,0">
+                    <Grid AutomationProperties.AutomationId="Info.Data.Row1" Margin="0,0,0,11">
+                        <TextBlock Style="{StaticResource Info.Small}" FontSize="15.8" Text="{Binding [ui.info.cpupower], Source={StaticResource L}, Converter={StaticResource TextPart}, ConverterParameter=upper}"/>
+                        <TextBlock Style="{StaticResource Info.Small}" FontSize="15.8" HorizontalAlignment="Right" Text="{Binding CpuPowerText, Mode=OneWay}" AutomationProperties.AutomationId="Info.Data.CpuPower"/>
+                    </Grid>
+                    <Grid AutomationProperties.AutomationId="Info.Data.Row2" Margin="0,0,0,11">
+                        <TextBlock Style="{StaticResource Info.Small}" FontSize="15.8" Text="{Binding [ui.info.cpuvoltage], Source={StaticResource L}, Converter={StaticResource TextPart}, ConverterParameter=upper}"/>
+                        <TextBlock Style="{StaticResource Info.Small}" FontSize="15.8" HorizontalAlignment="Right" Text="{Binding CpuVoltageText, Mode=OneWay}" AutomationProperties.AutomationId="Info.Data.CpuVoltage"/>
+                    </Grid>
+                    <Grid AutomationProperties.AutomationId="Info.Data.Row3" Margin="0,0,0,11">
+                        <TextBlock Style="{StaticResource Info.Small}" FontSize="15.8" Text="{Binding [ui.info.gpupower], Source={StaticResource L}, Converter={StaticResource TextPart}, ConverterParameter=upper}"/>
+                        <TextBlock Style="{StaticResource Info.Small}" FontSize="15.8" HorizontalAlignment="Right" Text="{Binding GpuPowerText, Mode=OneWay}" AutomationProperties.AutomationId="Info.Data.GpuPower"/>
+                    </Grid>
+                    <Grid AutomationProperties.AutomationId="Info.Data.Row4" Margin="0,0,0,7">
+                        <TextBlock Style="{StaticResource Info.Small}" FontSize="15.8" Text="{Binding [ui.info.gpuvoltage], Source={StaticResource L}, Converter={StaticResource TextPart}, ConverterParameter=upper}"/>
+                        <TextBlock Style="{StaticResource Info.Small}" FontSize="15.8" HorizontalAlignment="Right" Text="{Binding GpuVoltageText, Mode=OneWay}" AutomationProperties.AutomationId="Info.Data.GpuVoltage"/>
+                    </Grid>
+                    <TextBlock AutomationProperties.AutomationId="Info.Data.Note">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock" BasedOn="{StaticResource Info.Small}">
+                                <Setter Property="FontSize" Value="12"/>
+                                <Setter Property="Text" Value=""/>
+                                <Style.Triggers><DataTrigger Binding="{Binding LimitedSensors}" Value="True"><Setter Property="Text" Value="Limited sensors"/></DataTrigger></Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </StackPanel>
+            </Grid>
+        </local:InfoCard>
+    </local:InfoGrid>
+    </ScrollViewer>
+</UserControl>

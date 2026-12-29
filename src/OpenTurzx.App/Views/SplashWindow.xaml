@@ -1,0 +1,302 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Copyright (c) Open-TURZX-OWM contributors -->
+<Window x:Class="OpenTurzx.App.Views.SplashWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Width="500" Height="500" WindowStyle="None" AllowsTransparency="False" ResizeMode="NoResize"
+        WindowStartupLocation="CenterScreen" Topmost="False" ShowActivated="False">
+    <!-- User-approved splash design: one dark look in both app themes, so brushes are local, not theme keys. -->
+    <Window.Resources>
+        <LinearGradientBrush x:Key="Splash.Sky" StartPoint="0,0" EndPoint="1.2044,0.4384">
+            <GradientStop Offset="0" Color="#10285C"/>
+            <GradientStop Offset="0.5" Color="#222460"/>
+            <GradientStop Offset="1" Color="#4E2478"/>
+        </LinearGradientBrush>
+        <RadialGradientBrush x:Key="Splash.GlowSkyLeft">
+            <GradientStop Offset="0" Color="#7A186EBE"/>
+            <GradientStop Offset="0.2" Color="#6E186EBE"/>
+            <GradientStop Offset="0.4" Color="#4A186EBE"/>
+            <GradientStop Offset="0.55" Color="#29186EBE"/>
+            <GradientStop Offset="0.7" Color="#0F186EBE"/>
+            <GradientStop Offset="0.85" Color="#03186EBE"/>
+            <GradientStop Offset="1" Color="#00186EBE"/>
+        </RadialGradientBrush>
+        <RadialGradientBrush x:Key="Splash.GlowSkyRight">
+            <GradientStop Offset="0" Color="#6E963CC8"/>
+            <GradientStop Offset="0.2" Color="#63963CC8"/>
+            <GradientStop Offset="0.4" Color="#43963CC8"/>
+            <GradientStop Offset="0.55" Color="#25963CC8"/>
+            <GradientStop Offset="0.7" Color="#0E963CC8"/>
+            <GradientStop Offset="0.85" Color="#03963CC8"/>
+            <GradientStop Offset="1" Color="#00963CC8"/>
+        </RadialGradientBrush>
+        <LinearGradientBrush x:Key="Splash.Lower" StartPoint="0,0" EndPoint="0,70" MappingMode="Absolute">
+            <GradientStop Offset="0" Color="#11142E"/>
+            <GradientStop Offset="1" Color="#191C23"/>
+        </LinearGradientBrush>
+        <RadialGradientBrush x:Key="Splash.GlowLower">
+            <GradientStop Offset="0" Color="#243C78FF"/>
+            <GradientStop Offset="0.2" Color="#243C78FF"/>
+            <GradientStop Offset="0.4" Color="#223C78FF"/>
+            <GradientStop Offset="0.55" Color="#193C78FF"/>
+            <GradientStop Offset="0.7" Color="#0C3C78FF"/>
+            <GradientStop Offset="0.85" Color="#023C78FF"/>
+            <GradientStop Offset="1" Color="#003C78FF"/>
+        </RadialGradientBrush>
+        <SolidColorBrush x:Key="Splash.Stand" Color="#0A0C16"/>
+        <SolidColorBrush x:Key="Splash.Halo" Color="#3C82FF" Opacity="0.4"/>
+        <SolidColorBrush x:Key="Splash.MonitorBody" Color="#07080E"/>
+        <SolidColorBrush x:Key="Splash.MonitorLine" Color="#8296BE" Opacity="0.45"/>
+        <LinearGradientBrush x:Key="Splash.Screen" StartPoint="0,0" EndPoint="1.183,0.317">
+            <GradientStop Offset="0" Color="#060E2C"/>
+            <GradientStop Offset="0.5" Color="#0A1E54"/>
+            <GradientStop Offset="1" Color="#16103E"/>
+        </LinearGradientBrush>
+        <RadialGradientBrush x:Key="Splash.GlowScreen">
+            <GradientStop Offset="0" Color="#83146EFF"/>
+            <GradientStop Offset="0.2" Color="#75146EFF"/>
+            <GradientStop Offset="0.4" Color="#4C146EFF"/>
+            <GradientStop Offset="0.55" Color="#29146EFF"/>
+            <GradientStop Offset="0.7" Color="#0F146EFF"/>
+            <GradientStop Offset="0.85" Color="#03146EFF"/>
+            <GradientStop Offset="1" Color="#00146EFF"/>
+        </RadialGradientBrush>
+        <SolidColorBrush x:Key="Splash.TraceA" Color="#5AC8FF"/>
+        <SolidColorBrush x:Key="Splash.TraceB" Color="#7882FF"/>
+        <RadialGradientBrush x:Key="Splash.GlowDot">
+            <GradientStop Offset="0" Color="#843CAAFF"/>
+            <GradientStop Offset="0.2" Color="#723CAAFF"/>
+            <GradientStop Offset="0.4" Color="#473CAAFF"/>
+            <GradientStop Offset="0.55" Color="#253CAAFF"/>
+            <GradientStop Offset="0.7" Color="#0E3CAAFF"/>
+            <GradientStop Offset="0.85" Color="#033CAAFF"/>
+            <GradientStop Offset="1" Color="#003CAAFF"/>
+        </RadialGradientBrush>
+        <SolidColorBrush x:Key="Splash.TracePin" Color="#50B4FF"/>
+        <RadialGradientBrush x:Key="Splash.GlowCpu">
+            <GradientStop Offset="0" Color="#702896F5"/>
+            <GradientStop Offset="0.2" Color="#682896F5"/>
+            <GradientStop Offset="0.4" Color="#482896F5"/>
+            <GradientStop Offset="0.55" Color="#292896F5"/>
+            <GradientStop Offset="0.7" Color="#0F2896F5"/>
+            <GradientStop Offset="0.85" Color="#032896F5"/>
+            <GradientStop Offset="1" Color="#002896F5"/>
+        </RadialGradientBrush>
+        <SolidColorBrush x:Key="Splash.Pin" Color="#70B6DE"/>
+        <SolidColorBrush x:Key="Splash.CpuBody" Color="#081438"/>
+        <SolidColorBrush x:Key="Splash.DieHalo" Color="#3CAFEB" Opacity="0.6"/>
+        <SolidColorBrush x:Key="Splash.Die" Color="#5CBAE2"/>
+        <RadialGradientBrush x:Key="Splash.GlowDie">
+            <GradientStop Offset="0" Color="#9ECDF0FF"/>
+            <GradientStop Offset="0.2" Color="#87CDF0FF"/>
+            <GradientStop Offset="0.4" Color="#52CDF0FF"/>
+            <GradientStop Offset="0.55" Color="#2BCDF0FF"/>
+            <GradientStop Offset="0.7" Color="#10CDF0FF"/>
+            <GradientStop Offset="0.85" Color="#04CDF0FF"/>
+            <GradientStop Offset="1" Color="#00CDF0FF"/>
+        </RadialGradientBrush>
+        <SolidColorBrush x:Key="Splash.Chip" Color="#050C28" Opacity="0.88"/>
+        <SolidColorBrush x:Key="Splash.ChipText" Color="#FFFFFF" Opacity="0.95"/>
+        <SolidColorBrush x:Key="Splash.Chart" Color="#AF9BD4"/>
+        <SolidColorBrush x:Key="Splash.Fan" Color="#78CDFA"/>
+        <SolidColorBrush x:Key="Splash.SpeakerHalo" Color="#6E6EF0" Opacity="0.3"/>
+        <SolidColorBrush x:Key="Splash.SpeakerBody" Color="#0D0C1B"/>
+        <SolidColorBrush x:Key="Splash.SpeakerLine" Color="#AA82F0" Opacity="0.45"/>
+        <SolidColorBrush x:Key="Splash.Cone" Color="#7F90DC" Opacity="0.45"/>
+        <SolidColorBrush x:Key="Splash.Ring0" Color="#AF9BD4"/>
+        <SolidColorBrush x:Key="Splash.Ring0Soft" Color="#AF9BD4" Opacity="0.35"/>
+        <SolidColorBrush x:Key="Splash.Ring1" Color="#739BE4"/>
+        <SolidColorBrush x:Key="Splash.Ring1Soft" Color="#739BE4" Opacity="0.35"/>
+        <SolidColorBrush x:Key="Splash.Ring2" Color="#4C7FBF"/>
+        <SolidColorBrush x:Key="Splash.Ring2Soft" Color="#4C7FBF" Opacity="0.35"/>
+        <SolidColorBrush x:Key="Splash.DeskShadow" Color="#000000" Opacity="0.55"/>
+        <LinearGradientBrush x:Key="Splash.Board" StartPoint="0,0" EndPoint="0,1">
+            <GradientStop Offset="0" Color="#3E4670"/>
+            <GradientStop Offset="1" Color="#1E223C"/>
+        </LinearGradientBrush>
+        <SolidColorBrush x:Key="Splash.BoardTop" Color="#96AAFF" Opacity="0.75"/>
+        <SolidColorBrush x:Key="Splash.BoardBottom" Color="#080A14" Opacity="0.8"/>
+        <SolidColorBrush x:Key="Splash.Contact" Color="#000000" Opacity="0.45"/>
+        <SolidColorBrush x:Key="Splash.Border" Color="#4A505E"/>
+        <SolidColorBrush x:Key="Splash.Wordmark" Color="#FFFFFF"/>
+        <SolidColorBrush x:Key="Splash.WordmarkLine" Color="#FFFFFF" Opacity="0.7"/>
+        <SolidColorBrush x:Key="Splash.Category" Color="#D6D6D6"/>
+        <SolidColorBrush x:Key="Splash.Step" Color="#AEB4C2"/>
+        <SolidColorBrush x:Key="Splash.Version" Color="#AEB4C2" Opacity="0.8"/>
+        <SolidColorBrush x:Key="Splash.Track" Color="#FFFFFF" Opacity="0.14"/>
+        <!-- Absolute over the whole track: the gradient does not stretch with the fill width. -->
+        <LinearGradientBrush x:Key="Splash.Progress" StartPoint="0,0" EndPoint="328,0" MappingMode="Absolute">
+            <GradientStop Offset="0" Color="#4FC3F0"/>
+            <GradientStop Offset="0.5" Color="#9A6CC8"/>
+            <GradientStop Offset="1" Color="#E84F8A"/>
+        </LinearGradientBrush>
+    </Window.Resources>
+    <Canvas Width="500" Height="500">
+        <!-- 1 sky -->
+        <Rectangle Canvas.Left="0" Canvas.Top="0" Width="500" Height="245" Fill="{StaticResource Splash.Sky}"/>
+        <!-- 2 sky glows -->
+        <Ellipse Canvas.Left="-72.5" Canvas.Top="-102.5" Width="445" Height="445" Fill="{StaticResource Splash.GlowSkyLeft}"/>
+        <Ellipse Canvas.Left="127.5" Canvas.Top="-102.5" Width="445" Height="445" Fill="{StaticResource Splash.GlowSkyRight}"/>
+        <!-- 3 lower area -->
+        <Rectangle Canvas.Left="0" Canvas.Top="245" Width="500" Height="255" Fill="{StaticResource Splash.Lower}"/>
+        <!-- 4 lower glow -->
+        <Ellipse Canvas.Left="65" Canvas.Top="80" Width="370" Height="370" Fill="{StaticResource Splash.GlowLower}"/>
+        <!-- 5 stand -->
+        <Rectangle Canvas.Left="234" Canvas.Top="200" Width="32" Height="40" Fill="{StaticResource Splash.Stand}"/>
+        <Rectangle Canvas.Left="192" Canvas.Top="238" Width="116" Height="7" RadiusX="3" RadiusY="3" Fill="{StaticResource Splash.Stand}"/>
+        <!-- 6 monitor -->
+        <Rectangle Canvas.Left="94" Canvas.Top="36" Width="312" Height="168" RadiusX="14" RadiusY="14" Fill="{StaticResource Splash.Halo}"><Rectangle.Effect><BlurEffect Radius="39"/></Rectangle.Effect></Rectangle>
+        <Rectangle Canvas.Left="94" Canvas.Top="36" Width="312" Height="168" RadiusX="9" RadiusY="9" Fill="{StaticResource Splash.MonitorBody}"/>
+        <Rectangle Canvas.Left="94" Canvas.Top="36" Width="312" Height="168" RadiusX="9" RadiusY="9" Stroke="{StaticResource Splash.MonitorLine}" StrokeThickness="1"/>
+        <!-- 7 screen (children use root coordinates) -->
+        <Canvas Canvas.Left="101" Canvas.Top="43" Width="298" Height="154" ClipToBounds="True">
+        <Canvas Canvas.Left="-101" Canvas.Top="-43">
+        <Rectangle Canvas.Left="101" Canvas.Top="43" Width="298" Height="154" Fill="{StaticResource Splash.Screen}"/>
+        <Ellipse Canvas.Left="154" Canvas.Top="24" Width="192" Height="192" Fill="{StaticResource Splash.GlowScreen}"/>
+        <!-- 8 traces A -->
+        <Path Data="M242,102 L207.76,102 164.04,58.29 157,58.29 M242,105 L211.92,105 175.49,68.57 157,68.57 M242,111 L210.7,111 188.84,89.14 130.44,89.14 M242,114 L216.06,114 201.49,99.43 170.5,99.43 M242,120 L210.07,120 193.72,120 M242,123 L207.18,123 199.89,130.29 131.87,130.29 M242,129 L215.43,129 193.57,150.86 178.73,150.86 M242,132 L211.72,132 182.57,161.14 165.24,161.14 M242,138 L216.7,138 172.98,181.71 157,181.71 M242,141 L212.59,141 161.59,192 157,192 M258,102 L288,102 331.71,58.29 343,58.29 M258,105 L287.57,105 324,68.57 343,68.57 M258,111 L291.4,111 313.26,89.14 366.9,89.14 M258,114 L286.15,114 300.72,99.43 327.59,99.43 M258,120 L290.66,120 327.09,120 M258,123 L291.47,123 298.75,130.29 334.4,130.29 M258,129 L283.01,129 304.86,150.86 330.61,150.86 M258,132 L292.1,132 321.25,161.14 361.56,161.14 M258,138 L283.73,138 327.44,181.71 343,181.71 M258,141 L290.79,141 341.79,192 343,192" Stroke="{StaticResource Splash.TraceA}" StrokeThickness="0.667" Opacity="0.75"/>
+        <Path Data="M155.3,58.29 A1.7,1.7 0 1 0 158.7,58.29 A1.7,1.7 0 1 0 155.3,58.29 Z M155.3,68.57 A1.7,1.7 0 1 0 158.7,68.57 A1.7,1.7 0 1 0 155.3,68.57 Z M128.74,89.14 A1.7,1.7 0 1 0 132.14,89.14 A1.7,1.7 0 1 0 128.74,89.14 Z M168.8,99.43 A1.7,1.7 0 1 0 172.2,99.43 A1.7,1.7 0 1 0 168.8,99.43 Z M192.02,120 A1.7,1.7 0 1 0 195.42,120 A1.7,1.7 0 1 0 192.02,120 Z M130.17,130.29 A1.7,1.7 0 1 0 133.57,130.29 A1.7,1.7 0 1 0 130.17,130.29 Z M177.03,150.86 A1.7,1.7 0 1 0 180.43,150.86 A1.7,1.7 0 1 0 177.03,150.86 Z M163.54,161.14 A1.7,1.7 0 1 0 166.94,161.14 A1.7,1.7 0 1 0 163.54,161.14 Z M155.3,181.71 A1.7,1.7 0 1 0 158.7,181.71 A1.7,1.7 0 1 0 155.3,181.71 Z M155.3,192 A1.7,1.7 0 1 0 158.7,192 A1.7,1.7 0 1 0 155.3,192 Z M341.3,58.29 A1.7,1.7 0 1 0 344.7,58.29 A1.7,1.7 0 1 0 341.3,58.29 Z M341.3,68.57 A1.7,1.7 0 1 0 344.7,68.57 A1.7,1.7 0 1 0 341.3,68.57 Z M365.2,89.14 A1.7,1.7 0 1 0 368.6,89.14 A1.7,1.7 0 1 0 365.2,89.14 Z M325.89,99.43 A1.7,1.7 0 1 0 329.29,99.43 A1.7,1.7 0 1 0 325.89,99.43 Z M325.39,120 A1.7,1.7 0 1 0 328.79,120 A1.7,1.7 0 1 0 325.39,120 Z M332.7,130.29 A1.7,1.7 0 1 0 336.1,130.29 A1.7,1.7 0 1 0 332.7,130.29 Z M328.91,150.86 A1.7,1.7 0 1 0 332.31,150.86 A1.7,1.7 0 1 0 328.91,150.86 Z M359.86,161.14 A1.7,1.7 0 1 0 363.26,161.14 A1.7,1.7 0 1 0 359.86,161.14 Z M341.3,181.71 A1.7,1.7 0 1 0 344.7,181.71 A1.7,1.7 0 1 0 341.3,181.71 Z M341.3,192 A1.7,1.7 0 1 0 344.7,192 A1.7,1.7 0 1 0 341.3,192 Z" Fill="{StaticResource Splash.TraceA}"/>
+        <!-- 9 traces B -->
+        <Path Data="M242,99 L212.48,99 161.48,48 157,48 M242,108 L215.15,108 186.01,78.86 143.34,78.86 M242,117 L216.09,117 208.81,109.71 149.47,109.71 M242,126 L210.46,126 195.89,140.57 147.42,140.57 M242,135 L215.1,135 178.67,171.43 157,171.43 M258,99 L288.19,99 339.19,48 343,48 M258,108 L292.98,108 322.12,78.86 391.88,78.86 M258,117 L285.89,117 293.18,109.71 311.11,109.71 M258,126 L292.58,126 307.15,140.57 368.6,140.57 M258,135 L292.8,135 329.23,171.43 343,171.43" Stroke="{StaticResource Splash.TraceB}" StrokeThickness="0.667" Opacity="0.75"/>
+        <Path Data="M155.3,48 A1.7,1.7 0 1 0 158.7,48 A1.7,1.7 0 1 0 155.3,48 Z M141.64,78.86 A1.7,1.7 0 1 0 145.04,78.86 A1.7,1.7 0 1 0 141.64,78.86 Z M147.77,109.71 A1.7,1.7 0 1 0 151.17,109.71 A1.7,1.7 0 1 0 147.77,109.71 Z M145.72,140.57 A1.7,1.7 0 1 0 149.12,140.57 A1.7,1.7 0 1 0 145.72,140.57 Z M155.3,171.43 A1.7,1.7 0 1 0 158.7,171.43 A1.7,1.7 0 1 0 155.3,171.43 Z M341.3,48 A1.7,1.7 0 1 0 344.7,48 A1.7,1.7 0 1 0 341.3,48 Z M390.18,78.86 A1.7,1.7 0 1 0 393.58,78.86 A1.7,1.7 0 1 0 390.18,78.86 Z M309.41,109.71 A1.7,1.7 0 1 0 312.81,109.71 A1.7,1.7 0 1 0 309.41,109.71 Z M366.9,140.57 A1.7,1.7 0 1 0 370.3,140.57 A1.7,1.7 0 1 0 366.9,140.57 Z M341.3,171.43 A1.7,1.7 0 1 0 344.7,171.43 A1.7,1.7 0 1 0 341.3,171.43 Z" Fill="{StaticResource Splash.TraceB}"/>
+        <!-- 10 dot glows -->
+        <Ellipse Canvas.Left="145.8" Canvas.Top="47.09" Width="22.4" Height="22.4" Fill="{StaticResource Splash.GlowDot}"/>
+        <Ellipse Canvas.Left="159.3" Canvas.Top="88.23" Width="22.4" Height="22.4" Fill="{StaticResource Splash.GlowDot}"/>
+        <Ellipse Canvas.Left="136.22" Canvas.Top="129.37" Width="22.4" Height="22.4" Fill="{StaticResource Splash.GlowDot}"/>
+        <Ellipse Canvas.Left="145.8" Canvas.Top="170.51" Width="22.4" Height="22.4" Fill="{StaticResource Splash.GlowDot}"/>
+        <Ellipse Canvas.Left="331.8" Canvas.Top="47.09" Width="22.4" Height="22.4" Fill="{StaticResource Splash.GlowDot}"/>
+        <Ellipse Canvas.Left="316.39" Canvas.Top="88.23" Width="22.4" Height="22.4" Fill="{StaticResource Splash.GlowDot}"/>
+        <Ellipse Canvas.Left="357.4" Canvas.Top="129.37" Width="22.4" Height="22.4" Fill="{StaticResource Splash.GlowDot}"/>
+        <Ellipse Canvas.Left="331.8" Canvas.Top="170.51" Width="22.4" Height="22.4" Fill="{StaticResource Splash.GlowDot}"/>
+        <!-- 11 pin traces -->
+        <Path Data="M232,110 L232,77 219.4,64.4 219.4,43 M232,130 L232,163 219.4,175.6 219.4,197 M238,110 L238,80 229.6,71.6 229.6,43 M238,130 L238,160 229.6,168.4 229.6,197 M244,110 L244,83 239.8,78.8 239.8,43 M244,130 L244,157 239.8,161.2 239.8,197 M250,110 L250,43 M250,130 L250,197 M256,110 L256,83 260.2,78.8 260.2,43 M256,130 L256,157 260.2,161.2 260.2,197 M262,110 L262,80 270.4,71.6 270.4,43 M262,130 L262,160 270.4,168.4 270.4,197 M268,110 L268,77 280.6,64.4 280.6,43 M268,130 L268,163 280.6,175.6 280.6,197" Stroke="{StaticResource Splash.TracePin}" StrokeThickness="0.667" Opacity="0.55"/>
+        <!-- 12 CPU glow -->
+        <Ellipse Canvas.Left="183.5" Canvas.Top="53.5" Width="133" Height="133" Fill="{StaticResource Splash.GlowCpu}"/>
+        <!-- 13 CPU pins -->
+        <Rectangle Canvas.Left="219.5" Canvas.Top="100.6" Width="6.5" Height="2.8" RadiusX="0.8" RadiusY="0.8" Fill="{StaticResource Splash.Pin}"/>
+        <Rectangle Canvas.Left="274" Canvas.Top="100.6" Width="6.5" Height="2.8" RadiusX="0.8" RadiusY="0.8" Fill="{StaticResource Splash.Pin}"/>
+        <Rectangle Canvas.Left="230.6" Canvas.Top="89.5" Width="2.8" Height="6.5" RadiusX="0.8" RadiusY="0.8" Fill="{StaticResource Splash.Pin}"/>
+        <Rectangle Canvas.Left="230.6" Canvas.Top="144" Width="2.8" Height="6.5" RadiusX="0.8" RadiusY="0.8" Fill="{StaticResource Splash.Pin}"/>
+        <Rectangle Canvas.Left="219.5" Canvas.Top="106.6" Width="6.5" Height="2.8" RadiusX="0.8" RadiusY="0.8" Fill="{StaticResource Splash.Pin}"/>
+        <Rectangle Canvas.Left="274" Canvas.Top="106.6" Width="6.5" Height="2.8" RadiusX="0.8" RadiusY="0.8" Fill="{StaticResource Splash.Pin}"/>
+        <Rectangle Canvas.Left="236.6" Canvas.Top="89.5" Width="2.8" Height="6.5" RadiusX="0.8" RadiusY="0.8" Fill="{StaticResource Splash.Pin}"/>
+        <Rectangle Canvas.Left="236.6" Canvas.Top="144" Width="2.8" Height="6.5" RadiusX="0.8" RadiusY="0.8" Fill="{StaticResource Splash.Pin}"/>
+        <Rectangle Canvas.Left="219.5" Canvas.Top="112.6" Width="6.5" Height="2.8" RadiusX="0.8" RadiusY="0.8" Fill="{StaticResource Splash.Pin}"/>
+        <Rectangle Canvas.Left="274" Canvas.Top="112.6" Width="6.5" Height="2.8" RadiusX="0.8" RadiusY="0.8" Fill="{StaticResource Splash.Pin}"/>
+        <Rectangle Canvas.Left="242.6" Canvas.Top="89.5" Width="2.8" Height="6.5" RadiusX="0.8" RadiusY="0.8" Fill="{StaticResource Splash.Pin}"/>
+        <Rectangle Canvas.Left="242.6" Canvas.Top="144" Width="2.8" Height="6.5" RadiusX="0.8" RadiusY="0.8" Fill="{StaticResource Splash.Pin}"/>
+        <Rectangle Canvas.Left="219.5" Canvas.Top="118.6" Width="6.5" Height="2.8" RadiusX="0.8" RadiusY="0.8" Fill="{StaticResource Splash.Pin}"/>
+        <Rectangle Canvas.Left="274" Canvas.Top="118.6" Width="6.5" Height="2.8" RadiusX="0.8" RadiusY="0.8" Fill="{StaticResource Splash.Pin}"/>
+        <Rectangle Canvas.Left="248.6" Canvas.Top="89.5" Width="2.8" Height="6.5" RadiusX="0.8" RadiusY="0.8" Fill="{StaticResource Splash.Pin}"/>
+        <Rectangle Canvas.Left="248.6" Canvas.Top="144" Width="2.8" Height="6.5" RadiusX="0.8" RadiusY="0.8" Fill="{StaticResource Splash.Pin}"/>
+        <Rectangle Canvas.Left="219.5" Canvas.Top="124.6" Width="6.5" Height="2.8" RadiusX="0.8" RadiusY="0.8" Fill="{StaticResource Splash.Pin}"/>
+        <Rectangle Canvas.Left="274" Canvas.Top="124.6" Width="6.5" Height="2.8" RadiusX="0.8" RadiusY="0.8" Fill="{StaticResource Splash.Pin}"/>
+        <Rectangle Canvas.Left="254.6" Canvas.Top="89.5" Width="2.8" Height="6.5" RadiusX="0.8" RadiusY="0.8" Fill="{StaticResource Splash.Pin}"/>
+        <Rectangle Canvas.Left="254.6" Canvas.Top="144" Width="2.8" Height="6.5" RadiusX="0.8" RadiusY="0.8" Fill="{StaticResource Splash.Pin}"/>
+        <Rectangle Canvas.Left="219.5" Canvas.Top="130.6" Width="6.5" Height="2.8" RadiusX="0.8" RadiusY="0.8" Fill="{StaticResource Splash.Pin}"/>
+        <Rectangle Canvas.Left="274" Canvas.Top="130.6" Width="6.5" Height="2.8" RadiusX="0.8" RadiusY="0.8" Fill="{StaticResource Splash.Pin}"/>
+        <Rectangle Canvas.Left="260.6" Canvas.Top="89.5" Width="2.8" Height="6.5" RadiusX="0.8" RadiusY="0.8" Fill="{StaticResource Splash.Pin}"/>
+        <Rectangle Canvas.Left="260.6" Canvas.Top="144" Width="2.8" Height="6.5" RadiusX="0.8" RadiusY="0.8" Fill="{StaticResource Splash.Pin}"/>
+        <Rectangle Canvas.Left="219.5" Canvas.Top="136.6" Width="6.5" Height="2.8" RadiusX="0.8" RadiusY="0.8" Fill="{StaticResource Splash.Pin}"/>
+        <Rectangle Canvas.Left="274" Canvas.Top="136.6" Width="6.5" Height="2.8" RadiusX="0.8" RadiusY="0.8" Fill="{StaticResource Splash.Pin}"/>
+        <Rectangle Canvas.Left="266.6" Canvas.Top="89.5" Width="2.8" Height="6.5" RadiusX="0.8" RadiusY="0.8" Fill="{StaticResource Splash.Pin}"/>
+        <Rectangle Canvas.Left="266.6" Canvas.Top="144" Width="2.8" Height="6.5" RadiusX="0.8" RadiusY="0.8" Fill="{StaticResource Splash.Pin}"/>
+        <!-- 14 CPU body -->
+        <Rectangle Canvas.Left="226" Canvas.Top="96" Width="48" Height="48" RadiusX="5" RadiusY="5" Fill="{StaticResource Splash.CpuBody}" Stroke="{StaticResource Splash.Pin}" StrokeThickness="2"/>
+        <!-- 15 CPU die -->
+        <Rectangle Canvas.Left="237" Canvas.Top="107" Width="26" Height="26" RadiusX="4" RadiusY="4" Fill="{StaticResource Splash.DieHalo}"><Rectangle.Effect><BlurEffect Radius="4.5"/></Rectangle.Effect></Rectangle>
+        <Rectangle Canvas.Left="238" Canvas.Top="108" Width="24" Height="24" RadiusX="3" RadiusY="3" Fill="{StaticResource Splash.Die}"/>
+        <Ellipse Canvas.Left="232.5" Canvas.Top="102.5" Width="35" Height="35" Fill="{StaticResource Splash.GlowDie}"/>
+        <!-- 16 corner chips -->
+        <Rectangle Canvas.Left="106" Canvas.Top="48" Width="43" Height="24" RadiusX="3" RadiusY="3" Fill="{StaticResource Splash.Chip}"/>
+        <Rectangle Canvas.Left="351" Canvas.Top="48" Width="43" Height="24" RadiusX="3" RadiusY="3" Fill="{StaticResource Splash.Chip}"/>
+        <Rectangle Canvas.Left="106" Canvas.Top="168" Width="43" Height="24" RadiusX="3" RadiusY="3" Fill="{StaticResource Splash.Chip}"/>
+        <Rectangle Canvas.Left="351" Canvas.Top="168" Width="43" Height="24" RadiusX="3" RadiusY="3" Fill="{StaticResource Splash.Chip}"/>
+        <!-- 17 chip texts (fixed decoration; set in code-behind) -->
+        <TextBlock x:Name="CpuChipText" Canvas.Left="106" Canvas.Top="50.999" Width="43" TextAlignment="Center" FontFamily="{DynamicResource BodyFontRegular}" FontSize="13" Foreground="{StaticResource Splash.ChipText}"/>
+        <TextBlock x:Name="TempChipText" Canvas.Left="351" Canvas.Top="170.999" Width="43" TextAlignment="Center" FontFamily="{DynamicResource BodyFontRegular}" FontSize="13" Foreground="{StaticResource Splash.ChipText}"/>
+        <!-- 18 chart -->
+        <Rectangle Canvas.Left="360.3" Canvas.Top="60.5" Width="3.6" Height="8" Fill="{StaticResource Splash.Chart}"/>
+        <Rectangle Canvas.Left="365.5" Canvas.Top="53.5" Width="3.6" Height="15" Fill="{StaticResource Splash.Chart}"/>
+        <Rectangle Canvas.Left="370.7" Canvas.Top="58.5" Width="3.6" Height="10" Fill="{StaticResource Splash.Chart}"/>
+        <Rectangle Canvas.Left="375.9" Canvas.Top="51.5" Width="3.6" Height="17" Fill="{StaticResource Splash.Chart}"/>
+        <Rectangle Canvas.Left="381.1" Canvas.Top="57.5" Width="3.6" Height="11" Fill="{StaticResource Splash.Chart}"/>
+        <!-- 19 fan -->
+        <Path Fill="{StaticResource Splash.Fan}">
+            <Path.RenderTransform><TransformGroup><RotateTransform Angle="0"/><TranslateTransform X="127.5" Y="180"/></TransformGroup></Path.RenderTransform>
+            <Path.Data><CombinedGeometry GeometryCombineMode="Exclude" Geometry1="M1.9,0 L3.03,0.28 4.07,0.94 4.93,2 5.47,3.44 5.56,5.18 5.08,7.11 -2.99,8.21 -0.34,7.59 1.58,6.26 2.67,4.6 2.96,2.95 2.6,1.58 1.78,0.65Z"><CombinedGeometry.Geometry2><EllipseGeometry RadiusX="3.42" RadiusY="3.42"/></CombinedGeometry.Geometry2></CombinedGeometry></Path.Data>
+        </Path>
+        <Path Fill="{StaticResource Splash.Fan}">
+            <Path.RenderTransform><TransformGroup><RotateTransform Angle="90"/><TranslateTransform X="127.5" Y="180"/></TransformGroup></Path.RenderTransform>
+            <Path.Data><CombinedGeometry GeometryCombineMode="Exclude" Geometry1="M1.9,0 L3.03,0.28 4.07,0.94 4.93,2 5.47,3.44 5.56,5.18 5.08,7.11 -2.99,8.21 -0.34,7.59 1.58,6.26 2.67,4.6 2.96,2.95 2.6,1.58 1.78,0.65Z"><CombinedGeometry.Geometry2><EllipseGeometry RadiusX="3.42" RadiusY="3.42"/></CombinedGeometry.Geometry2></CombinedGeometry></Path.Data>
+        </Path>
+        <Path Fill="{StaticResource Splash.Fan}">
+            <Path.RenderTransform><TransformGroup><RotateTransform Angle="180"/><TranslateTransform X="127.5" Y="180"/></TransformGroup></Path.RenderTransform>
+            <Path.Data><CombinedGeometry GeometryCombineMode="Exclude" Geometry1="M1.9,0 L3.03,0.28 4.07,0.94 4.93,2 5.47,3.44 5.56,5.18 5.08,7.11 -2.99,8.21 -0.34,7.59 1.58,6.26 2.67,4.6 2.96,2.95 2.6,1.58 1.78,0.65Z"><CombinedGeometry.Geometry2><EllipseGeometry RadiusX="3.42" RadiusY="3.42"/></CombinedGeometry.Geometry2></CombinedGeometry></Path.Data>
+        </Path>
+        <Path Fill="{StaticResource Splash.Fan}">
+            <Path.RenderTransform><TransformGroup><RotateTransform Angle="270"/><TranslateTransform X="127.5" Y="180"/></TransformGroup></Path.RenderTransform>
+            <Path.Data><CombinedGeometry GeometryCombineMode="Exclude" Geometry1="M1.9,0 L3.03,0.28 4.07,0.94 4.93,2 5.47,3.44 5.56,5.18 5.08,7.11 -2.99,8.21 -0.34,7.59 1.58,6.26 2.67,4.6 2.96,2.95 2.6,1.58 1.78,0.65Z"><CombinedGeometry.Geometry2><EllipseGeometry RadiusX="3.42" RadiusY="3.42"/></CombinedGeometry.Geometry2></CombinedGeometry></Path.Data>
+        </Path>
+        <Ellipse Canvas.Left="125.22" Canvas.Top="177.72" Width="4.56" Height="4.56" Fill="{StaticResource Splash.Fan}"/>
+        </Canvas>
+        </Canvas>
+        <!-- 20 speakers -->
+        <Rectangle Canvas.Left="20" Canvas.Top="139" Width="58" Height="112" RadiusX="8" RadiusY="8" Fill="{StaticResource Splash.SpeakerHalo}"><Rectangle.Effect><BlurEffect Radius="27"/></Rectangle.Effect></Rectangle>
+        <Rectangle Canvas.Left="22" Canvas.Top="133" Width="54" Height="112" RadiusX="5" RadiusY="5" Fill="{StaticResource Splash.SpeakerBody}"/>
+        <Rectangle Canvas.Left="22" Canvas.Top="133" Width="54" Height="112" RadiusX="5" RadiusY="5" Stroke="{StaticResource Splash.SpeakerLine}" StrokeThickness="1"/>
+        <Rectangle Canvas.Left="422" Canvas.Top="139" Width="58" Height="112" RadiusX="8" RadiusY="8" Fill="{StaticResource Splash.SpeakerHalo}"><Rectangle.Effect><BlurEffect Radius="27"/></Rectangle.Effect></Rectangle>
+        <Rectangle Canvas.Left="424" Canvas.Top="133" Width="54" Height="112" RadiusX="5" RadiusY="5" Fill="{StaticResource Splash.SpeakerBody}"/>
+        <Rectangle Canvas.Left="424" Canvas.Top="133" Width="54" Height="112" RadiusX="5" RadiusY="5" Stroke="{StaticResource Splash.SpeakerLine}" StrokeThickness="1"/>
+        <!-- 21 speaker rings -->
+        <Ellipse Canvas.Left="39.5" Canvas.Top="141.5" Width="19" Height="19" Stroke="{StaticResource Splash.Ring0Soft}" StrokeThickness="5"/>
+        <Ellipse Canvas.Left="41" Canvas.Top="143" Width="16" Height="16" Stroke="{StaticResource Splash.Ring0}" StrokeThickness="2.333"/>
+        <Ellipse Canvas.Left="46.12" Canvas.Top="148.12" Width="5.76" Height="5.76" Fill="{StaticResource Splash.Cone}"/>
+        <Ellipse Canvas.Left="34.5" Canvas.Top="164.5" Width="29" Height="29" Stroke="{StaticResource Splash.Ring1Soft}" StrokeThickness="5"/>
+        <Ellipse Canvas.Left="36" Canvas.Top="166" Width="26" Height="26" Stroke="{StaticResource Splash.Ring1}" StrokeThickness="2.333"/>
+        <Ellipse Canvas.Left="44.32" Canvas.Top="174.32" Width="9.36" Height="9.36" Fill="{StaticResource Splash.Cone}"/>
+        <Ellipse Canvas.Left="28.5" Canvas.Top="198.5" Width="41" Height="41" Stroke="{StaticResource Splash.Ring2Soft}" StrokeThickness="5"/>
+        <Ellipse Canvas.Left="30" Canvas.Top="200" Width="38" Height="38" Stroke="{StaticResource Splash.Ring2}" StrokeThickness="2.333"/>
+        <Ellipse Canvas.Left="42.16" Canvas.Top="212.16" Width="13.68" Height="13.68" Fill="{StaticResource Splash.Cone}"/>
+        <Ellipse Canvas.Left="441.5" Canvas.Top="141.5" Width="19" Height="19" Stroke="{StaticResource Splash.Ring0Soft}" StrokeThickness="5"/>
+        <Ellipse Canvas.Left="443" Canvas.Top="143" Width="16" Height="16" Stroke="{StaticResource Splash.Ring0}" StrokeThickness="2.333"/>
+        <Ellipse Canvas.Left="448.12" Canvas.Top="148.12" Width="5.76" Height="5.76" Fill="{StaticResource Splash.Cone}"/>
+        <Ellipse Canvas.Left="436.5" Canvas.Top="164.5" Width="29" Height="29" Stroke="{StaticResource Splash.Ring1Soft}" StrokeThickness="5"/>
+        <Ellipse Canvas.Left="438" Canvas.Top="166" Width="26" Height="26" Stroke="{StaticResource Splash.Ring1}" StrokeThickness="2.333"/>
+        <Ellipse Canvas.Left="446.32" Canvas.Top="174.32" Width="9.36" Height="9.36" Fill="{StaticResource Splash.Cone}"/>
+        <Ellipse Canvas.Left="430.5" Canvas.Top="198.5" Width="41" Height="41" Stroke="{StaticResource Splash.Ring2Soft}" StrokeThickness="5"/>
+        <Ellipse Canvas.Left="432" Canvas.Top="200" Width="38" Height="38" Stroke="{StaticResource Splash.Ring2}" StrokeThickness="2.333"/>
+        <Ellipse Canvas.Left="444.16" Canvas.Top="212.16" Width="13.68" Height="13.68" Fill="{StaticResource Splash.Cone}"/>
+        <!-- 22 desk shadow -->
+        <Rectangle Canvas.Left="0" Canvas.Top="255" Width="500" Height="9" Fill="{StaticResource Splash.DeskShadow}"><Rectangle.Effect><BlurEffect Radius="15"/></Rectangle.Effect></Rectangle>
+        <!-- 23 desk board -->
+        <Rectangle Canvas.Left="0" Canvas.Top="245" Width="500" Height="10" Fill="{StaticResource Splash.Board}"/>
+        <Rectangle Canvas.Left="0" Canvas.Top="245" Width="500" Height="1.3" Fill="{StaticResource Splash.BoardTop}"/>
+        <Rectangle Canvas.Left="0" Canvas.Top="254" Width="500" Height="1" Fill="{StaticResource Splash.BoardBottom}"/>
+        <!-- 24 contact shadows -->
+        <Rectangle Canvas.Left="24" Canvas.Top="246.3" Width="50" Height="2.5" RadiusX="1" RadiusY="1" Fill="{StaticResource Splash.Contact}"><Rectangle.Effect><BlurEffect Radius="3.6"/></Rectangle.Effect></Rectangle>
+        <Rectangle Canvas.Left="426" Canvas.Top="246.3" Width="50" Height="2.5" RadiusX="1" RadiusY="1" Fill="{StaticResource Splash.Contact}"><Rectangle.Effect><BlurEffect Radius="3.6"/></Rectangle.Effect></Rectangle>
+        <Rectangle Canvas.Left="194" Canvas.Top="246.3" Width="112" Height="2.5" RadiusX="1" RadiusY="1" Fill="{StaticResource Splash.Contact}"><Rectangle.Effect><BlurEffect Radius="3.6"/></Rectangle.Effect></Rectangle>
+        <!-- 25-29 wordmark; Canvas.Top = design baseline - font baseline * size, Canvas.Left measured against the approved render -->
+        <TextBlock x:Name="BrandText" Canvas.Left="124.24" Canvas.Top="267.49" FontFamily="{DynamicResource TitleFont}" FontSize="64.5" Foreground="{StaticResource Splash.Wordmark}"/>
+        <TextBlock x:Name="OpenText" Canvas.Left="124.32" Canvas.Top="345.34" FontFamily="{DynamicResource TitleFont}" FontSize="18" Foreground="{StaticResource Splash.Wordmark}"/>
+        <Rectangle Canvas.Left="315.75" Canvas.Top="344.83" Width="59.83" Height="24" RadiusX="12" RadiusY="12" Stroke="{StaticResource Splash.Wordmark}" StrokeThickness="1.333"/>
+        <TextBlock x:Name="OwmText" Canvas.Left="315.75" Canvas.Top="347.74" Width="59.83" TextAlignment="Center" FontFamily="{DynamicResource TitleFont}" FontSize="14.25" Foreground="{StaticResource Splash.Wordmark}"/>
+        <Rectangle Canvas.Left="232.5" Canvas.Top="353.83" Width="4.5" Height="9.75" Opacity="0.7" Fill="{StaticResource Splash.Wordmark}"/>
+        <Rectangle Canvas.Left="240" Canvas.Top="344.08" Width="4.5" Height="19.5" Fill="{StaticResource Splash.Wordmark}"/>
+        <Rectangle Canvas.Left="247.5" Canvas.Top="348.17" Width="4.5" Height="15.41" Opacity="0.7" Fill="{StaticResource Splash.Wordmark}"/>
+        <Rectangle Canvas.Left="255" Canvas.Top="351.1" Width="4.5" Height="12.48" Opacity="0.7" Fill="{StaticResource Splash.Wordmark}"/>
+        <Rectangle Canvas.Left="189.75" Canvas.Top="362.08" Width="35.25" Height="1.5" Fill="{StaticResource Splash.WordmarkLine}"/>
+        <Rectangle Canvas.Left="267" Canvas.Top="362.08" Width="35.25" Height="1.5" Fill="{StaticResource Splash.WordmarkLine}"/>
+        <!-- 30 category -->
+        <TextBlock x:Name="CategoryText" Canvas.Left="86" Canvas.Top="392.04" Width="328" TextAlignment="Center" TextTrimming="CharacterEllipsis" FontFamily="{DynamicResource BodyFontRegular}" FontSize="18" Foreground="{StaticResource Splash.Category}"/>
+        <!-- 31 progress -->
+        <Rectangle Canvas.Left="86" Canvas.Top="440" Width="328" Height="3" RadiusX="1.5" RadiusY="1.5" Fill="{StaticResource Splash.Track}"/>
+        <Rectangle x:Name="ProgressFill" Canvas.Left="86" Canvas.Top="440" Width="0" Height="3" RadiusX="1.5" RadiusY="1.5" Fill="{StaticResource Splash.Progress}"/>
+        <!-- 32 step, 33 version -->
+        <TextBlock x:Name="StepText" Canvas.Left="86" Canvas.Top="451.58" MaxWidth="270" TextTrimming="CharacterEllipsis" FontFamily="{DynamicResource BodyFontRegular}" FontSize="15" Foreground="{StaticResource Splash.Step}"/>
+        <TextBlock x:Name="VersionText" Canvas.Left="314" Canvas.Top="452.98" Width="100" TextAlignment="Right" FontFamily="{DynamicResource BodyFontRegular}" FontSize="13" Foreground="{StaticResource Splash.Version}"/>
+        <!-- 34 window border (drawn last) -->
+        <Rectangle Canvas.Left="0" Canvas.Top="0" Width="500" Height="500" Stroke="{StaticResource Splash.Border}" StrokeThickness="1"/>
+    </Canvas>
+</Window>

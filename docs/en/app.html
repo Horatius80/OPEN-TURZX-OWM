@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>App Guide — Open-TURZX-OWM</title>
+  <link rel="stylesheet" href="../assets/guide.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="index.html">
+        <img src="../images/logo.png" alt="Open-TURZX-OWM" />
+        <span>Open-TURZX-OWM</span>
+      </a>
+      <nav class="nav-links">
+        <a href="index.html">Home</a>
+        <a class="active" href="app.html">App Guide</a>
+        <a href="editor.html">Editor Guide</a>
+        <a href="https://github.com/Horatius80/OPEN-TURZX-OWM" target="_blank" rel="noopener">GitHub</a>
+        <a class="lang-switch" href="../aplikace.html" title="Přepnout do češtiny">CZ</a>
+        <button id="themeToggle" class="theme-btn" type="button">☀️ Light</button>
+      </nav>
+    </div>
+  </header>
+
+  <div class="guide-layout">
+    <aside class="toc">
+      <div class="toc-title">Contents — App</div>
+      <a href="#start">1. Quick Start</a>
+      <a href="#info">2. Info Tab</a>
+      <a href="#device">3. Device &amp; Themes</a>
+      <a href="#system">4. System Tab</a>
+      <a href="#sensors">5. Sensor Settings</a>
+      <a href="#weather">6. Weather OWM &amp; Look</a>
+      <a href="#folders">7. Folders &amp; About</a>
+      <a href="#faq">8. Troubleshooting</a>
+    </aside>
+
+    <main class="content">
+      <div class="page-head">
+        <h1>Open-TURZX-OWM App Guide</h1>
+        <p>Visual tour of every tab using real application screenshots — from first launch to weather and detailed hardware telemetry.</p>
+      </div>
+
+      <section id="start" class="section-card">
+        <h2><span class="step-num">1</span> Quick Start &amp; Requirements</h2>
+        <div class="steps-4">
+          <div class="step-tile">
+            <b>Windows 10 / 11 (64-bit)</b>
+            <span>Download the portable ZIP from GitHub Releases and extract it anywhere (e.g. <code>C:\Apps\OpenTURZX\</code>).</span>
+          </div>
+          <div class="step-tile">
+            <b>PawnIO Driver</b>
+            <span>Install the signed driver from <a href="https://pawnio.eu/" target="_blank" rel="noopener">pawnio.eu</a> for CPU, VRM, RAM, and fan telemetry without anti-cheat issues.</span>
+          </div>
+          <div class="step-tile">
+            <b>Connect USB Display</b>
+            <span>Plug in your TURZX USB display. The app automatically detects your screen and warms up sensors on the splash screen.</span>
+          </div>
+          <div class="step-tile">
+            <b>Launch OpenTURZX.exe</b>
+            <span>On first launch you can import existing themes and videos straight from the original TURZX software.</span>
+          </div>
+        </div>
+        <div class="warn"><strong>Note:</strong> Do not run the original TURZX app and Open-TURZX-OWM at the same time — both compete for the same USB display port.</div>
+      </section>
+
+      <section id="info" class="section-card">
+        <h2><span class="step-num">2</span> Info Tab (Live Dashboard)</h2>
+        <figure class="shot">
+          <img src="../images/guide/en/app-dashboard.png" alt="Info tab — live PC dashboard" />
+          <figcaption>Real-time CPU, GPU, RAM, Network, Disk, and Power overview inside the app.</figcaption>
+        </figure>
+        <ul class="clean-list" style="margin-top:14px;">
+          <li><strong>CPU &amp; GPU:</strong> live load, temperature, clock speed, and fan RPM.</li>
+          <li><strong>RAM &amp; System:</strong> memory usage graph and disk usage rings + drive temperature.</li>
+          <li><strong>Network &amp; Data:</strong> live upload/download chart plus CPU/GPU power and voltage.</li>
+          <li><strong>Left Sidebar:</strong> instant switching between <em>Info</em>, <em>Settings</em>, <em>System</em>, and your connected display (e.g. <code>88inch</code>).</li>
+        </ul>
+      </section>
+
+      <section id="device" class="section-card">
+        <h2><span class="step-num">3</span> Display Controls &amp; Theme Selection</h2>
+        <div class="split-visual">
+          <div>
+            <ul class="clean-list">
+              <li><strong>Theme Preview:</strong> use the left/right arrows or the <em>Themes</em> dropdown to switch themes.</li>
+              <li><strong>Editor icon (pencil):</strong> opens the menu to create a <em>New theme</em>, <em>Edit current theme</em>, or <em>Open theme…</em></li>
+              <li><strong>Rename icon (A):</strong> renames the selected theme directly in the list.</li>
+              <li><strong>Rotation &amp; Brightness:</strong> orientation (<code>0° / 90° / 180° / 270°</code>) and smooth brightness slider apply immediately.</li>
+              <li><strong>Background / Start-Stop:</strong> <em>Background</em> uploads background video to display flash memory; <em>Start / Stop</em> controls playback.</li>
+              <li><strong>Show data:</strong> toggles live telemetry rendering on the screen.</li>
+            </ul>
+            <div class="tip"><strong>Tip:</strong> Brightness, rotation, and theme switches take effect immediately without restarting the app.</div>
+          </div>
+          <figure class="shot">
+            <img src="../images/guide/en/app-device.png" alt="Device page with theme preview and controls" />
+            <figcaption>Connected display tab with live theme preview, brightness, rotation, and editor shortcuts.</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section id="system" class="section-card">
+        <h2><span class="step-num">4</span> System Tab (Detailed HW Telemetry)</h2>
+        <figure class="shot">
+          <img src="../images/guide/en/app-sysinfo.png" alt="System tab — detailed hardware sensors" />
+          <figcaption>Detailed cards for CPU, GPU, Motherboard, RAM, Storage, Network, and Fans.</figcaption>
+        </figure>
+        <ul class="clean-list" style="margin-top:14px;">
+          <li><strong>CPU:</strong> total load, hottest/busiest core (<em>Max Core</em>), clock, temperature, <code>CCD1 / CCD2</code>, power (W), and voltage (V).</li>
+          <li><strong>GPU:</strong> total <code>VRAM</code> (e.g. <code>16 GiB</code>), load, <em>Video Engine</em>, core &amp; <code>VRAM</code> clocks, <em>Hot Spot / VRAM</em> temps, power, and fan <code>RPM</code>.</li>
+          <li><strong>Motherboard &amp; RAM:</strong> <code>VRM</code> and chipset (<code>PCH</code>) temperatures, RAM module summary, and <em>Used / Free</em> capacity.</li>
+          <li><strong>Storage, Network &amp; Fans:</strong> free space + SSD S.M.A.R.T. health, <em>Download / Upload</em> bars, and all detected board fans (CPU, OPT, Pump, Case).</li>
+        </ul>
+      </section>
+
+      <section id="sensors" class="section-card">
+        <h2><span class="step-num">5</span> Settings — Sensors &amp; Theme Import</h2>
+        <div class="split-visual narrow-img">
+          <div>
+            <ul class="clean-list">
+              <li><strong>Network adapter &amp; units:</strong> choose which adapter to monitor and toggle between bytes (<code>KiB/s, MiB/s</code>) and bits (<code>Kb/s, Mb/s</code>).</li>
+              <li><strong>CPU sensors (Temperature / Voltage / Usage):</strong> pick the package-level source for the main dashboard.</li>
+              <li><strong>GPU &amp; Fans:</strong> select the active GPU and click <strong>Options</strong> to choose from the fan channels detected on your motherboard.</li>
+              <li><strong>Model CPU / GPU / RAM size:</strong> leave <em>Auto</em> checked for auto-detection, or uncheck to type a custom label.</li>
+              <li><strong>Import themes:</strong> imports and converts themes + videos from the original TURZX app into your user folder.</li>
+            </ul>
+            <div class="tip"><strong>Note:</strong> Options marked with an asterisk require an app restart after saving; all other changes apply immediately.</div>
+          </div>
+          <figure class="shot">
+            <img src="../images/guide/en/app-settings-sensors.png" alt="Settings — left column with sensors and theme import" />
+            <figcaption>Left column of Settings — sensor sources, fan options, and theme import.</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section id="weather" class="section-card">
+        <h2><span class="step-num">6</span> Settings — Weather OWM, Language &amp; Appearance</h2>
+        <div class="split-visual narrow-img">
+          <div>
+            <ul class="clean-list">
+              <li><strong>Weather OWM:</strong> click the blue <strong>Weather OWM</strong> button and paste your free API key from <a href="https://openweathermap.org/api" target="_blank" rel="noopener">openweathermap.org</a>.</li>
+              <li><strong>City search:</strong> type a city in <em>Enter city</em> → <strong>Search</strong> → choose it from <em>Select city</em>.</li>
+              <li><strong>Interface language:</strong> 13 built-in languages (including <code>en</code>, <code>cs</code>, <code>de</code>, <code>sk</code>, <code>ua</code>) or <em>Automatic</em>.</li>
+              <li><strong>Startup &amp; Units:</strong> <em>Auto Start</em>, <em>Imperial units</em> (<code>°F</code>), <em>Disable HDD</em> (avoids waking sleeping drives), <em>Autostart delay</em>.</li>
+              <li><strong>Appearance:</strong> <em>Light / Dark / System</em> theme, <em>Animations in the app</em>, and 4-step <strong>Font weight</strong>.</li>
+              <li><strong>Utility buttons:</strong> <em>Create editor shortcut</em> on Desktop, <em>Clear cache</em>, and <em>Download log</em> for troubleshooting.</li>
+            </ul>
+          </div>
+          <figure class="shot">
+            <img src="../images/guide/en/app-settings-weather.png" alt="Settings — right column with Weather OWM, language, and appearance" />
+            <figcaption>Right column of Settings — OpenWeatherMap, language, and appearance.</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section id="folders" class="section-card">
+        <h2><span class="step-num">7</span> Theme Folders, Videos &amp; About</h2>
+        <div class="split-visual">
+          <div>
+            <ul class="clean-list">
+              <li><strong>User themes:</strong> <code>%APPDATA%\OpenTURZX\themes\&lt;resolution&gt;\</code> (e.g. <code>4801920</code>). Your themes stay safe across app updates.</li>
+              <li><strong>Background videos:</strong> <code>%APPDATA%\OpenTURZX\videos\&lt;resolution&gt;\</code>.</li>
+              <li><strong>About window:</strong> click <em>More</em> in the bottom-left sidebar for the GitHub project link, official TURZX Downloads page, and GPL-3.0 licenses.</li>
+            </ul>
+          </div>
+          <figure class="shot">
+            <img src="../images/guide/en/app-about.png" alt="About Open TURZX OWM window" />
+            <figcaption>About window with project links, vendor downloads page, and license viewer.</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section id="faq" class="section-card">
+        <h2><span class="step-num">8</span> Quick Troubleshooting</h2>
+        <table class="mini-table">
+          <thead><tr><th>Issue</th><th>Solution</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Display not detected</strong></td><td>Close the original TURZX app, check the USB cable, and click <em>Refresh</em>.</td></tr>
+            <tr><td><strong>Missing CPU or VRM temps</strong></td><td>Install the <strong>PawnIO</strong> driver (<a href="https://pawnio.eu/" target="_blank" rel="noopener">pawnio.eu</a>) and restart Open-TURZX-OWM.</td></tr>
+            <tr><td><strong>Weather shows no data</strong></td><td>Check your OpenWeatherMap API key in <em>Weather OWM</em> and selected city. New OWM keys take 15–60 minutes to activate.</td></tr>
+            <tr><td><strong>Want to customize a theme</strong></td><td>Click the pencil icon next to your display → <em>Edit current theme</em> (<a href="editor.html">Editor Guide →</a>).</td></tr>
+          </tbody>
+        </table>
+      </section>
+    </main>
+  </div>
+
+  <footer>
+    <span>Open-TURZX-OWM • App User Guide</span>
+    <span><a href="editor.html">Continue to Editor Guide →</a></span>
+  </footer>
+  <script src="../assets/guide.js"></script>
+</body>
+</html>

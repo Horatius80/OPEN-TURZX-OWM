@@ -1,0 +1,8 @@
+builds/
+work/
+bin/
+obj/
+*.log
+*.user
+.vs/
+**/TestResults/
