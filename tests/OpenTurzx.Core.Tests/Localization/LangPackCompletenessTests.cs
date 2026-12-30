@@ -317,6 +317,9 @@ public sealed class LangPackCompletenessTests
         ["edt.val.field.pm25"] = NonEnTags,
         ["data.weather.pm25.name"] = NonEnTags,
         ["edt.prop.format.tip"] = NonEnTags,
+        ["data.fps.frametime.name"] = NonEnTags,
+        ["data.fps.low1.name"] = NonEnTags,
+        ["data.fps.mode.name"] = NonEnTags,
     };
 
     [Fact]

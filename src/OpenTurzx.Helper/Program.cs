@@ -14,6 +14,7 @@ internal static class Program
 {
     internal static int Main(string[] args)
     {
+        try { System.Diagnostics.Process.GetCurrentProcess().PriorityClass = System.Diagnostics.ProcessPriorityClass.AboveNormal; } catch { }
         using var etw = new EtwTraceSessionFactory();
         using var fans = LhmFanReader.CreateDefault();
         var clock = new WindowsFpsClock();

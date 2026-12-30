@@ -38,6 +38,12 @@ public static class TransformController
             ? new SetPropertyCommand(elementId, "Diameter", Math.Clamp(diameter, 4, 4096))
             : null;
 
+    // Needle: diameter clamped to 24..4096.
+    public static IEditorCommand? ResizeNeedle(EditorDocument document, string elementId, int diameter) =>
+        !document.IsEffectivelyLocked(elementId) && document.Find(elementId) is OpenNeedleElement
+            ? new SetPropertyCommand(elementId, "Diameter", Math.Clamp(diameter, 24, 4096))
+            : null;
+
     // Bar: width/height map to length/thickness by direction (vertical swaps), clamped 1..8192; cornerRadius <= thickness/2.
     public static IEditorCommand? ResizeBar(EditorDocument document, string elementId, int width, int height)
     {

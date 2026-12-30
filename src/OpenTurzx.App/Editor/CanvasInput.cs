@@ -1,4 +1,4 @@
-﻿// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (c) Open-TURZX-OWM contributors
 
 using System.Windows;
@@ -565,6 +565,7 @@ public sealed class CanvasInput
                 new SetPropertyCommand(el.Id, "Height", ih),
             }, null),
             OpenRingElement => TransformController.ResizeRing(Document, el.Id, Math.Max(iw, ih)),
+            OpenNeedleElement => TransformController.ResizeNeedle(Document, el.Id, Math.Max(iw, ih)),
             OpenBarElement => TransformController.ResizeBar(Document, el.Id, iw, ih),
             OpenLabelElement or OpenDateTimeElement or OpenWeatherElement => TextSize(el, iw, ih, east || west, north || south),
             _ => null,

@@ -1,4 +1,4 @@
-﻿<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- Copyright (c) Open-TURZX-OWM contributors -->
 <!-- S15 P5: owner-attested copy of the Studio MainWindow layout (group A). Brush keys mapped to Studio.*, ids/strings/bindings re-targeted to EditorViewModel. -->
 <Window x:Class="OpenTurzx.App.Views.EditorWindow"
@@ -129,6 +129,7 @@
                                     <Button Style="{StaticResource MenuBtn}" AutomationProperties.AutomationId="Edt.Tb.Add.StatusBar" l:MenuAttach.Glyph="&#xE855;" Command="{Binding MenuCommands[Add.StatusBar]}" Content="{l:T edt.tb.add.statusbar}"/>
                                     <Button Style="{StaticResource MenuBtn}" AutomationProperties.AutomationId="Edt.Tb.Add.DynamicBar" l:MenuAttach.Glyph="&#xE9E9;" Command="{Binding MenuCommands[Add.DynamicBar]}" Content="{l:T edt.tb.add.dynamicbar}"/>
                                     <Button Style="{StaticResource MenuBtn}" AutomationProperties.AutomationId="Edt.Tb.Add.ArcBar" l:MenuAttach.Glyph="&#xEB44;" Command="{Binding MenuCommands[Add.ArcBar]}" Content="{l:T edt.tb.add.arcbar}"/>
+                                    <Button Style="{StaticResource MenuBtn}" AutomationProperties.AutomationId="Edt.Tb.Add.Needle" l:MenuAttach.Glyph="&#xEC49;" Command="{Binding MenuCommands[Add.Needle]}" Content="{l:T edt.tb.add.needle}"/>
                                     <Button Style="{StaticResource MenuBtn}" AutomationProperties.AutomationId="Edt.Tb.Add.Chart" l:MenuAttach.Glyph="&#xE9D2;" Command="{Binding MenuCommands[Add.Chart]}" Content="{l:T edt.tb.add.chart}"/>
                                     <Button Style="{StaticResource MenuBtn}" AutomationProperties.AutomationId="Edt.Tb.Add.Clock" l:MenuAttach.Glyph="&#xE916;" Command="{Binding MenuCommands[Add.Clock]}" Content="{l:T edt.tb.add.clock}"/>
                                     <Border Height="1" Background="{DynamicResource Studio.Border}" Margin="4,4"/>
@@ -363,6 +364,10 @@
                                     </Style>
                                 </ComboBox.ItemContainerStyle>
                             </ComboBox>
+                            <DockPanel x:Name="BindingMaxPanel" Margin="0,8,0,0" Visibility="Collapsed">
+                                <TextBlock x:Name="BindingMaxLabel" Width="136" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                                <TextBox x:Name="BindingMaxBox" AutomationProperties.AutomationId="Edt.Prop.binding.max" KeyDown="OnBindingMaxKeyDown" LostKeyboardFocus="OnBindingMaxLostFocus"/>
+                            </DockPanel>
                             <TextBlock x:Name="SubLabel" Style="{StaticResource FieldLabel}" Margin="0,12,0,4" Visibility="Collapsed"/>
                             <ComboBox x:Name="SubBox" SelectionChanged="OnSubChanged" Visibility="Collapsed" AutomationProperties.AutomationId="Edt.Binding.Sub"/>
                             <TextBlock x:Name="AssetsLabel" Style="{StaticResource FieldLabel}" Margin="0,12,0,4" Visibility="Collapsed"/>

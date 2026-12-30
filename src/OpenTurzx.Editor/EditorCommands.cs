@@ -255,7 +255,7 @@ public sealed class SortByTypeCommand : IEditorCommand
     private static int Band(OpenElement e) => e.Kind switch
     {
         "video" => 0,
-        "bar" or "ring" or "image" => 1,
+        "bar" or "ring" or "needle" or "image" => 1,
         "chart" => 2,
         _ => 3,
     };

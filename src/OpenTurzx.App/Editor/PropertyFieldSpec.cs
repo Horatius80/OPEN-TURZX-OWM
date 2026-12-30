@@ -48,6 +48,7 @@ public static class PropertyFieldSpec
 
     private static readonly FieldRow[] Ring =
     {
+        I("binding.max", 1, int.MaxValue),
         I("thickness", e => (1, Math.Max(1, ((OpenRingElement)e).Diameter))),
         N("startAngle", 0, 356.4), N("sweep", 0, 360),
         N("segments.arc", e => (0, ((OpenRingElement)e).Diameter)),
@@ -57,12 +58,29 @@ public static class PropertyFieldSpec
 
     private static readonly FieldRow[] Bar =
     {
+        I("binding.max", 1, int.MaxValue),
         Combo("direction", "ltr", "rtl", "ttb", "btt"),
         I("cornerRadius", e => (0, ((OpenBarElement)e).Thickness / 2)),
         I("borderWidth", 0, 32), I("knobSize", 0, 8192),
         I("segments.length", e => (0, ((OpenBarElement)e).Length)),
         I("segments.gap", e => (0, ((OpenBarElement)e).Length)),
         C("segments"), C("gradient"), C("thresholds"), C("trackVisible"), C("trackFilled"),
+    };
+
+    private static readonly FieldRow[] Needle =
+    {
+        I("binding.max", 1, int.MaxValue),
+        Combo("needleStyle", "classicAuto", "sportNeedle", "modernSlim", "technicalInstrument",
+            "cyberBlade", "fantasyAstrolabe", "fantasySword", "fantasyCrescent",
+            "floatingChevron", "floatingDot", "floatingTriangle", "floatingRect", "custom"),
+        N("startAngle", 0, 360), N("sweep", 10, 360), C("reverse"),
+        I("lengthPct", 20, 100), new FieldRow("needleWidth", FieldControl.Int, PathOf: _ => "width", RangeOf: _ => (2, 120)), N("rectAspect", 0.2, 5.0), I("hubSize", 0, 120),
+        C("shadow"), C("thresholds"),
+        C("dialVisible"),
+        Combo("dialBgStyle", "flat", "radial", "neumorphic", "rings"),
+        I("dialAlpha", 0, 255), I("dialBorderWidth", 0, 24),
+        Combo("dialTickStyle", "none", "lines", "dots", "wedges", "blocks"),
+        I("dialTickSize", 3, 64), C("dialUseThresholds"),
     };
 
     private static readonly FieldRow[] Chart =
@@ -79,7 +97,7 @@ public static class PropertyFieldSpec
     // Kind-specific rows in display order; null = kind uses the generic path.
     public static IReadOnlyList<FieldRow>? Rows(string kind) => kind switch
     {
-        "ring" => Ring, "bar" => Bar, "chart" => Chart, "hand" => Hand, _ => null,
+        "ring" => Ring, "bar" => Bar, "chart" => Chart, "hand" => Hand, "needle" => Needle, _ => null,
     };
 
     // W/H rows for kinds whose size is not a plain width/height property (6.5).
@@ -89,6 +107,11 @@ public static class PropertyFieldSpec
         {
             new FieldRow("width", FieldControl.Int, PathOf: _ => "diameter", RangeOf: _ => (4, 4096)),
             new FieldRow("height", FieldControl.Int, PathOf: _ => "diameter", RangeOf: _ => (4, 4096)),
+        },
+        OpenNeedleElement => new[]
+        {
+            new FieldRow("width", FieldControl.Int, PathOf: _ => "diameter", RangeOf: _ => (24, 4096)),
+            new FieldRow("height", FieldControl.Int, PathOf: _ => "diameter", RangeOf: _ => (24, 4096)),
         },
         OpenBarElement => new[]
         {
@@ -124,7 +147,7 @@ public static class PropertyFieldSpec
         return Math.Clamp(d, min, max).ToString("R", CultureInfo.InvariantCulture);
     }
 
-    public static bool IsOpacity(string name) => name is "alpha" or "fillAlpha" or "trackAlpha";
+    public static bool IsOpacity(string name) => name is "alpha" or "fillAlpha" or "trackAlpha" or "dialAlpha";
 
     // Opacity boxes show 0..100 percent; the theme stores a 0..255 byte.
     public static string ToPercent(string stored) =>
@@ -268,6 +291,7 @@ public static class PropertyFieldSpec
     {
         OpenRingElement r => r.Thresholds,
         OpenBarElement b => b.Thresholds,
+        OpenNeedleElement n => n.Thresholds,
         _ => null,
     };
 

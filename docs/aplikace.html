@@ -122,10 +122,10 @@
           <div>
             <ul class="clean-list">
               <li><strong>Síťové rozhraní &amp; Jednotky sítě:</strong> zvolte sledovaný adaptér a přepněte mezi bajty (<code>KiB/s, MiB/s</code>) a bity (<code>Kb/s, Mb/s</code>).</li>
-              <li><strong>CPU senzory (Teplota / Napětí / Využití):</strong> výběr zdroje pro hlavní přehled — seznam zobrazuje pouze celkové senzory CPU.</li>
+              <li><strong>CPU senzory (Teplota / Napětí / Využití):</strong> výběr celkového zdroje teploty CPU — <code>CPU (Tctl/Tdie / Package)</code>, <code>CPU Die (average)</code> nebo <code>CPU Max (Core / CCD)</code> s okamžitým přepnutím bez restartu. Aplikace i helper navíc běží s prioritou <code>AboveNormal</code> a odolnými timeouty, takže displej nezamrzá ani při 100 % stress-test zátěži PC.</li>
               <li><strong>GPU &amp; Ventilátory:</strong> volba sledované grafiky a tlačítko <strong>Volby</strong> pro výběr dostupných kanálů ventilátorů na základní desce.</li>
               <li><strong>Model CPU / GPU / Velikost RAM:</strong> při zaškrtnutí <em>Auto</em> se doplní automaticky; po odškrtnutí můžete zadat vlastní popisek.</li>
-              <li><strong>Import motivů:</strong> převede motivy i videa z původní aplikace TURZX do složky vaší nové aplikace.</li>
+              <li><strong>Import &amp; Obnovit motivy:</strong> importuje <code>.openturzx</code>, <code>.otheme</code>, <code>.zip</code> i <code>.turtheme</code>; tlačítko <strong>Obnovit</strong> na hlavní kartě zařízení znovu naskenuje i seznam motivů na disku.</li>
             </ul>
             <div class="tip"><strong>Poznámka:</strong> Položky označené hvězdičkou dole vyžadují po uložení restart aplikace; ostatní se projeví ihned.</div>
           </div>
@@ -158,7 +158,7 @@
 
       <section id="motivy" class="section-card">
         <h2><span class="step-num">7</span> Balíček motivů pro 8.8&quot; displej (1920×480)</h2>
-        <p>Na stránce <a href="https://github.com/Horatius80/OPEN-TURZX-OWM/releases" target="_blank" rel="noopener">GitHub Releases</a> je k dispozici samostatný balíček <code>OpenTURZX-Themes-4801920-v0.1.1.zip</code> se dvěma hotovými motivy pro širokoúhlé 8.8&quot; displeje (<code>1920×480</code>). Stačí jej rozbalit do <code>%APPDATA%\OpenTURZX\themes\</code> — po spuštění (nebo kliknutí na <em>Obnovit</em>) se motivy ihned objeví v seznamu a oba lze dále upravovat v <a href="editor.html">Theme Studio Editoru</a>.</p>
+        <p>Na stránce <a href="https://github.com/Horatius80/OPEN-TURZX-OWM/releases" target="_blank" rel="noopener">GitHub Releases</a> je k dispozici samostatný balíček <code>OpenTURZX-Themes-4801920-v0.1.3.zip</code> se třemi motivy pro širokoúhlé 8.8&quot; displeje (<code>1920×480</code>) zabalenými jako samostatné soubory <code>.openturzx</code>. Stačí je jednoduše naimportovat přes <em>Nastavení → Import motivů</em> — všechny motivy lze dále upravovat v <a href="editor.html">Theme Studio Editoru</a>.</p>
 
         <h3 style="margin:18px 0 8px;">SilverGadgets</h3>
         <figure class="shot">
@@ -180,6 +180,16 @@
           <li><strong>Kruhové HUD ukazatele:</strong> centrální kruh zatížení CPU s <code>FPS</code> a taktem, doplněný po stranách o teploty, napětí a otáčky ventilátorů CPU, GPU a skříně.</li>
           <li><strong>Přibalené video pozadí:</strong> motiv obsahuje optimalizovanou smyčku <code>assets/2Future_HUD.mp4</code> připravenou k okamžitému nahrání na displej tlačítkem <em>Pozadí</em>.</li>
           <li><strong>Kompletní přehled:</strong> horní a spodní lišta s počasím OWM, datem, časem, hlasitostí, teplotou disku, využitím RAM/VRAM a síťovými grafy.</li>
+        </ul>
+
+        <h3 style="margin:22px 0 8px;">GT Cockpit 3D Carbon <span style="font-size:0.8em; opacity:0.75;">(ukázka analogových ukazatelů)</span></h3>
+        <figure class="shot">
+          <img src="images/themes/gt-cockpit-3d-carbon.png" alt="Motiv GT Cockpit 3D Carbon pro 8.8 palcový displej 1920×480" />
+          <figcaption>GT Cockpit 3D Carbon — funkční ukázka nových analogových ručičkových ukazatelů, ciferníků, stupnic a sdílených prahů ve 3D karbonovém kokpitu.</figcaption>
+        </figure>
+        <ul class="clean-list" style="margin-top:12px;">
+          <li><strong>Účel motivu:</strong> slouží primárně jako živá ukázka různorodosti nových prvků z <code>v0.1.3</code> — kombinuje 7 stylů ručiček (klasický, sportovní, tenký, technický, sci-fi čepel a plovoucí šipka/obdélník), všechna 4 pozadí ciferníku i všechny 4 styly stupnic.</li>
+          <li><strong>Synchronizace &amp; vlastní MAX hodnota:</strong> hlavní budíky CPU/GPU kombinují ručičku se synchronizovaným kruhovým prstencem, zatímco <code>CPU PWR (195 W)</code> a <code>FPS (240)</code> demonstrují vlastní <em>MAX hodnotu</em> a sdílené barevné prahy.</li>
         </ul>
       </section>
 

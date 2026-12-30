@@ -20,6 +20,9 @@ internal static class AssetRefs
             case OpenHandElement h when !string.IsNullOrEmpty(h.Source):
                 yield return (h.Source, v => h.Source = v);
                 break;
+            case OpenNeedleElement n when !string.IsNullOrEmpty(n.Source):
+                yield return (n.Source, v => n.Source = v);
+                break;
             case OpenVideoElement vd:
                 if (!string.IsNullOrEmpty(vd.Source))
                 {

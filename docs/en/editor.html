@@ -110,12 +110,13 @@
           <div>
             <ul class="clean-list">
               <li><strong>Gradient:</strong> check <em>Gradient</em> to reveal <strong>Fill colour</strong>, <strong>Gradient color</strong>, and a live preview strip.</li>
-              <li><strong>Dynamic Color Thresholds (<code>Thresholds</code>):</strong> bars and rings can automatically switch colors based on fill percentage (<em>Normal → Warning → Critical</em>, e.g. 70 % / 85 %) with a live 3-zone preview strip.</li>
+              <li><strong>Analog Needle Gauges (<code>needle</code>):</strong> 12 built-in vector styles (classic auto, sport, modern slim, technical, sci-fi/fantasy, and 4 floating pointers incl. aspect-ratio rectangle) + custom PNG, optional subordinate dial (4 backgrounds, 4 tick styles with 10 % / 5 % ticks), shared thresholds on needles and scales, and 100 % frame-sync with <code>Ring</code>.</li>
+              <li><strong>Dynamic Color Thresholds (<code>Thresholds</code>):</strong> needles, bars, and rings can automatically switch colors based on fill percentage (<em>Normal → Warning → Critical</em>, e.g. 70 % / 85 %) with a live 3-zone preview strip.</li>
               <li><strong>Segments &amp; Track:</strong> split bars/rings into discrete segments (<em>Segment length</em>, <em>Segment gap</em>) or enable a background track.</li>
-              <li><strong>2-step Data binding:</strong>
+              <li><strong>2-step Data binding &amp; <code>MAX value</code>:</strong>
                 <ol style="margin:6px 0 0; padding-left:18px;">
                   <li>First pick a <strong>Category</strong> (<code>CPU</code>, <code>GPU</code>, <code>RAM</code>, <code>Disk</code>, <code>Network</code>, <code>Fans</code>, <code>Weather</code>).</li>
-                  <li>Then pick the exact <strong>Metric</strong> (plus <em>Partition</em> / core number when applicable).</li>
+                  <li>Then pick the exact <strong>Metric</strong> (including <code>CPU Temp (Die avg)</code>, <code>CPU Temp (Core/CCD Max)</code>, or disk <em>Partition</em>) and optionally set <strong>MAX value (&lt;unit&gt;)</strong> for 100 % gauge scale (e.g. <code>195 W</code> or <code>240 FPS</code>).</li>
                 </ol>
               </li>
               <li><strong>Custom <code>{token}</code> format:</strong> weather text elements support 21 placeholders (e.g. <code>{temp}</code>, <code>{feelsLabel}: {feels}</code>, <code>{humidity}</code>, <code>{pressure}</code>, <code>{aqi}</code>, <code>{moon}</code>, <code>{moonIllum}</code>) — <code>{feelsLabel}</code> automatically translates to the active UI language.</li>
@@ -173,7 +174,7 @@
             <tr><td><kbd>Ctrl</kbd> + <kbd>C</kbd> / <kbd>Ctrl</kbd> + <kbd>V</kbd></td><td>Duplicate element with style and binding</td></tr>
           </tbody>
         </table>
-        <div class="tip"><strong>Save &amp; Export:</strong> Native Theme Studio themes are saved as <code>.otheme</code> (and can also be packaged as <code>.openturzx</code> from the app). Use <strong>Export</strong> to convert to the <code>.turtheme</code> format for the original TURZX app — before exporting, the editor shows a <strong>loss-confirmation dialog</strong> listing any features (such as color thresholds, 3-day forecast, or moon phase) not supported by <code>.turtheme</code>.</div>
+        <div class="tip"><strong>Save &amp; Export:</strong> Native Theme Studio themes are saved and exported as single-file <code>.openturzx</code> archives (import remains backward-compatible with <code>.otheme</code>, <code>.zip</code>, and <code>.turtheme</code>). Use <strong>Export</strong> in the editor to convert to the <code>.turtheme</code> format for the original TURZX app — before exporting, the editor shows a <strong>loss-confirmation dialog</strong> listing any features (such as analog needle gauges, color thresholds, 3-day forecast, or moon phase) not supported by <code>.turtheme</code>.</div>
       </section>
     </main>
   </div>

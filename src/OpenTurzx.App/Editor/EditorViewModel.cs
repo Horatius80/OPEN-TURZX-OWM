@@ -101,6 +101,7 @@ public sealed class EditorViewModel : ObservableObject
             "weather" => "edt.tb.add.weather",
             "bar" => "edt.tb.add.bar",
             "ring" => "edt.tb.add.ring",
+            "needle" => "edt.tb.add.needle",
             "chart" => "edt.tb.add.chart",
             "hand" => "edt.tb.add.hand",
             "image" => "edt.tb.add.image",
@@ -569,6 +570,33 @@ public sealed class EditorViewModel : ObservableObject
             el.Sweep = 360;
             el.TrackVisible = true;
             el.Segments = new OpenRingSegments { Arc = 15, Gap = 4 };
+            AddCentred(el);
+        });
+        Add("Add.Needle", () =>
+        {
+            var el = (OpenNeedleElement)Make("needle", 150, 140, "CPULOAD");
+            el.Binding!.Max = 100;
+            el.Diameter = 180;
+            el.NeedleStyle = "classicAuto";
+            el.StartAngle = 225;
+            el.Sweep = 270;
+            el.NeedleColor = "#FF5722";
+            el.AccentColor = "#E6EDF3";
+            el.LengthPct = 82;
+            el.Width = 12;
+            el.HubSize = 16;
+            el.Shadow = true;
+            el.Thresholds = new OpenThresholds { WarnAt = 70, WarnColor = "#F5AF32", CritAt = 85, CritColor = "#E85656" };
+            el.DialVisible = true;
+            el.DialBgStyle = "flat";
+            el.DialColor = "#1B2028";
+            el.DialAlpha = 220;
+            el.DialBorderWidth = 2;
+            el.DialBorderColor = "#3A4659";
+            el.DialTickStyle = "lines";
+            el.DialTickColor = "#D8E2EF";
+            el.DialTickSize = 12;
+            el.DialUseThresholds = true;
             AddCentred(el);
         });
         Add("Add.Chart", () => AddCentred(Make("chart", 0, 0, "CPUCLOCK_G")));

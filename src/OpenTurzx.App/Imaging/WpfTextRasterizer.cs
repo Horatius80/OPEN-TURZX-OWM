@@ -38,6 +38,8 @@ public sealed class WpfTextRasterizer : ITextRasterizer, IShapeRasterizer, IDisp
 
     public Bgra32Image? DrawRing(OpenRingElement e, double rate) => GdiRing.Draw(e, rate);
 
+    public Bgra32Image? DrawNeedle(OpenNeedleElement e, double rate, Bgra32Image? customImage = null) => GdiNeedle.Draw(e, rate, customImage);
+
     public Bgra32Image? DrawChart(OpenChartElement e, IReadOnlyList<double> samples, double scale) => GdiChart.Draw(e, samples, scale);
 
     public Bgra32Image? DrawWeatherIcon(string iconCode, int size, string iconSet, uint monoArgb) => GdiWeatherIcon.Draw(iconCode, size, iconSet, monoArgb);

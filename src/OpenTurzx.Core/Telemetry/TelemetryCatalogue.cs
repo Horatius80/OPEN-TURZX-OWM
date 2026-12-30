@@ -29,6 +29,8 @@ public static class TelemetryCatalogue
         new("cpu.load", "CPULOAD", TelemetryValueType.Number, "%", 0, 250, TelemetrySafeClass.Y),
         new("cpu.max.load", null, TelemetryValueType.Number, "%", 0, 250, TelemetrySafeClass.Y),
         new("cpu.temp", "CPUTEMP", TelemetryValueType.Number, "°C", 0, 250, TelemetrySafeClass.P),
+        new("cpu.temp.avg", null, TelemetryValueType.Number, "°C", 0, 250, TelemetrySafeClass.N),
+        new("cpu.temp.max", null, TelemetryValueType.Number, "°C", 0, 250, TelemetrySafeClass.N),
         new("cpu.ccd1.temp", null, TelemetryValueType.Number, "°C", 0, 250, TelemetrySafeClass.N),
         new("cpu.ccd2.temp", null, TelemetryValueType.Number, "°C", 0, 250, TelemetrySafeClass.N),
         new("cpu.clock", "CPUCLOCK", TelemetryValueType.Number, "M", 0, 250, TelemetrySafeClass.Y),
@@ -144,17 +146,27 @@ public static class TelemetryCatalogue
         "disk.health", "disk.read", "disk.write",
     };
 
-    // T340 / R1-data-sources cpu.temp row: default source = the original-style sensor (first match, user pick via
-    // telemetry.cpuTempSensor setting; unbound = "--"). Name only; no new TelemetryRow (S06 catalogue is fixed).
+    // T340 / R1-data-sources cpu.temp row: whole-CPU temperature sources selectable in Settings -> CPU Temp.
     public const string CpuTempDefaultSource = "CPU Temp";
+    public const string CpuTempTctlTdieSource = "CPU (Tctl/Tdie / Package)";
+    public const string CpuTempDieAverageSource = "CPU Die (average)";
+    public const string CpuTempCoreMaxSource = "CPU Max (Core / CCD)";
+    public static readonly string[] CpuTempSources = { CpuTempTctlTdieSource, CpuTempDieAverageSource, CpuTempCoreMaxSource };
 
     // T340: telemetry.cpuTempSensor -> source to serve. Unset / blank / "auto" / default name = default source;
-    // any other name cannot be served = null (cpu.temp "--", never another sensor).
+    // Die Average and Core Max map to their respective modes; any other unknown name = null ("--").
     public static string? ResolveCpuTempSource(string? setting)
     {
         var name = setting?.Trim();
-        return string.IsNullOrEmpty(name) || name.Equals("auto", StringComparison.OrdinalIgnoreCase)
-            || name.Equals(CpuTempDefaultSource, StringComparison.OrdinalIgnoreCase) ? CpuTempDefaultSource : null;
+        if (string.IsNullOrEmpty(name) || name.Equals("auto", StringComparison.OrdinalIgnoreCase)
+            || name.Equals(CpuTempDefaultSource, StringComparison.OrdinalIgnoreCase)
+            || name.Equals(CpuTempTctlTdieSource, StringComparison.OrdinalIgnoreCase))
+            return CpuTempDefaultSource;
+        if (name.Equals(CpuTempDieAverageSource, StringComparison.OrdinalIgnoreCase))
+            return CpuTempDieAverageSource;
+        if (name.Equals(CpuTempCoreMaxSource, StringComparison.OrdinalIgnoreCase))
+            return CpuTempCoreMaxSource;
+        return null;
     }
 
     // Case-sensitive. Legacy string first, then neutral id (S06 sec 1). Unknown or null = null, no throw.

@@ -58,7 +58,7 @@ public sealed class TelemetrySampleSource : IRenderData
 
     private static readonly Dictionary<string, double> FixedValues = new(StringComparer.Ordinal)
     {
-        ["cpu.temp"] = 88, ["gpu.temp"] = 88, ["disk.temp"] = 88,
+        ["cpu.temp"] = 88, ["cpu.temp.avg"] = 84, ["cpu.temp.max"] = 91, ["gpu.temp"] = 88, ["disk.temp"] = 88,
         ["cpu.fan"] = 1888, ["gpu.fan"] = 1888, ["fan.case1"] = 1888, ["fan.case2"] = 1888,
         ["ram.used"] = 8888, ["gpu.mem.used"] = 8888, ["gpu.clock"] = 8888,
         ["net.up"] = 888, ["net.down"] = 888,

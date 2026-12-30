@@ -107,6 +107,11 @@ public partial class MainWindow : System.Windows.Window
         return null;
     }
 
+    private void OnRefreshThemesClick(object? sender, System.Windows.RoutedEventArgs e)
+    {
+        if (DataContext is ShellModel m) m.Themes.RefreshList();
+    }
+
     private void ThemeCombo_Closed(object? sender, EventArgs e)
     {
         var anchor = _editorAnchor; // the combo re-takes focus after this event; put it back on the icon afterwards

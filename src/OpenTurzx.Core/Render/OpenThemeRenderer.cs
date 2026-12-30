@@ -80,7 +80,7 @@ public sealed class OpenThemeRenderer
     // S03/S06 2.x: session-wide Fahrenheit applies to temperature keys only.
     internal static bool IsGlobalF(IRenderData data, OpenBinding b) =>
         data is OpenTurzx.Core.Frames.OptionsRenderData { Options.Fahrenheit: true }
-        && RenderDataKey.For(b) is "cpu.temp" or "gpu.temp" or "disk.temp"
+        && RenderDataKey.For(b) is "cpu.temp" or "cpu.temp.avg" or "cpu.temp.max" or "gpu.temp" or "disk.temp"
             or "gpu.hotspot" or "gpu.mem.temp" or "cpu.ccd1.temp" or "cpu.ccd2.temp" or "mb.vrm.temp" or "mb.chipset.temp";
 
     // Bar/ring value in displayed units (min/max are authored in displayed units).
@@ -453,6 +453,16 @@ public sealed class OpenThemeRenderer
                 : ring;
             if (_shapes?.DrawRing(effRing, rate) is { } shape) return Placed(effRing, shape);
             return (RingRenderer.Draw(effRing, rate, w, h), 0, 0);
+        }
+        if (e is OpenNeedleElement needle && RenderRules.IsBound(needle))
+        {
+            double rate = BarRenderer.Rate(needle.Binding!, GlobalF(data, needle.Binding!));
+            Bgra32Image? customImg = needle.NeedleStyle == "custom" && RenderRules.HasAsset(doc, needle.Source)
+                && doc.Assets.TryGetValue(needle.Source, out byte[]? nbytes)
+                ? _decoder.Decode(needle.Source, nbytes)
+                : null;
+            if (_shapes?.DrawNeedle(needle, rate, customImg) is { } shape) return Placed(needle, shape);
+            return (NeedleRenderer.Draw(needle, rate, w, h, customImg), 0, 0);
         }
         if (e is OpenChartElement chart && RenderRules.IsBound(chart))
         {

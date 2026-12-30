@@ -31,6 +31,7 @@ public static class RenderGeometry
     {
         OpenBarElement b => b.Direction is "ltr" or "rtl" ? (b.Length, b.Thickness) : (b.Thickness, b.Length),
         OpenRingElement r => (r.Diameter, r.Diameter),
+        OpenNeedleElement n => (n.Diameter, n.Diameter),
         OpenChartElement c => (c.Width, c.Height),
         OpenImageElement i => (i.Width > 0 ? i.Width : layer.Width, i.Height > 0 ? i.Height : layer.Height),
         _ => (layer.Width, layer.Height),
@@ -162,7 +163,7 @@ public static class RenderGeometry
                 : BoxSize(e, layer);
             return (e.X, e.Y, w, h);
         }
-        if (e is OpenBarElement or OpenRingElement or OpenChartElement)
+        if (e is OpenBarElement or OpenRingElement or OpenChartElement or OpenNeedleElement)
         {
             (double w, double h) = BoxSize(e, null!);
             return (e.X, e.Y, w, h);

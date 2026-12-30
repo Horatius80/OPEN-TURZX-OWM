@@ -611,7 +611,7 @@ internal sealed class MainWindowHost : IMainWindowHost
                 () => _devices?.GpuAdapters ?? Array.Empty<OpenTurzx.Core.Telemetry.Providers.IGpuAdapter>(),
                 () => new OpenTurzx.Core.Telemetry.Providers.Windows.WindowsNetInterfaces().Interfaces.Where(i => i.IsUp && !i.IsLoopback && !i.IsTunnel).Select(i => i.Name).ToArray(),
                 () => FilterWholeCpuVolts(_devices?.FanSensors?.Current.Volts),
-                () => new[] { OpenTurzx.Core.Telemetry.TelemetryCatalogue.CpuTempDefaultSource },
+                () => OpenTurzx.Core.Telemetry.TelemetryCatalogue.CpuTempSources,
                 () => _devices?.FanSensors?.Current is { Status: OpenTurzx.Core.Telemetry.Providers.FanStatus.Ok } s ? s.Fans : Array.Empty<OpenTurzx.Core.Telemetry.Providers.FanSensor>()),
             id => SettingsModelNames.AutoName(k => InfoTelemetrySource.Get(k), store.Read("info.shortNames") == "true", id), restarter: _restarter);
         _settingsVm = settingsVm;
@@ -1455,9 +1455,54 @@ internal static class DeviceRuntimeComposer
         OpenTurzx.Core.Telemetry.Providers.HelperHardwareSensorProvider? hwSensors = null;
         if (pawnIo && helper is not null)
         {
+            double? ReadCpuTempMode(string? mode)
+            {
+                if (mode is null) return null;
+                if (mode == TelemetryCatalogue.CpuTempDefaultSource) return helper.Fans.CpuTemp;
+
+                var sensors = helper.Fans.Sensors;
+                var values = helper.Fans.ExtraValues;
+                if (sensors.Count == 0 || values.Count == 0) return helper.Fans.CpuTemp;
+
+                bool wantMax = mode == TelemetryCatalogue.CpuTempCoreMaxSource;
+                double sum = 0;
+                int count = 0;
+                double max = double.MinValue;
+                foreach (var s in sensors)
+                {
+                    if (s.Unit != "°C") continue;
+                    if (!s.Id.StartsWith("/amdcpu/", StringComparison.OrdinalIgnoreCase)
+                        && !s.Id.StartsWith("/intelcpu/", StringComparison.OrdinalIgnoreCase)) continue;
+                    if (!values.TryGetValue(s.Id, out double? val) || val is not { } v || !double.IsFinite(v)) continue;
+
+                    if (!wantMax && (s.Name.Equals("Core Average", StringComparison.OrdinalIgnoreCase)
+                        || s.Name.Equals("CPU Die (average)", StringComparison.OrdinalIgnoreCase)))
+                        return v;
+                    if (wantMax && s.Name.Equals("Core Max", StringComparison.OrdinalIgnoreCase))
+                        return v;
+
+                    if (s.Name.Contains("Distance", StringComparison.OrdinalIgnoreCase)
+                        || s.Name.Contains("Tctl", StringComparison.OrdinalIgnoreCase)
+                        || s.Name.Contains("Package", StringComparison.OrdinalIgnoreCase))
+                        continue;
+
+                    if (s.Name.StartsWith("CCD", StringComparison.OrdinalIgnoreCase)
+                        || s.Name.StartsWith("Core #", StringComparison.OrdinalIgnoreCase)
+                        || s.Name.StartsWith("CPU Core", StringComparison.OrdinalIgnoreCase))
+                    {
+                        sum += v;
+                        count++;
+                        if (v > max) max = v;
+                    }
+                }
+                return count > 0 ? (wantMax ? max : sum / count) : helper.Fans.CpuTemp;
+            }
+
             providers.Add(new OpenTurzx.Core.Telemetry.Providers.HelperCpuSensorProvider(
-                () => TelemetryCatalogue.ResolveCpuTempSource(cpuTempSetting("telemetry.cpuTempSensor")) is null ? null : helper.Fans.CpuTemp,
-                () => helper.Fans.CpuPower));
+                () => ReadCpuTempMode(TelemetryCatalogue.ResolveCpuTempSource(cpuTempSetting("telemetry.cpuTempSensor"))),
+                () => helper.Fans.CpuPower,
+                () => ReadCpuTempMode(TelemetryCatalogue.CpuTempDieAverageSource),
+                () => ReadCpuTempMode(TelemetryCatalogue.CpuTempCoreMaxSource)));
             hwSensors = new OpenTurzx.Core.Telemetry.Providers.HelperHardwareSensorProvider(helper.Fans, () => helper.Fans.ExtraValues);
             providers.Add(hwSensors);
         }
@@ -1494,7 +1539,12 @@ internal static class DeviceRuntimeComposer
             providers.Add(new OpenTurzx.Core.Telemetry.WeatherProvider(new WeatherServiceAdapter(weatherSource, windNameSource, levelWordSource)));
         // S06: production OS-seam providers (safe-mode class only); remaining providers still TODO.
         var engine = new TelemetryEngine(options.Clock, new TaskReadScheduler(), providers.ToArray(),
-            new TelemetryEngineOptions(ModelFilter: ModelFilterBinding.Filter));
+            new TelemetryEngineOptions(
+                ModelFilter: ModelFilterBinding.Filter,
+                ReadTimeoutMs: 2000,
+                TimeoutTripThreshold: 3,
+                TimeoutBreakerMs: 5000,
+                StaleMinMs: 10000));
         var renderer = new OpenThemeRenderer(new OpenTurzx.App.Imaging.WicImageDecoder(), rasterizer) { NetModeSource = () => composedRef?.NetUnitSource() ?? OpenTurzx.Core.Telemetry.NetUnitMode.Bytes, CultureSource = options.UiLanguage is { } ui ? ui.Culture : null, WindNameSource = windNameSource, LevelWordSource = levelWordSource, MoonPhaseNameSource = moonNameSource, FeelsWordSource = feelsWordSource };
         var data = new EngineRenderData(engine, options.WeatherService);
         var fpsSettings = options.FpsSettings;

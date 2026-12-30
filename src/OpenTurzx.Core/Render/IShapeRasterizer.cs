@@ -15,6 +15,8 @@ public interface IShapeRasterizer
 
     Bgra32Image? DrawRing(OpenRingElement e, double rate) => null;
 
+    Bgra32Image? DrawNeedle(OpenNeedleElement e, double rate, Bgra32Image? customImage = null) => null;
+
     // samples are oldest first; scale = pixels per value unit.
     Bgra32Image? DrawChart(OpenChartElement e, IReadOnlyList<double> samples, double scale) => null;
 

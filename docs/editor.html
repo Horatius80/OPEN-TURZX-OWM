@@ -110,12 +110,13 @@
           <div>
             <ul class="clean-list">
               <li><strong>Přechod (Gradient):</strong> po zaškrtnutí volby <em>Přechod</em> se zobrazí <strong>Barva výplně</strong>, <strong>Barva přechodu</strong> a živý barevný proužek náhledu.</li>
-              <li><strong>Dynamické barevné prahy (<code>Thresholds</code>):</strong> u pruhů a kruhových ukazatelů lze zapnout automatickou změnu barvy podle zaplnění (<em>Normální → Varování → Kritické</em>, např. 70 % / 85 %) se živým třízónovým náhledem.</li>
+              <li><strong>Analogové ručičkové ukazatele (<code>needle</code>):</strong> 12 vestavěných vektorových stylů (klasický tachometr, sportovní, moderní tenká, technický přístroj, sci-fi/fantasy a 4 plovoucí ukazatele vč. obdélníku s poměrem stran) + vlastní PNG, volitelný ciferník (4 pozadí, 4 styly stupnic s 10 % / 5 % dílky), sdílené prahy pro ručičku i stupnici a 100 % synchronizace s <code>Ring</code>.</li>
+              <li><strong>Dynamické barevné prahy (<code>Thresholds</code>):</strong> u ručiček, pruhů a kruhových ukazatelů lze zapnout automatickou změnu barvy podle zaplnění (<em>Normální → Varování → Kritické</em>, např. 70 % / 85 %) se živým třízónovým náhledem.</li>
               <li><strong>Dílky &amp; Podklad:</strong> pruhy a kruhové ukazatele lze rozdělit na dílky (<em>Délka dílku</em>, <em>Mezera dílků</em>) nebo podbarvit pozadím ukazatele.</li>
-              <li><strong>Dvoustupňová datová vazba:</strong>
+              <li><strong>Dvoustupňová datová vazba &amp; <code>MAX hodnota</code>:</strong>
                 <ol style="margin:6px 0 0; padding-left:18px;">
                   <li>Nejprve zvolíte <strong>Kategorii</strong> (např. <code>CPU</code>, <code>GPU</code>, <code>RAM</code>, <code>Disk</code>, <code>Síť</code>, <code>Ventilátory</code>, <code>Počasí</code>).</li>
-                  <li>Poté vyberete konkrétní <strong>Metriku</strong> (a u disků či jader případný <em>Oddíl</em> / číslo jádra).</li>
+                  <li>Poté vyberete konkrétní <strong>Metriku</strong> (včetně <code>Teplota CPU (Die avg)</code>, <code>Teplota CPU (Core/CCD Max)</code> či <em>Oddílu</em> disku) a u ukazatelů se stupnicí můžete upravit pole <strong>MAX hodnota (&lt;jednotka&gt;)</strong> odpovídající 100 % rozsahu (např. <code>195 W</code> nebo <code>240 FPS</code>).</li>
                 </ol>
               </li>
               <li><strong>Vlastní formát <code>{token}</code>:</strong> u textových prvků počasí můžete kombinovat 21 tokenů (např. <code>{temp}</code>, <code>{feelsLabel}: {feels}</code>, <code>{humidity}</code>, <code>{pressure}</code>, <code>{aqi}</code>, <code>{moon}</code>, <code>{moonIllum}</code>) — token <code>{feelsLabel}</code> se automaticky překládá podle zvoleného jazyka rozhraní.</li>
@@ -173,7 +174,7 @@
             <tr><td><kbd>Ctrl</kbd> + <kbd>C</kbd> / <kbd>Ctrl</kbd> + <kbd>V</kbd></td><td>Duplikovat prvek včetně stylu a vazby</td></tr>
           </tbody>
         </table>
-        <div class="tip"><strong>Uložení a export:</strong> Nativní motivy editoru se ukládají jako <code>.otheme</code> (případně lze balíček motivu exportovat z aplikace jako <code>.openturzx</code>). Tlačítkem <strong>Exportovat</strong> převedete motiv do formátu <code>.turtheme</code> pro originální aplikaci TURZX — před exportem zobrazí editor přehledný <strong>potvrzovací dialog</strong> se seznamem funkcí (např. barevné prahy, 3denní předpověď, fáze měsíce), které formát <code>.turtheme</code> nepodporuje.</div>
+        <div class="tip"><strong>Uložení a export:</strong> Nativní motivy editoru i aplikace se ukládají a exportují jednotně jako jeden soubor <code>.openturzx</code> (import podporuje zpětně i <code>.otheme</code>, <code>.zip</code> a <code>.turtheme</code>). Tlačítkem <strong>Exportovat</strong> v editoru převedete motiv do formátu <code>.turtheme</code> pro originální aplikaci TURZX — před exportem zobrazí editor přehledný <strong>potvrzovací dialog</strong> se seznamem funkcí (např. ručičkové ukazatele, barevné prahy, 3denní předpověď, fáze měsíce), které formát <code>.turtheme</code> nepodporuje.</div>
       </section>
     </main>
   </div>

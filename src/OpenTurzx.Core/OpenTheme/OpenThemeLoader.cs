@@ -64,7 +64,7 @@ public static class OpenThemeLoader
     /// <summary>New element of a known kind with the sec 2 defaults; null for an unknown kind. Required string properties are empty.</summary>
     public static OpenElement? CreateDefault(string kind, string id)
     {
-        if (kind is not ("image" or "video" or "label" or "ring" or "bar" or "chart" or "hand" or "datetime" or "weather")) return null;
+        if (kind is not ("image" or "video" or "label" or "ring" or "bar" or "chart" or "hand" or "needle" or "datetime" or "weather")) return null;
         string json = JsonSerializer.Serialize(new Dictionary<string, string> { ["kind"] = kind, ["id"] = id });
         if (kind is "image" or "hand") json = json.Replace("}", ",\"source\":\"\",\"part\":\"hour\"}");
         using JsonDocument seed = JsonDocument.Parse(json);
@@ -229,6 +229,7 @@ public static class OpenThemeLoader
                 case OpenImageElement im: Add(im.Source, at + ".source", true); break;
                 // Editor Add > Clock writes hand elements before any image is picked; an empty source is not an asset reference (T572).
                 case OpenHandElement h: if (h.Source.Length > 0) Add(h.Source, at + ".source", true); break;
+                case OpenNeedleElement nd: if (nd.NeedleStyle == "custom" && nd.Source.Length > 0) Add(nd.Source, at + ".source", true); break;
                 case OpenVideoElement v: Add(v.Source, at + ".source", false); Add(v.Still, at + ".still", true); break;
                 case OpenLabelElement l: Add(l.Font.FontAsset, at + ".font.fontAsset", false); break;
                 case OpenDateTimeElement t: Add(t.Font.FontAsset, at + ".font.fontAsset", false); break;
@@ -258,6 +259,11 @@ public static class OpenThemeLoader
             case OpenRingElement r: C(r.FillColor, "fillColor"); C(r.TrackColor, "trackColor"); G(r.Gradient, "gradient"); Th(r.Thresholds); break;
             case OpenBarElement b: C(b.FillColor, "fillColor"); C(b.TrackColor, "trackColor"); G(b.Gradient, "gradient"); Th(b.Thresholds); break;
             case OpenChartElement c: C(c.LineColor, "lineColor"); C(c.FillColor, "fillColor"); C(c.BorderColor, "borderColor"); break;
+            case OpenNeedleElement nd:
+                C(nd.NeedleColor, "needleColor"); C(nd.AccentColor, "accentColor");
+                C(nd.DialColor, "dialColor"); C(nd.DialBorderColor, "dialBorderColor"); C(nd.DialTickColor, "dialTickColor");
+                Th(nd.Thresholds);
+                break;
         }
     }
 
@@ -332,6 +338,35 @@ public static class OpenThemeLoader
                     StartAngle = Num(e, "startAngle", 0), Sweep = Num(e, "sweep", 360), Smooth = Bool(e, "smooth", false),
                 };
                 break;
+            case "needle":
+                el = new OpenNeedleElement
+                {
+                    Diameter = Math.Clamp(Int(e, "diameter", 180), 24, 4096),
+                    NeedleStyle = Str(e, "needleStyle", "classicAuto")!,
+                    Source = Str(e, "source", "")!,
+                    StartAngle = Num(e, "startAngle", 225),
+                    Sweep = Math.Clamp(Num(e, "sweep", 270), 10, 360),
+                    Reverse = Bool(e, "reverse", false),
+                    NeedleColor = Str(e, "needleColor", "#FF5722")!,
+                    AccentColor = Str(e, "accentColor", "#E6EDF3")!,
+                    LengthPct = Math.Clamp(Int(e, "lengthPct", 82), 20, 100),
+                    Width = Math.Clamp(Int(e, "width", 12), 2, 120),
+                    RectAspect = Math.Clamp(Num(e, "rectAspect", 1.0), 0.2, 5.0),
+                    HubSize = Math.Clamp(Int(e, "hubSize", 16), 0, 120),
+                    Shadow = Bool(e, "shadow", true),
+                    Thresholds = Thresholds(e),
+                    DialVisible = Bool(e, "dialVisible", true),
+                    DialBgStyle = Str(e, "dialBgStyle", "flat")!,
+                    DialColor = Str(e, "dialColor", "#1B2028")!,
+                    DialAlpha = Math.Clamp(Int(e, "dialAlpha", 220), 0, 255),
+                    DialBorderWidth = Math.Clamp(Int(e, "dialBorderWidth", 2), 0, 24),
+                    DialBorderColor = Str(e, "dialBorderColor", "#3A4659")!,
+                    DialTickStyle = Str(e, "dialTickStyle", "lines")!,
+                    DialTickColor = Str(e, "dialTickColor", "#D8E2EF")!,
+                    DialTickSize = Math.Clamp(Int(e, "dialTickSize", 12), 3, 64),
+                    DialUseThresholds = Bool(e, "dialUseThresholds", true),
+                };
+                break;
             case "datetime":
                 el = new OpenDateTimeElement { Pattern = Str(e, "pattern", "HH:mm:ss")!, Font = Font(e), Width = Int(e, "width", 0) };
                 break;
@@ -384,7 +419,7 @@ public static class OpenThemeLoader
                 el.Binding = Binding(b, key);
             }
         }
-        else if (kind is "ring" or "bar" or "chart")
+        else if (kind is "ring" or "bar" or "chart" or "needle")
             warnings.Add(new OpenThemeWarning("W-BINDING", $"element {index}: binding missing, element skipped", $"$.elements[{index}].binding"));
         return el;
     }

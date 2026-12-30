@@ -85,13 +85,21 @@ public sealed record TelemetryEngineOptions(
     IHardwareChangeSource? HardwareChanges = null,
     bool Elevated = false,
     Action? RequestElevation = null,
-    Func<string, string?, string?>? ModelFilter = null);
+    Func<string, string?, string?>? ModelFilter = null,
+    long ReadTimeoutMs = 500,
+    int TimeoutTripThreshold = 1,
+    long TimeoutBreakerMs = 30000,
+    long StaleMinMs = 3000);
 
 public sealed class TelemetryEngine : IDisposable
 {
-    private const long ReadTimeoutMs = 500;
     private const long BreakerMs = 30000;
     private const long FreeAfterMs = 10000;
+
+    private readonly long _readTimeoutMs;
+    private readonly int _timeoutTripThreshold;
+    private readonly long _timeoutBreakerMs;
+    private readonly long _staleMinMs;
 
     private sealed class ProviderState
     {
@@ -102,6 +110,7 @@ public sealed class TelemetryEngine : IDisposable
         public bool AdminBlocked { get; set; }
         public bool Initialized { get; set; }
         public long DisabledUntil { get; set; } = -1;
+        public int ConsecutiveTimeouts { get; set; }
     }
 
     private sealed class Pair
@@ -161,6 +170,10 @@ public sealed class TelemetryEngine : IDisposable
         _safe = safe;
         _elevated = options.Elevated;
         _modelFilter = options.ModelFilter;
+        _readTimeoutMs = Math.Max(50, options.ReadTimeoutMs);
+        _timeoutTripThreshold = Math.Max(1, options.TimeoutTripThreshold);
+        _timeoutBreakerMs = Math.Max(500, options.TimeoutBreakerMs);
+        _staleMinMs = Math.Max(500, options.StaleMinMs);
         _smoothing = options.Smoothing is { Kind: TelemetrySmoothingKind.Ema } ? options.Smoothing : null;
         foreach (var p in providers)
         {
@@ -362,31 +375,39 @@ public sealed class TelemetryEngine : IDisposable
                 pair.Ticket = null;
                 if (t.Fault != null)
                 {
-                    Trip(st, now);
+                    st.ConsecutiveTimeouts = 0;
+                    Trip(st, now, BreakerMs);
                     pair.SawError = true;
                 }
                 else if (ReferenceEquals(t.Value, TelemetryReadSignal.NotReady))
                 {
+                    st.ConsecutiveTimeouts = 0;
                     Publish(pair, null, TelemetryStatus.NullNotReady, st.Provider.Id, now);
                     pair.NextDue = now; // not ready: retry on the next tick, do not wait a full interval
                     return;
                 }
                 else if (ReferenceEquals(t.Value, TelemetryReadSignal.NeedsAdmin))
                 {
+                    st.ConsecutiveTimeouts = 0;
                     Publish(pair, null, TelemetryStatus.NullNeedsAdmin, st.Provider.Id, now);
                     return;
                 }
                 else if (t.Value != null)
                 {
+                    st.ConsecutiveTimeouts = 0;
                     Publish(pair, t.Value, TelemetryStatus.Ok, st.Provider.Id, now);
                     return;
                 }
                 if (!StartNext(pair, now)) return;
             }
-            else if (now - pair.TicketStart >= ReadTimeoutMs)
+            else if (now - pair.TicketStart >= _readTimeoutMs)
             {
                 pair.Ticket = null;
-                Trip(st, now);
+                if (++st.ConsecutiveTimeouts >= _timeoutTripThreshold)
+                {
+                    st.ConsecutiveTimeouts = 0;
+                    Trip(st, now, _timeoutBreakerMs);
+                }
                 pair.SawError = true;
                 if (!StartNext(pair, now)) return;
             }
@@ -416,10 +437,10 @@ public sealed class TelemetryEngine : IDisposable
         return false;
     }
 
-    private static void Trip(ProviderState st, long now)
+    private static void Trip(ProviderState st, long now, long breakerMs)
     {
         st.Available = false;
-        st.DisabledUntil = now + BreakerMs;
+        st.DisabledUntil = now + breakerMs;
     }
 
     private void Publish(Pair pair, object? value, TelemetryStatus status, string? providerId, long now)
@@ -462,7 +483,7 @@ public sealed class TelemetryEngine : IDisposable
                 if (pair != null && SafeModeBlocked(pair)) return new(null, TelemetryStatus.NullSafeMode, null);
                 return new(null, pair == null ? TelemetryStatus.NullNoSensor : TelemetryStatus.NullNotReady, null);
             }
-            long limit = Math.Max(3L * pair.IntervalMs, 3000);
+            long limit = Math.Max(3L * pair.IntervalMs, _staleMinMs);
             if (pair.Good != null && _time.MonotonicMs - pair.GoodAt <= limit)
                 return new(pair.Good, TelemetryStatus.Ok, pair.GoodProvider);
             var status = pair.LastStatus == TelemetryStatus.Ok ? TelemetryStatus.NullError : pair.LastStatus;

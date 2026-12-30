@@ -85,11 +85,16 @@ public sealed class SetBindingCommand(string elementId, string key) : IEditorCom
     {
         OpenElement e = document.Find(elementId)!;
         _old = e.Binding;
+        bool sameKey = _old is not null && SameKey(_old.Key, key);
+        double defaultMax = TelemetryCatalogue.GetLegacyScaleMax(key, "", _old?.Fahrenheit ?? false);
+        if (defaultMax <= 0 || !double.IsFinite(defaultMax)) defaultMax = 100;
         e.Binding = _old is null
-            ? new OpenBinding { Key = key, Sub = "", Min = 0, Max = 100, ShowUnit = true, History = 10 }
+            ? new OpenBinding { Key = key, Sub = "", Min = 0, Max = defaultMax, ShowUnit = true, History = 10 }
             : new OpenBinding
             {
-                Key = key, Sub = SameKey(_old.Key, key) ? _old.Sub : "", Min = _old.Min, Max = _old.Max, Invert = _old.Invert, Decimals = _old.Decimals,
+                Key = key, Sub = sameKey ? _old.Sub : "", Min = sameKey ? _old.Min : 0,
+                Max = sameKey ? _old.Max : (e.Kind is "needle" or "ring" or "bar" or "chart" ? defaultMax : _old.Max),
+                Invert = _old.Invert, Decimals = _old.Decimals,
                 Unit = _old.Unit, ShowUnit = _old.ShowUnit, Fahrenheit = _old.Fahrenheit, History = _old.History,
             };
     }

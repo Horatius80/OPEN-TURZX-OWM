@@ -89,6 +89,26 @@ public static class SameSizeTool
                     }
                     break;
                 }
+                case OpenNeedleElement n:
+                {
+                    int? nd = mode switch
+                    {
+                        SizeMode.Width => w,
+                        SizeMode.Height => h,
+                        _ => Math.Abs(pw - ph) >= 1 ? null : w,
+                    };
+                    if (nd is null)
+                    {
+                        skipped++;
+                    }
+                    else if (nd.Value != n.Diameter)
+                    {
+                        int od = n.Diameter, v = Math.Clamp(nd.Value, 24, 4096);
+                        doers.Add(() => n.Diameter = v);
+                        undoers.Add(() => n.Diameter = od);
+                    }
+                    break;
+                }
                 case OpenBarElement b:
                 {
                     bool vertical = b.Direction is "ttb" or "btt";

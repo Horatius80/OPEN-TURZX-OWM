@@ -705,6 +705,9 @@ internal static class OtToTurMapper
                 st.Asset(he.Source);
                 ctx.Warn("W-LOSS-HAND", "hand element '" + el.Id + "' is not exportable", n);
                 return null;
+            case OpenNeedleElement:
+                ctx.Warn("W-LOSS-NEEDLE", "needle gauge element '" + el.Id + "' is not supported by .turtheme", n);
+                return null;
             case OpenLabelElement or OpenDateTimeElement or OpenWeatherElement:
                 break;
             default:

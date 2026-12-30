@@ -71,7 +71,7 @@ internal sealed class LibraryThemeSource : IThemeLibrary
         var size = _resolution?.Invoke();
         if (Directory.Exists(path)) r = _lib.ImportManufacturerFolder(path, p);
         else if (ext == ".turtheme") r = _lib.ImportTurtheme(path, p, size?.Width, size?.Height);
-        else if (ext is ".zip" or ".openturzx") r = _lib.ImportArchive(path, p, size?.Width, size?.Height);
+        else if (ext is ".zip" or ".openturzx" or ".otheme") r = _lib.ImportArchive(path, p, size?.Width, size?.Height);
         else return new ThemeImportOutcome(ThemeImportStatus.Failed, "unsupported file type: " + ext);
 
         if (r.Errors.Count > 0 && r.Imported == 0) return new ThemeImportOutcome(ThemeImportStatus.Failed, r.Errors[0].Message);
@@ -111,7 +111,7 @@ internal sealed class WpfThemeFilePicker : IThemeFilePicker
             {
                 Multiselect = true,
                 CheckFileExists = true,
-                Filter = "Themes (*.turtheme;*.zip;*.openturzx)|*.turtheme;*.zip;*.openturzx|All files (*.*)|*.*",
+                Filter = "Themes (*.openturzx;*.otheme;*.turtheme;*.zip)|*.openturzx;*.otheme;*.turtheme;*.zip|All files (*.*)|*.*",
             };
             bool? ok = _owner() is { } w ? dlg.ShowDialog(w) : dlg.ShowDialog();
             if (ok == true) result.AddRange(dlg.FileNames);

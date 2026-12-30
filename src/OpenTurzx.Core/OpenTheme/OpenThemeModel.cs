@@ -214,6 +214,36 @@ public sealed class OpenHandElement : OpenElement              // sec 2.4 hand
     public bool Smooth { get; set; }
 }
 
+public sealed class OpenNeedleElement : OpenElement            // v0.1.3 analog needle gauge
+{
+    public int Diameter { get; set; } = 180;
+    public string NeedleStyle { get; set; } = "classicAuto";
+    public string Source { get; set; } = "";
+    public double StartAngle { get; set; } = 225;
+    public double Sweep { get; set; } = 270;
+    public bool Reverse { get; set; }
+    public string NeedleColor { get; set; } = "#FF5722";
+    public string AccentColor { get; set; } = "#E6EDF3";
+    public int LengthPct { get; set; } = 82;
+    public int Width { get; set; } = 12;
+    public double RectAspect { get; set; } = 1.0;
+    public int HubSize { get; set; } = 16;
+    public bool Shadow { get; set; } = true;
+    public OpenThresholds? Thresholds { get; set; }
+
+    // Optional subordinate dial (ciferník)
+    public bool DialVisible { get; set; } = true;
+    public string DialBgStyle { get; set; } = "flat";
+    public string DialColor { get; set; } = "#1B2028";
+    public int DialAlpha { get; set; } = 220;
+    public int DialBorderWidth { get; set; } = 2;
+    public string DialBorderColor { get; set; } = "#3A4659";
+    public string DialTickStyle { get; set; } = "lines";
+    public string DialTickColor { get; set; } = "#D8E2EF";
+    public int DialTickSize { get; set; } = 12;
+    public bool DialUseThresholds { get; set; } = true;
+}
+
 public sealed class OpenDateTimeElement : OpenElement          // sec 2.4 datetime
 {
     public string Pattern { get; set; } = null!;

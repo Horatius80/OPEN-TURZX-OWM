@@ -395,31 +395,49 @@ public sealed class CpuClockProvider : DerivedTelemetryProvider
 {
     private readonly OpenTurzx.Core.Telemetry.Providers.Windows.IPdhCpuClock _clock;
 
-    public CpuClockProvider(OpenTurzx.Core.Telemetry.Providers.Windows.IPdhCpuClock clock) : base("cpu-clock", "cpu.clock")
+    public CpuClockProvider(OpenTurzx.Core.Telemetry.Providers.Windows.IPdhCpuClock clock) : base("cpu-clock", "cpu.clock", "cpu.clock.ghz")
         => _clock = clock;
 
-    public override object? Read(string key, string sub) => key == "cpu.clock" ? _clock.MeanMhz : null;
+    public override object? Read(string key, string sub) => key switch
+    {
+        "cpu.clock" => _clock.MeanMhz,
+        "cpu.clock.ghz" => _clock.MeanMhz is { } mhz ? mhz / 1000.0 : null,
+        _ => null,
+    };
 
     public override void Dispose() => (_clock as IDisposable)?.Dispose();
 }
 
-// cpu.temp + cpu.power from the elevated helper snapshot (T282); Order -1; missing value = no value ("--"), never an unrelated ACPI zone (T285/UD:58).
+// cpu.temp (+ cpu.temp.avg / cpu.temp.max) + cpu.power from the elevated helper snapshot (T282); Order -1.
 public sealed class HelperCpuSensorProvider : DerivedTelemetryProvider
 {
     private readonly Func<double?> _temp;
     private readonly Func<double?> _power;
+    private readonly Func<double?>? _tempAvg;
+    private readonly Func<double?>? _tempMax;
 
-    public HelperCpuSensorProvider(Func<double?> temp, Func<double?> power) : base("helper-cpu-sensors")
+    public HelperCpuSensorProvider(Func<double?> temp, Func<double?> power, Func<double?>? tempAvg = null, Func<double?>? tempMax = null)
+        : base("helper-cpu-sensors")
     {
         _temp = temp;
         _power = power;
+        _tempAvg = tempAvg;
+        _tempMax = tempMax;
     }
 
-    public override IReadOnlyList<ProviderKey> Keys { get; } = new[] { new ProviderKey("cpu.temp", -1), new ProviderKey("cpu.power", -1) };
+    public override IReadOnlyList<ProviderKey> Keys { get; } = new[]
+    {
+        new ProviderKey("cpu.temp", -1),
+        new ProviderKey("cpu.temp.avg", -1),
+        new ProviderKey("cpu.temp.max", -1),
+        new ProviderKey("cpu.power", -1),
+    };
 
     public override object? Read(string key, string sub) => key switch
     {
         "cpu.temp" => _temp(),
+        "cpu.temp.avg" => _tempAvg is not null ? _tempAvg() : _temp(),
+        "cpu.temp.max" => _tempMax is not null ? _tempMax() : _temp(),
         "cpu.power" => _power(),
         _ => null,
     };

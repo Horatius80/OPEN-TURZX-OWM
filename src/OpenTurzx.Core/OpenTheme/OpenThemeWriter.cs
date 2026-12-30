@@ -266,6 +266,39 @@ public static class OpenThemeWriter
                 w.WriteNumber("sweep", h.Sweep);
                 w.WriteBoolean("smooth", h.Smooth);
                 break;
+            case OpenNeedleElement nd:
+                known.AddRange(new[]
+                {
+                    "diameter", "needleStyle", "source", "startAngle", "sweep", "reverse",
+                    "needleColor", "accentColor", "lengthPct", "width", "rectAspect", "hubSize", "shadow", "thresholds",
+                    "dialVisible", "dialBgStyle", "dialColor", "dialAlpha", "dialBorderWidth", "dialBorderColor",
+                    "dialTickStyle", "dialTickColor", "dialTickSize", "dialUseThresholds",
+                });
+                w.WriteNumber("diameter", nd.Diameter);
+                w.WriteString("needleStyle", nd.NeedleStyle);
+                if (!string.IsNullOrEmpty(nd.Source)) w.WriteString("source", nd.Source);
+                w.WriteNumber("startAngle", nd.StartAngle);
+                w.WriteNumber("sweep", nd.Sweep);
+                w.WriteBoolean("reverse", nd.Reverse);
+                w.WriteString("needleColor", nd.NeedleColor);
+                w.WriteString("accentColor", nd.AccentColor);
+                w.WriteNumber("lengthPct", nd.LengthPct);
+                w.WriteNumber("width", nd.Width);
+                w.WriteNumber("rectAspect", nd.RectAspect);
+                w.WriteNumber("hubSize", nd.HubSize);
+                w.WriteBoolean("shadow", nd.Shadow);
+                if (nd.Thresholds is not null) WriteThresholds(w, nd.Thresholds);
+                w.WriteBoolean("dialVisible", nd.DialVisible);
+                w.WriteString("dialBgStyle", nd.DialBgStyle);
+                w.WriteString("dialColor", nd.DialColor);
+                w.WriteNumber("dialAlpha", nd.DialAlpha);
+                w.WriteNumber("dialBorderWidth", nd.DialBorderWidth);
+                w.WriteString("dialBorderColor", nd.DialBorderColor);
+                w.WriteString("dialTickStyle", nd.DialTickStyle);
+                w.WriteString("dialTickColor", nd.DialTickColor);
+                w.WriteNumber("dialTickSize", nd.DialTickSize);
+                w.WriteBoolean("dialUseThresholds", nd.DialUseThresholds);
+                break;
             case OpenDateTimeElement dt:
                 known.AddRange(new[] { "pattern", "font", "width" });
                 w.WriteString("pattern", dt.Pattern);

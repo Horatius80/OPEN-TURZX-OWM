@@ -71,7 +71,7 @@ public partial class EditorWindow : Window
         Document = document;
         ThemeKey = themeKey;
         _canvasInput = new CanvasInput(document, () => GeometryContext());
-        _canvasInput.Changed += () => { RefreshCanvas(); RefreshSelectionOverlay(); RefreshLayers(); RefreshProps(); UpdateStatusStrip(); };
+        _canvasInput.Changed += () => { RefreshCanvas(); RefreshSelectionOverlay(); RefreshLayers(); RefreshProps(); FillBindingBox(); UpdateStatusStrip(); };
         _canvasInput.CursorChanged += () => StatusStrip?.SetCursor(_canvasInput.CursorText);
         _dirty = new DirtyTracker(document);
         _renderer = new PreviewRenderer(new WicImageDecoder(), _text) { NetModeSource = () => NetUnitSource(), CultureSource = () => UiCulture() ?? System.Globalization.CultureInfo.CurrentCulture, WindNameSource = WindName, MoonPhaseNameSource = key => { var v = T("data.weather.moon." + key); return v.StartsWith("[!", StringComparison.Ordinal) ? string.Empty : v; }, FeelsWordSource = () => { var v = T("weather.feels.short"); return v.StartsWith("[!", StringComparison.Ordinal) ? "Feels" : v; }, FahrenheitSource = IsImperial };
@@ -1208,6 +1208,7 @@ public partial class EditorWindow : Window
         "image" => "",
         "video" => "",
         "ring" => "",
+        "needle" => "",
         "bar" => "",
         "chart" => "",
         "hand" or "datetime" => "",
@@ -2163,20 +2164,49 @@ public partial class EditorWindow : Window
         }
         var common = new HashSet<string> { "title", "x", "y", "visible", "rotation", "alpha", "width", "height" };
         var all = panel.Fields;
-        foreach (var field in all.Where(x => common.Contains(x.Name))) AddField(field);
+        foreach (var field in all.Where(x => common.Contains(x.Name) && !(single is OpenNeedleElement && x.Name is "width" or "height"))) AddField(field);
         foreach (var g in PropertyFieldSpec.Geometry(single)) AddSpecRow(g, single);
-        foreach (var r in specRows) AddSpecRow(r, single);
+        foreach (var r in specRows)
+        {
+            if (r.Id == "binding.max") continue; // shown directly inside the Data Binding section (BindingMaxPanel)
+            if (single is OpenNeedleElement nd)
+            {
+                if (r.Id == "rectAspect" && nd.NeedleStyle != "floatingRect") continue;
+                if (r.Id == "hubSize" && OpenTurzx.Core.Render.NeedleRenderer.IsFloatingStyle(nd.NeedleStyle)) continue;
+                if (!nd.DialVisible && r.Id is "dialBgStyle" or "dialAlpha" or "dialBorderWidth" or "dialTickStyle" or "dialTickSize" or "dialUseThresholds") continue;
+                if (nd.DialTickStyle == "none" && r.Id is "dialTickSize" or "dialUseThresholds") continue;
+            }
+            AddSpecRow(r, single);
+        }
+        if (single is OpenNeedleElement ndSrc && ndSrc.NeedleStyle == "custom")
+        {
+            var srcField = all.FirstOrDefault(x => x.Name == "source");
+            if (srcField is not null) AddField(srcField);
+        }
         foreach (var field in all.Where(x => x.Type == PropertyFieldType.Colour))
         {
+            if (single is OpenNeedleElement ndCol)
+            {
+                if (!ndCol.DialVisible && field.Name is "dialColor" or "dialBorderColor" or "dialTickColor") continue;
+                if (ndCol.DialTickStyle == "none" && field.Name == "dialTickColor") continue;
+                if (ndCol.DialBorderWidth <= 0 && field.Name == "dialBorderColor") continue;
+            }
             AddField(field);
             if (field.Name == "fillColor" && single is OpenBarElement or OpenRingElement)
             {
                 OpenGradient? grad = single is OpenBarElement sb ? sb.Gradient : ((OpenRingElement)single).Gradient;
                 if (grad is not null) AddShapeGradientRow(single, grad, panel.IsReadOnly);
             }
-            if (field.Name == "fillColor" && single is OpenBarElement or OpenRingElement)
+            if ((field.Name == "fillColor" && single is OpenBarElement or OpenRingElement)
+                || (field.Name == "needleColor" && single is OpenNeedleElement))
             {
-                OpenThresholds? th = single is OpenBarElement tb ? tb.Thresholds : ((OpenRingElement)single).Thresholds;
+                OpenThresholds? th = single switch
+                {
+                    OpenBarElement tb => tb.Thresholds,
+                    OpenRingElement tr => tr.Thresholds,
+                    OpenNeedleElement tn => tn.Thresholds,
+                    _ => null,
+                };
                 if (th is not null) AddShapeThresholdsRows(single, th, panel.IsReadOnly);
             }
         }
@@ -2266,7 +2296,13 @@ public partial class EditorWindow : Window
         AddColRow("edt.prop.thresholds.critColor", th.CritColor, c => Commit(th.WarnAt, th.WarnColor, th.CritAt, c));
 
         // 3-zone live preview strip
-        string baseHex = el is OpenBarElement b ? b.FillColor : ((OpenRingElement)el).FillColor;
+        string baseHex = el switch
+        {
+            OpenBarElement b => b.FillColor,
+            OpenRingElement r => r.FillColor,
+            OpenNeedleElement n => n.NeedleColor,
+            _ => "#1E90FF",
+        };
         Color cBase = ColorPickerControl.TryParse(baseHex, out var cb) ? cb : Colors.DodgerBlue;
         Color cWarn = ColorPickerControl.TryParse(th.WarnColor, out var cw) ? cw : Colors.Orange;
         Color cCrit = ColorPickerControl.TryParse(th.CritColor, out var cc) ? cc : Colors.IndianRed;
@@ -2403,13 +2439,25 @@ public partial class EditorWindow : Window
         }
         else
         {
-            var box = new TextBox { Text = current, IsEnabled = !segPart || PropertyFieldSpec.SegmentsEnabled(el) };
-            var original = current;
+            bool opacity = PropertyFieldSpec.IsOpacity(r.Id);
+            string displayCurrent = opacity ? PropertyFieldSpec.ToPercent(current) : current;
+            var box = new TextBox { Text = displayCurrent, IsEnabled = !segPart || PropertyFieldSpec.SegmentsEnabled(el) };
+            var original = displayCurrent;
             bool done = false;
             void Commit()
             {
                 if (done || box.Text == original) return;
                 done = true;
+                if (opacity)
+                {
+                    string? stored = PropertyFieldSpec.OpacityFromPercent(box.Text);
+                    if (stored is null) { RejectValue(box, original); done = false; return; }
+                    string pct = PropertyFieldSpec.ToPercent(stored);
+                    box.Text = pct;
+                    if (pct == original) { done = false; return; }
+                    Run(stored);
+                    return;
+                }
                 var (min, max) = r.Range(el);
                 string typed = box.Text.Trim();
                 string? clamped = PropertyFieldSpec.ClampText(box.Text, r.Control == FieldControl.Int, min, max);
@@ -2484,6 +2532,7 @@ public partial class EditorWindow : Window
                 _bindingElementId = null;
                 _selectedBindingCategory = null;
                 FillSubBoxCore(null);
+                FillBindingMaxCore(null, false);
                 return;
             }
 
@@ -2552,9 +2601,71 @@ public partial class EditorWindow : Window
                 BindingBox.SelectedItem = selItem;
             }
             FillSubBoxCore(one);
+            FillBindingMaxCore(one, enabled);
         }
         finally { _refreshing = prev; }
     }
+
+    private string _bindingMaxOriginal = string.Empty;
+
+    private void FillBindingMaxCore(OpenElement? one, bool enabled)
+    {
+        if (BindingMaxPanel is null || BindingMaxLabel is null || BindingMaxBox is null) return;
+        bool show = one is OpenRingElement or OpenBarElement or OpenNeedleElement or OpenChartElement;
+        BindingMaxPanel.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+        if (!show || one is null) return;
+
+        string? unit = null;
+        if (one.Binding is { Key.Length: > 0 } b)
+        {
+            var row = TelemetryCatalogue.Resolve(b.Key);
+            unit = !string.IsNullOrWhiteSpace(b.Unit) ? b.Unit.Trim() : row?.Unit;
+            unit = unit switch { "M" => "MHz", "G" => "GHz", "R" => "RPM", _ => unit };
+        }
+        string baseLbl = T("edt.prop.binding.max");
+        string fullLbl = !string.IsNullOrWhiteSpace(unit) ? $"{baseLbl} ({unit})" : baseLbl;
+        string tip = T("edt.prop.binding.max.tip");
+        BindingMaxLabel.Text = fullLbl;
+        BindingMaxLabel.ToolTip = tip;
+        BindingMaxBox.ToolTip = tip;
+        AutomationProperties.SetName(BindingMaxBox, fullLbl);
+        BindingMaxBox.IsEnabled = enabled;
+        double curMax = one.Binding?.Max is > 0 and var m ? m : 100;
+        _bindingMaxOriginal = curMax.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+        BindingMaxBox.Text = _bindingMaxOriginal;
+    }
+
+    private void CommitBindingMax()
+    {
+        if (_refreshing || Document is null || BindingMaxBox is null) return;
+        var one = Doc.Selection.Ids.Count == 1 ? Doc.Find(Doc.Selection.Ids[0]) : null;
+        if (one is not (OpenRingElement or OpenBarElement or OpenNeedleElement or OpenChartElement)) return;
+        if (Doc.IsEffectivelyLocked(one.Id)) return;
+        string typed = BindingMaxBox.Text.Trim();
+        if (typed == _bindingMaxOriginal) return;
+        string? clamped = PropertyFieldSpec.ClampText(typed, true, 1, int.MaxValue);
+        if (clamped is null)
+        {
+            RejectValue(BindingMaxBox, _bindingMaxOriginal);
+            return;
+        }
+        bool outOfRange = !string.Equals(clamped, typed, StringComparison.Ordinal);
+        BindingMaxBox.Text = clamped;
+        _bindingMaxOriginal = clamped;
+        var row = new FieldRow("binding.max", FieldControl.Int, RangeOf: _ => (1, int.MaxValue));
+        var cmd = PropertyFieldSpec.Command(one, row, clamped);
+        if (cmd.CanExecute(Doc)) Doc.Execute(cmd);
+        RefreshAll();
+        if (outOfRange) ShowClampMessage(1, int.MaxValue);
+    }
+
+    private void OnBindingMaxKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (e.Key == System.Windows.Input.Key.Enter) { CommitBindingMax(); e.Handled = true; }
+        else if (e.Key == System.Windows.Input.Key.Escape && BindingMaxBox is not null) { BindingMaxBox.Text = _bindingMaxOriginal; e.Handled = true; }
+    }
+
+    private void OnBindingMaxLostFocus(object sender, System.Windows.Input.KeyboardFocusChangedEventArgs e) => CommitBindingMax();
 
     private void OnBindingCategoryChanged(object sender, SelectionChangedEventArgs e)
     {
@@ -2827,7 +2938,7 @@ public partial class EditorWindow : Window
     private string? PickSavePath()
     {
         if (SavePathOverride is { } ov) return ov();
-        var dlg = new Microsoft.Win32.SaveFileDialog { Filter = "OpenTheme (*.otheme)|*.otheme", FileName = SuggestedSaveName() };
+        var dlg = new Microsoft.Win32.SaveFileDialog { Filter = "OpenTURZX theme (*.openturzx)|*.openturzx", FileName = SuggestedSaveName() };
         return dlg.ShowDialog(this) == true ? dlg.FileName : null;
     }
 
@@ -2869,7 +2980,10 @@ public partial class EditorWindow : Window
             path = dlg.ShowDialog(this) == true ? dlg.FileName : null;
         }
         if (path is null) return;
-        if (System.IO.Path.GetExtension(path).Equals(".otheme", System.StringComparison.OrdinalIgnoreCase))
+        string importExt = System.IO.Path.GetExtension(path);
+        if (importExt.Equals(".openturzx", System.StringComparison.OrdinalIgnoreCase)
+            || importExt.Equals(".otheme", System.StringComparison.OrdinalIgnoreCase)
+            || importExt.Equals(".zip", System.StringComparison.OrdinalIgnoreCase))
         {
             ImportOtheme(path);
             return;
@@ -2997,6 +3111,7 @@ public partial class EditorWindow : Window
             {
                 "W-LOSS-LAYERS" => T("edt.dlg.exportloss.layers"),
                 "W-LOSS-THRESHOLDS" => T("edt.dlg.exportloss.thresholds"),
+                "W-LOSS-NEEDLE" => T("edt.dlg.exportloss.needle"),
                 "W-LOSS-WEATHER-MODE" => T("edt.dlg.exportloss.weathermode"),
                 "W-LOSS-WEATHER-OPT" => T("edt.dlg.exportloss.weatheropt"),
                 _ => code,

@@ -41,7 +41,7 @@ public sealed class BindingPicker(
     // One row per S06 catalogue key (filtered to HW-supported optional keys), plus HW-grouped extra sensors.
     public IReadOnlyList<BindingRow> Rows(string elementKind, string? currentBoundKey = null)
     {
-        bool numericOnly = elementKind is "ring" or "bar" or "chart";
+        bool numericOnly = elementKind is "ring" or "bar" or "chart" or "needle";
         string? currentNeutral = currentBoundKey is null ? null : (TelemetryCatalogue.Resolve(currentBoundKey)?.NeutralId ?? currentBoundKey);
         IReadOnlySet<string>? present = supportedHardwareKeys?.Invoke();
         var rows = new List<BindingRow>();
@@ -100,14 +100,14 @@ public sealed class BindingPicker(
         OpenElement? e = document.Find(elementId);
         if (key == "none")
         {
-            return e is not null && e.Kind is "label" or "ring" or "bar" or "chart" ? new ClearBindingCommand(elementId) : null;
+            return e is not null && e.Kind is "label" or "ring" or "bar" or "chart" or "needle" ? new ClearBindingCommand(elementId) : null;
         }
-        if (e is null || e.Kind is not ("label" or "ring" or "bar" or "chart") || key.Length is 0 or > 64 || key.Contains('|'))
+        if (e is null || e.Kind is not ("label" or "ring" or "bar" or "chart" or "needle") || key.Length is 0 or > 64 || key.Contains('|'))
         {
             return null;
         }
         TelemetryRow? row = TelemetryCatalogue.Resolve(key);
-        if (row is not null && e.Kind is "ring" or "bar" or "chart" && row.Type != TelemetryValueType.Number)
+        if (row is not null && e.Kind is "ring" or "bar" or "chart" or "needle" && row.Type != TelemetryValueType.Number)
         {
             return null;
         }
@@ -155,7 +155,7 @@ public sealed class BindingPicker(
     public IEditorCommand? ChooseSub(EditorDocument document, string elementId, string sub)
     {
         OpenElement? e = document.Find(elementId);
-        if (e is null || e.Kind is not ("label" or "ring" or "bar" or "chart") || e.Binding is null
+        if (e is null || e.Kind is not ("label" or "ring" or "bar" or "chart" or "needle") || e.Binding is null
             || sub is null || sub.Length > 64 || sub.Contains('|'))
         {
             return null;

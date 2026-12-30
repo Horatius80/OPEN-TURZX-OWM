@@ -226,7 +226,7 @@ public sealed class PropertyPanelModel(EditorDocument document, IReadOnlyList<st
             case OpenPropertyType.Asset:
                 if (value.Length == 0)
                 {
-                    bool optional = s.Name is "still" or "font.fontAsset" || (s.Name == "source" && owner is OpenVideoElement);
+                    bool optional = s.Name is "still" or "font.fontAsset" || (s.Name == "source" && owner is OpenVideoElement or OpenNeedleElement);
                     return optional;
                 }
                 if (!document.Model.Assets.ContainsKey(value))

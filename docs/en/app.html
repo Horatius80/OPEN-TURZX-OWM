@@ -122,10 +122,10 @@
           <div>
             <ul class="clean-list">
               <li><strong>Network adapter &amp; units:</strong> choose which adapter to monitor and toggle between bytes (<code>KiB/s, MiB/s</code>) and bits (<code>Kb/s, Mb/s</code>).</li>
-              <li><strong>CPU sensors (Temperature / Voltage / Usage):</strong> pick the package-level source for the main dashboard.</li>
+              <li><strong>CPU sensors (Temperature / Voltage / Usage):</strong> choose the whole-CPU temperature source — <code>CPU (Tctl/Tdie / Package)</code>, <code>CPU Die (average)</code>, or <code>CPU Max (Core / CCD)</code> with instant live switching. Both app and helper run at <code>AboveNormal</code> priority with stress-resilient timeouts to prevent freezes under 100 % PC load.</li>
               <li><strong>GPU &amp; Fans:</strong> select the active GPU and click <strong>Options</strong> to choose from the fan channels detected on your motherboard.</li>
               <li><strong>Model CPU / GPU / RAM size:</strong> leave <em>Auto</em> checked for auto-detection, or uncheck to type a custom label.</li>
-              <li><strong>Import themes:</strong> imports and converts themes + videos from the original TURZX app into your user folder.</li>
+              <li><strong>Import &amp; Refresh themes:</strong> imports <code>.openturzx</code>, <code>.otheme</code>, <code>.zip</code>, and <code>.turtheme</code>; clicking <strong>Refresh</strong> on the main device tab also rescans the theme library on disk.</li>
             </ul>
             <div class="tip"><strong>Note:</strong> Options marked with an asterisk require an app restart after saving; all other changes apply immediately.</div>
           </div>
@@ -158,7 +158,7 @@
 
       <section id="themes" class="section-card">
         <h2><span class="step-num">7</span> Included Theme Pack for 8.8&quot; Displays (1920×480)</h2>
-        <p>A separate theme bundle (<code>OpenTURZX-Themes-4801920-v0.1.1.zip</code>) is available on <a href="https://github.com/Horatius80/OPEN-TURZX-OWM/releases" target="_blank" rel="noopener">GitHub Releases</a> with two ready-to-use themes for 8.8&quot; widescreen displays (<code>1920×480</code>). Extract it into <code>%APPDATA%\OpenTURZX\themes\</code> and both themes will appear immediately in the app — and remain fully editable in <a href="editor.html">Theme Studio Editor</a>.</p>
+        <p>A separate theme bundle (<code>OpenTURZX-Themes-4801920-v0.1.3.zip</code>) is available on <a href="https://github.com/Horatius80/OPEN-TURZX-OWM/releases" target="_blank" rel="noopener">GitHub Releases</a> with three ready-to-use themes for 8.8&quot; widescreen displays (<code>1920×480</code>), packaged as single-file <code>.openturzx</code> archives. Import them directly via <em>Settings → Import themes</em> — all themes remain fully editable in <a href="editor.html">Theme Studio Editor</a>.</p>
 
         <h3 style="margin:18px 0 8px;">SilverGadgets</h3>
         <figure class="shot">
@@ -180,6 +180,16 @@
           <li><strong>Circular HUD gauges:</strong> central CPU load ring with <code>FPS</code> and clock speed, flanked by circular CPU, GPU, and case fan gauges with temps and voltages.</li>
           <li><strong>Bundled background video:</strong> includes the matching <code>assets/2Future_HUD.mp4</code> loop ready to upload to display flash via the <em>Background</em> button.</li>
           <li><strong>Full telemetry strips:</strong> top and bottom HUD bars showing OWM weather, date/time, volume, drive temp, RAM/VRAM usage, and live upload/download charts.</li>
+        </ul>
+
+        <h3 style="margin:22px 0 8px;">GT Cockpit 3D Carbon <span style="font-size:0.8em; opacity:0.75;">(Analog Gauge Showcase)</span></h3>
+        <figure class="shot">
+          <img src="../images/themes/gt-cockpit-3d-carbon.png" alt="GT Cockpit 3D Carbon theme for 8.8 inch 1920×480 display" />
+          <figcaption>GT Cockpit 3D Carbon — functional showcase of the new analog needle gauges, dials, tick scales, and shared thresholds in a 3D carbon cockpit.</figcaption>
+        </figure>
+        <ul class="clean-list" style="margin-top:12px;">
+          <li><strong>Purpose:</strong> included primarily as a live showcase demonstrating the variety of new <code>v0.1.3</code> gauge options — 7 distinct needle styles (classic, sport, modern slim, technical, cyber blade, floating chevron &amp; rectangle), all 4 dial backgrounds, and all 4 tick styles.</li>
+          <li><strong>Sync &amp; custom MAX value:</strong> hero CPU/GPU pods pair needles with 100 % frame-synced rings, while <code>CPU PWR (195 W)</code> and <code>FPS (240)</code> demonstrate custom <em>MAX value</em> scaling and shared color thresholds.</li>
         </ul>
       </section>
 
