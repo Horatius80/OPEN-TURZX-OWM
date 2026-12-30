@@ -50,6 +50,7 @@ public sealed class SettingsViewModel : System.ComponentModel.INotifyPropertyCha
             ["Set.General.Theme"] = "ui.theme",
             ["Set.General.FontWeight"] = "ui.fontWeight",
             ["Set.Display.Units"] = "display.units",
+            ["Set.Display.RefreshMs"] = "display.refreshMs",
             ["Set.General.Language"] = "language",
             ["Set.Model.Cpu"] = "telemetry.modelOverride.cpu",
             ["Set.Model.Gpu"] = "telemetry.modelOverride.gpu",
@@ -70,6 +71,7 @@ public sealed class SettingsViewModel : System.ComponentModel.INotifyPropertyCha
         d["Set.General.Theme"] = "system";
         d["Set.General.FontWeight"] = "2";
         d["Set.Display.Units"] = "metric";
+        d["Set.Display.RefreshMs"] = "250";
         d["Set.General.Language"] = "auto";
         d["Set.General.AutostartDelay"] = "0";
         return d;
@@ -205,6 +207,10 @@ public sealed class SettingsViewModel : System.ComponentModel.INotifyPropertyCha
         {
             return "metric";
         }
+        if (controlId == "Set.Display.RefreshMs" && stored is not ("1000" or "250"))
+        {
+            return "250";
+        }
         if (controlId == "Set.General.FontWeight" && stored is not ("1" or "2" or "3" or "4"))
         {
             return "2";
@@ -266,6 +272,10 @@ public sealed class SettingsViewModel : System.ComponentModel.INotifyPropertyCha
             case "Set.Display.Units":
                 if (value is not ("metric" or "imperial")) return Reject("set.error.choice");
                 key = "display.units";
+                break;
+            case "Set.Display.RefreshMs":
+                if (value is not ("1000" or "250")) return Reject("set.error.choice");
+                key = "display.refreshMs";
                 break;
             case "Set.General.Language":
                 if (value is not ("auto" or "cs" or "de" or "en" or "fr" or "hu" or "it" or "ja" or "ko" or "pl" or "sk" or "ua" or "zh-Hans" or "zh-Hant")) return Reject("set.error.choice");

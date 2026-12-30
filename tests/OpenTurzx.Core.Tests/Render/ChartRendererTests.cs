@@ -59,10 +59,22 @@ public class ChartRendererTests
     }
 
     [Fact]
-    public void History10_with_512_supplied_uses_11_samples()
+    public void History10_with_512_supplied_auto_spans_full_box()
     {
-        (int min, _) = Extent(Chart(480, "right", 10, true, false), Flat(512));
-        Assert.InRange(min, 670, 671);
+        (int min, int max) = Extent(Chart(480, "right", 10, true, false), Flat(512));
+        Assert.InRange(min, 480, 481);
+        Assert.Equal(719, max);
+    }
+
+    [Fact]
+    public void NonMultiple_width_and_columnWidth_spans_full_box_without_gap()
+    {
+        var e = Chart(480, "right", 40, true, true);
+        e.Width = 344;
+        e.ColumnWidth = 10; // 344 / 10 = 34.4 -> ceil 35 steps (350px), clipped to 480..823
+        (int min, int max) = Extent(e, Flat(512));
+        Assert.InRange(min, 480, 481);
+        Assert.Equal(480 + 344 - 1, max);
     }
 
     [Fact]

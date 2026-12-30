@@ -154,24 +154,26 @@ public class T859GdiChartTests
     }
 
     [Fact]
-    public void Y_is_limited_at_the_top_only()
+    public void Y_is_clipped_to_the_box()
     {
-        // 200 * 0.2 = 40 (above the box, limited to 0); -100 * 0.2 = -20 (y 40, below the box).
+        // 200 * 0.2 = 40 (above the box, limited to 0); -100 * 0.2 = -20 (y 40, clipped to box height 20).
         AssertSame(Reference(g =>
         {
+            g.SetClip(new Gdi.Rectangle(0, 0, 41, 21));
             Line(g, P(0, 10), P(20, 0), P(40, 40));
             Area(g, P(0, 20), P(0, 10), P(20, 0), P(40, 40), P(40, 20));
         }), Placed(Chart(), new double[] { 50, 200, -100 }, 0.2));
     }
 
     [Fact]
-    public void Points_left_of_the_box_are_not_clipped()
+    public void Points_left_of_the_box_are_clipped_to_box()
     {
-        // 4 samples, column width 16: x = -8, 8, 24, 40.
+        // 4 samples, column width 16: x = -8, 8, 24, 40 -> clipped cleanly to [0..40].
         var e = Chart();
         e.ColumnWidth = 16;
         AssertSame(Reference(g =>
         {
+            g.SetClip(new Gdi.Rectangle(0, 0, 41, 21));
             Line(g, P(-8, 5), P(8, 10), P(24, 5), P(40, 10));
             Area(g, P(-8, 20), P(-8, 5), P(8, 10), P(24, 5), P(40, 10), P(40, 20));
         }), Placed(e, new double[] { 75, 50, 75, 50 }, 0.2));

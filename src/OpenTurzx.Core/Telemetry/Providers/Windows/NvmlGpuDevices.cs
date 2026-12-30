@@ -13,10 +13,16 @@ public sealed unsafe class NvmlGpuDevices : IGpuVendorDevices, IDisposable
 {
     private const string LibName = "nvml.dll";
     private const int NvmlSuccess = 0;
+    private const long BootRetryIntervalMs = 2_000;
+    private const long BootRetryWindowMs = 30_000;
 
     private readonly object _gate = new();
+    private readonly string _libraryPath;
+    private readonly long _bootDeadlineMs;
     private nint _lib;
     private bool _inited;
+    private bool _pendingInit;
+    private long _nextRetryMs;
     private bool _disposed;
     private NvApiGpuVoltage? _volt;
     private delegate* unmanaged<int> _shutdown;
@@ -32,8 +38,15 @@ public sealed unsafe class NvmlGpuDevices : IGpuVendorDevices, IDisposable
 
     public NvmlGpuDevices(string libraryPath)
     {
+        _libraryPath = libraryPath;
+        _bootDeadlineMs = Environment.TickCount64 + BootRetryWindowMs;
         try { Load(libraryPath); }
         catch { Cleanup(); }
+        if (!_inited && IsAllowedLibraryPath(libraryPath, Environment.SystemDirectory) && File.Exists(libraryPath))
+        {
+            _pendingInit = true;
+            _nextRetryMs = Environment.TickCount64 + BootRetryIntervalMs;
+        }
     }
 
     public static string BuildLibraryPath(string systemDirectory) => Path.Combine(systemDirectory, LibName);
@@ -83,13 +96,42 @@ public sealed unsafe class NvmlGpuDevices : IGpuVendorDevices, IDisposable
 
     public bool IsLoaded { get { lock (_gate) return _inited && !_disposed; } }
 
+    public bool IsPendingInit
+    {
+        get
+        {
+            lock (_gate)
+            {
+                if (_disposed || _inited || !_pendingInit) return false;
+                if (Environment.TickCount64 >= _bootDeadlineMs) { _pendingInit = false; return false; }
+                return true;
+            }
+        }
+    }
+
     public IReadOnlyList<IGpuVendorDevice> Devices
     {
         get
         {
             lock (_gate)
             {
-                if (!_inited || _disposed) return Array.Empty<IGpuVendorDevice>();
+                if (_disposed) return Array.Empty<IGpuVendorDevice>();
+                if (!_inited && _pendingInit)
+                {
+                    long now = Environment.TickCount64;
+                    if (now >= _bootDeadlineMs)
+                    {
+                        _pendingInit = false;
+                    }
+                    else if (now >= _nextRetryMs)
+                    {
+                        _nextRetryMs = now + BootRetryIntervalMs;
+                        try { Load(_libraryPath); }
+                        catch { Cleanup(); }
+                        if (_inited) _pendingInit = false;
+                    }
+                }
+                if (!_inited) return Array.Empty<IGpuVendorDevice>();
                 try { return Read(); }
                 catch { return Array.Empty<IGpuVendorDevice>(); }
             }

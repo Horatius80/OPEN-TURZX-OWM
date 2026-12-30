@@ -300,6 +300,23 @@ public sealed class LangPackCompletenessTests
         ["dlg.btn.no"] = new[] { "it" },
         ["edt.prop.gradient"] = new[] { "pl" },
         ["set.general.compat.tooltip"] = new[] { "pl" },
+        ["set.general.gallery.tooltip"] = new[] { "cs", "pl", "sk" },
+        ["edt.val.displaymode.text"] = new[] { "cs", "de", "sk" },
+        ["edt.val.iconset.modern"] = new[] { "de", "hu" },
+        ["data.group.extra.ram"] = NonEnTags,
+        ["sysinfo.label.ccd"] = NonEnTags,
+        ["sysinfo.label.video"] = NonEnTags,
+        ["sysinfo.label.hotspot"] = NonEnTags,
+        ["sysinfo.label.pch"] = new[] { "fr", "hu", "it", "pl" },
+        ["sysinfo.fan.case3"] = new[] { "it" },
+        ["sysinfo.fan.case4"] = new[] { "it" },
+        ["sysinfo.fan.case5"] = new[] { "it" },
+        ["sysinfo.fan.case6"] = new[] { "it" },
+        ["sysinfo.fan.case7"] = new[] { "it" },
+        ["sysinfo.fan.case8"] = new[] { "it" },
+        ["edt.val.field.pm25"] = NonEnTags,
+        ["data.weather.pm25.name"] = NonEnTags,
+        ["edt.prop.format.tip"] = NonEnTags,
     };
 
     [Fact]

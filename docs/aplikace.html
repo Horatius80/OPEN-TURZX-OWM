@@ -33,8 +33,9 @@
       <a href="#system">4. Karta Systém</a>
       <a href="#senzory">5. Nastavení senzorů</a>
       <a href="#pocasi">6. Počasí OWM &amp; vzhled</a>
-      <a href="#slozky">7. Motivy, videa &amp; O aplikaci</a>
-      <a href="#faq">8. Řešení potíží</a>
+      <a href="#motivy">7. Balíček motivů</a>
+      <a href="#slozky">8. Složky, videa &amp; O aplikaci</a>
+      <a href="#faq">9. Řešení potíží</a>
     </aside>
 
     <main class="content">
@@ -142,8 +143,8 @@
             <ul class="clean-list">
               <li><strong>Počasí OWM:</strong> klikněte na modré tlačítko <strong>Počasí OWM</strong> a vložte zdarma získaný API klíč z <a href="https://openweathermap.org/api" target="_blank" rel="noopener">openweathermap.org</a>.</li>
               <li><strong>Výběr města:</strong> napište město do pole <em>Zadejte město</em> → <strong>Hledat</strong> → vyberte z rozbalovacího seznamu.</li>
-              <li><strong>Jazyk rozhraní:</strong> podpora 14 jazyků (včetně <code>Čeština</code>, <code>Slovenčina</code>, <code>Українська</code>) nebo <em>Automatické</em> dle Windows.</li>
-              <li><strong>Volby provozu:</strong> <em>Automatický start</em>, <em>Imperiální jednotky</em> (<code>°F</code>), <em>Zakázat HDD</em> (nebudí spící disky), <em>Zpoždění spuštění</em>.</li>
+              <li><strong>Jazyk rozhraní:</strong> podpora 13 jazyků (včetně <code>Čeština</code>, <code>Slovenčina</code>, <code>Українська</code>) nebo <em>Automatické</em> dle Windows.</li>
+              <li><strong>Volby provozu &amp; FPS displeje:</strong> <em>Automatický start</em>, <em>Imperiální jednotky</em> (<code>°F</code>), <em>Zakázat HDD</em> (nebudí spící disky), <em>Zpoždění spuštění</em> a 2krokový posuvník <strong>FPS displeje</strong> (<code>1 FPS</code> úsporný / <code>4 FPS</code> plynulý pro 5&quot;, 8.8&quot;, 9.2&quot; sériové displeje; menší USB displeje automaticky drží svůj HW limit 1 FPS). Při startu displej zobrazí lokalizovanou obrazovku <em>NAČÍTÁM …</em>, dokud nejsou všechna data plně připravena.</li>
               <li><strong>Vzhled aplikace:</strong> přepínač <em>Světlý / Tmavý / Systémový</em>, <em>Animace v aplikaci</em> a 4stupňová <strong>Váha písma</strong>.</li>
               <li><strong>Spodní nástroje:</strong> <em>Vytvořit zástupce editoru</em> na ploše, <em>Vymazat cache</em> a <em>Stáhnout log</em> pro podporu.</li>
             </ul>
@@ -155,8 +156,35 @@
         </div>
       </section>
 
+      <section id="motivy" class="section-card">
+        <h2><span class="step-num">7</span> Balíček motivů pro 8.8&quot; displej (1920×480)</h2>
+        <p>Na stránce <a href="https://github.com/Horatius80/OPEN-TURZX-OWM/releases" target="_blank" rel="noopener">GitHub Releases</a> je k dispozici samostatný balíček <code>OpenTURZX-Themes-4801920-v0.1.1.zip</code> se dvěma hotovými motivy pro širokoúhlé 8.8&quot; displeje (<code>1920×480</code>). Stačí jej rozbalit do <code>%APPDATA%\OpenTURZX\themes\</code> — po spuštění (nebo kliknutí na <em>Obnovit</em>) se motivy ihned objeví v seznamu a oba lze dále upravovat v <a href="editor.html">Theme Studio Editoru</a>.</p>
+
+        <h3 style="margin:18px 0 8px;">SilverGadgets</h3>
+        <figure class="shot">
+          <img src="images/themes/silver-gadgets.png" alt="Motiv SilverGadgets pro 8.8 palcový displej 1920×480" />
+          <figcaption>SilverGadgets — tmavé karty inspirované SilverAzide/Gadgets s barevnými prahy, 3denní předpovědí a fází měsíce.</figcaption>
+        </figure>
+        <ul class="clean-list" style="margin-top:12px;">
+          <li><strong>All CPU Meter &amp; GPU/FPS Meter:</strong> 16jádrový ekvalizér CPU s dynamickými barevnými prahy (<em>Bar Thresholds</em>), teploty <code>CCD1 / CCD2</code>, živý ukazatel <code>LIVE FPS</code>, <code>VRAM</code>, příkon a otáčky ventilátoru GPU.</li>
+          <li><strong>Memory, Drives, Network &amp; Cooling:</strong> <code>VRM / PCH</code>, teploty a zaplnění disků s prahy, živý síťový graf <code>DL / UL</code> a 5 kanálů ventilátorů (<code>CPU FAN</code>, <code>CPU OPT</code>, <code>AIO PUMP</code>, <code>CASE 1</code>, <code>CASE 2</code>).</li>
+          <li><strong>Clock &amp; Moon + Weather:</strong> offline astronomická fáze měsíce (realistický styl), východ/západ slunce, <code>AQI</code>, aktuální počasí OWM a kompaktní 3denní předpověď.</li>
+        </ul>
+
+        <h3 style="margin:22px 0 8px;">2Future_HUD</h3>
+        <figure class="shot">
+          <img src="images/themes/2future-hud.png" alt="Motiv 2Future_HUD pro 8.8 palcový displej 1920×480" />
+          <figcaption>2Future_HUD — futuristický tyrkysový HUD s kruhovými budíky a přibaleným video pozadím 2Future_HUD.mp4.</figcaption>
+        </figure>
+        <ul class="clean-list" style="margin-top:12px;">
+          <li><strong>Kruhové HUD ukazatele:</strong> centrální kruh zatížení CPU s <code>FPS</code> a taktem, doplněný po stranách o teploty, napětí a otáčky ventilátorů CPU, GPU a skříně.</li>
+          <li><strong>Přibalené video pozadí:</strong> motiv obsahuje optimalizovanou smyčku <code>assets/2Future_HUD.mp4</code> připravenou k okamžitému nahrání na displej tlačítkem <em>Pozadí</em>.</li>
+          <li><strong>Kompletní přehled:</strong> horní a spodní lišta s počasím OWM, datem, časem, hlasitostí, teplotou disku, využitím RAM/VRAM a síťovými grafy.</li>
+        </ul>
+      </section>
+
       <section id="slozky" class="section-card">
-        <h2><span class="step-num">7</span> Kde jsou motivy, videa a okno O aplikaci</h2>
+        <h2><span class="step-num">8</span> Kde jsou motivy, videa a okno O aplikaci</h2>
         <div class="split-visual">
           <div>
             <ul class="clean-list">
@@ -173,7 +201,7 @@
       </section>
 
       <section id="faq" class="section-card">
-        <h2><span class="step-num">8</span> Rychlé řešení potíží</h2>
+        <h2><span class="step-num">9</span> Rychlé řešení potíží</h2>
         <table class="mini-table">
           <thead><tr><th>Situace</th><th>Řešení</th></tr></thead>
           <tbody>

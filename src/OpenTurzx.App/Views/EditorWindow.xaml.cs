@@ -74,7 +74,7 @@ public partial class EditorWindow : Window
         _canvasInput.Changed += () => { RefreshCanvas(); RefreshSelectionOverlay(); RefreshLayers(); RefreshProps(); UpdateStatusStrip(); };
         _canvasInput.CursorChanged += () => StatusStrip?.SetCursor(_canvasInput.CursorText);
         _dirty = new DirtyTracker(document);
-        _renderer = new PreviewRenderer(new WicImageDecoder(), _text) { NetModeSource = () => NetUnitSource(), CultureSource = () => UiCulture() ?? System.Globalization.CultureInfo.CurrentCulture, WindNameSource = WindName, FahrenheitSource = IsImperial };
+        _renderer = new PreviewRenderer(new WicImageDecoder(), _text) { NetModeSource = () => NetUnitSource(), CultureSource = () => UiCulture() ?? System.Globalization.CultureInfo.CurrentCulture, WindNameSource = WindName, MoonPhaseNameSource = key => { var v = T("data.weather.moon." + key); return v.StartsWith("[!", StringComparison.Ordinal) ? string.Empty : v; }, FeelsWordSource = () => { var v = T("weather.feels.short"); return v.StartsWith("[!", StringComparison.Ordinal) ? "Feels" : v; }, FahrenheitSource = IsImperial };
         _telemetry.WindNameSource = WindName;
         _telemetry.LevelWordSource = () => { var v = T("data.weather.level.label"); return v.StartsWith("[!", StringComparison.Ordinal) ? "Level" : v; };
         _telemetry.SampleConditionSource = () => { var v = T("edt.sample.weather.sunny"); return v.StartsWith("[!", StringComparison.Ordinal) ? null : v; };
@@ -380,6 +380,7 @@ public partial class EditorWindow : Window
 
     // Test seam: replaces the export SaveFileDialog (null = cancelled).
     internal Func<string?>? ExportPathOverride { get; set; }
+    internal Func<string, bool>? ExportLossConfirmOverride { get; set; }
 
     private const string NoBinding = "none";
 
@@ -1730,7 +1731,7 @@ public partial class EditorWindow : Window
         }
         menu.Items.Add(new Separator());
         var add = CtxParent("Add", "edt.tb.add");
-        foreach (var key in new[] { "Add.Text", "Add.Data", "Add.StatusBar", "Add.DynamicBar", "Add.ArcBar", "Add.Chart", "Add.Clock", "Add.Image", "Add.Animation" }) add.Items.Add(CtxItem(key));
+        foreach (var key in new[] { "Add.Text", "Add.Data", "Add.StatusBar", "Add.DynamicBar", "Add.ArcBar", "Add.Chart", "Add.Clock", "Add.Weather", "Add.WeatherForecastRow", "Add.WeatherForecastCol", "Add.MoonPhase", "Add.Image", "Add.Animation" }) add.Items.Add(CtxItem(key));
         menu.Items.Add(add);
         return menu;
     }
@@ -2120,6 +2121,7 @@ public partial class EditorWindow : Window
                     if (clamped) ShowClampMessage(lo, hi);
                 }
                 if (!f.ReadOnly && f.Type == PropertyFieldType.Text) LiveEditBehavior.SetRange(box, "text");
+                if (f.Name == "format") box.ToolTip = T("edt.prop.format.tip");
                 box.KeyDown += (_, e) =>
                 {
                     if (e.Key == System.Windows.Input.Key.Enter) { Commit(); e.Handled = true; }
@@ -2134,7 +2136,27 @@ public partial class EditorWindow : Window
         }
         if (specRows is null || single is null)
         {
-            foreach (var field in panel.Fields.Where(x => !(x.Name == "text" && single?.Binding is not null))) AddField(field);
+            static bool ShowWeatherField(OpenWeatherElement w, string name)
+            {
+                string m = w.DisplayMode ?? "text";
+                if (m is "forecast3Row" or "forecast3Col")
+                    return name is "title" or "x" or "y" or "visible" or "rotation" or "alpha"
+                        or "displayMode" or "width" or "height" or "iconSet" or "iconSize" or "iconGap" or "iconColor" or "showPop"
+                        or "font.family" or "font.size" or "font.bold" or "font.color";
+                if (m is "icon" or "moonIcon")
+                    return name is "title" or "x" or "y" or "visible" or "rotation" or "alpha"
+                        or "displayMode" or "iconSet" or "iconSize" or "iconColor";
+                if (m == "text")
+                    return name is not ("iconSet" or "iconSize" or "iconPosition" or "iconTextAlign" or "iconGap" or "iconColor" or "showPop" or "height");
+                if (m == "moonText")
+                    return name is not ("iconSet" or "iconSize" or "iconPosition" or "iconTextAlign" or "iconGap" or "iconColor" or "showPop" or "height" or "fahrenheit");
+                if (m == "moonBoth")
+                    return name is not ("showPop" or "height" or "fahrenheit");
+                return name is not ("showPop" or "height");
+            }
+            foreach (var field in panel.Fields.Where(x =>
+                !(x.Name == "text" && single?.Binding is not null)
+                && (single is not OpenWeatherElement wxEl || ShowWeatherField(wxEl, x.Name)))) AddField(field);
             if (single is not null) AddUnitRow(single);
             if (single is not null) foreach (var g in PropertyFieldSpec.Geometry(single)) AddSpecRow(g, single);
             return;
@@ -2152,6 +2174,11 @@ public partial class EditorWindow : Window
                 OpenGradient? grad = single is OpenBarElement sb ? sb.Gradient : ((OpenRingElement)single).Gradient;
                 if (grad is not null) AddShapeGradientRow(single, grad, panel.IsReadOnly);
             }
+            if (field.Name == "fillColor" && single is OpenBarElement or OpenRingElement)
+            {
+                OpenThresholds? th = single is OpenBarElement tb ? tb.Thresholds : ((OpenRingElement)single).Thresholds;
+                if (th is not null) AddShapeThresholdsRows(single, th, panel.IsReadOnly);
+            }
         }
         AddUnitRow(single);
     }
@@ -2168,6 +2195,96 @@ public partial class EditorWindow : Window
         ShowMessage(T("edt.msg.value.range")
             .Replace("{min}", min.ToString(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal)
             .Replace("{max}", max.ToString(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal));
+
+
+    private void AddShapeThresholdsRows(OpenElement el, OpenThresholds th, bool readOnly)
+    {
+        void Commit(double warnAt, string warnCol, double critAt, string critCol)
+        {
+            if (readOnly) return;
+            var nt = new OpenThresholds
+            {
+                WarnAt = Math.Clamp(warnAt, 0, 100),
+                WarnColor = warnCol,
+                CritAt = Math.Clamp(critAt, 0, 100),
+                CritColor = critCol,
+            };
+            Doc.Execute(new SetPropertyCommand(el.Id, "thresholds", nt));
+            RefreshAll();
+        }
+
+        void AddPctRow(string key, double current, Action<double> onSet)
+        {
+            var row = new DockPanel { Margin = new Thickness(0, 0, 0, 4) };
+            row.Children.Add(new TextBlock { Text = T(key), Width = PropLabelWidth, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center });
+            var box = new TextBox { Text = current.ToString("0", System.Globalization.CultureInfo.InvariantCulture), IsReadOnly = readOnly };
+            AutomationProperties.SetAutomationId(box, "Edt.Prop." + key["edt.prop.".Length..]);
+            string orig = box.Text;
+            void Save()
+            {
+                if (readOnly || box.Text == orig) return;
+                if (double.TryParse(box.Text.Trim(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double v))
+                {
+                    v = Math.Clamp(v, 0, 100);
+                    orig = v.ToString("0", System.Globalization.CultureInfo.InvariantCulture);
+                    box.Text = orig;
+                    onSet(v);
+                }
+                else box.Text = orig;
+            }
+            box.KeyDown += (_, e) => { if (e.Key == System.Windows.Input.Key.Enter) { Save(); e.Handled = true; } };
+            box.LostKeyboardFocus += (_, _) => Save();
+            row.Children.Add(box);
+            PropsHost.Children.Add(row);
+        }
+
+        void AddColRow(string key, string current, Action<string> onSet)
+        {
+            var row = new DockPanel { Margin = new Thickness(0, 0, 0, 4) };
+            var lbl = new TextBlock { Text = T(key), Width = PropLabelWidth, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
+            var picker = new ColorPickerControl { IsEnabled = !readOnly };
+            Shell.FontWeightManager.ApplyLastEffective(picker);
+            if (ColorPickerControl.TryParse(current, out var c)) picker.Value = c;
+            AutomationProperties.SetAutomationId(picker, "Edt.Prop." + key["edt.prop.".Length..]);
+            string last = current;
+            picker.ValueChanged += (_, _) =>
+            {
+                var hex = ColorPickerControl.Hex(picker.Value);
+                if (hex == last || !picker.IsLoaded || readOnly) return;
+                last = hex;
+                onSet(hex);
+            };
+            row.Children.Add(lbl);
+            row.Children.Add(picker);
+            PadCheckRow(row);
+            PropsHost.Children.Add(row);
+        }
+
+        AddPctRow("edt.prop.thresholds.warnAt", th.WarnAt, v => Commit(v, th.WarnColor, th.CritAt, th.CritColor));
+        AddColRow("edt.prop.thresholds.warnColor", th.WarnColor, c => Commit(th.WarnAt, c, th.CritAt, th.CritColor));
+        AddPctRow("edt.prop.thresholds.critAt", th.CritAt, v => Commit(th.WarnAt, th.WarnColor, v, th.CritColor));
+        AddColRow("edt.prop.thresholds.critColor", th.CritColor, c => Commit(th.WarnAt, th.WarnColor, th.CritAt, c));
+
+        // 3-zone live preview strip
+        string baseHex = el is OpenBarElement b ? b.FillColor : ((OpenRingElement)el).FillColor;
+        Color cBase = ColorPickerControl.TryParse(baseHex, out var cb) ? cb : Colors.DodgerBlue;
+        Color cWarn = ColorPickerControl.TryParse(th.WarnColor, out var cw) ? cw : Colors.Orange;
+        Color cCrit = ColorPickerControl.TryParse(th.CritColor, out var cc) ? cc : Colors.IndianRed;
+        double wStop = Math.Clamp(th.WarnAt / 100.0, 0.01, 0.98);
+        double cStop = Math.Clamp(th.CritAt / 100.0, wStop + 0.01, 0.99);
+        var stops = new GradientStopCollection
+        {
+            new GradientStop(cBase, 0.0), new GradientStop(cBase, wStop),
+            new GradientStop(cWarn, wStop), new GradientStop(cWarn, cStop),
+            new GradientStop(cCrit, cStop), new GradientStop(cCrit, 1.0),
+        };
+        var prevRow = new DockPanel { Margin = new Thickness(0, 0, 0, 6) };
+        prevRow.Children.Add(new TextBlock { Text = "", Width = PropLabelWidth });
+        var bar = new Border { Height = 10, CornerRadius = new CornerRadius(4), BorderThickness = new Thickness(1), Background = new LinearGradientBrush(stops, new Point(0, 0.5), new Point(1, 0.5)) };
+        bar.SetResourceReference(Border.BorderBrushProperty, "Studio.Border");
+        prevRow.Children.Add(bar);
+        PropsHost.Children.Add(prevRow);
+    }
 
     private void AddShapeGradientRow(OpenElement el, OpenGradient grad, bool readOnly)
     {
@@ -2823,6 +2940,27 @@ public partial class EditorWindow : Window
     {
         var export = new ExportService(_fs);
         var dry = export.DryRun(Doc, new ExportOptions());
+        if (dry.Losses.Count > 0)
+        {
+            string body = FormatExportLosses(dry.Losses);
+            bool proceed;
+            if (ExportLossConfirmOverride is { } confirmOv)
+            {
+                proceed = confirmOv(body);
+            }
+            else if (ExportPathOverride is not null && !IsVisible)
+            {
+                proceed = true;
+            }
+            else
+            {
+                var confirm = OpenTurzx.App.Dialogs.DialogWindow.CreateConfirm(
+                    T("edt.dlg.exportloss.title"), body, Loc!, OpenTurzx.App.Shell.ThemeMode.Light);
+                confirm.Owner = this;
+                proceed = confirm.ShowDialog() == true;
+            }
+            if (!proceed) return;
+        }
         string? path;
         if (ExportPathOverride is { } ov) path = ov();
         else
@@ -2839,6 +2977,42 @@ public partial class EditorWindow : Window
             return;
         }
         ReportBox.Text = dry.Status + (result.Written ? " " + result.Path : string.Empty);
+    }
+
+    private string FormatExportLosses(IReadOnlyList<OpenTurzx.Core.Conversion.ConvertDiagnostic> losses)
+    {
+        var grouped = losses
+            .GroupBy(l => l.Code, StringComparer.Ordinal)
+            .Select(g => (Code: g.Key, Count: g.Count()))
+            .ToList();
+        var sb = new System.Text.StringBuilder();
+        sb.AppendLine(T("edt.dlg.exportloss.intro"));
+        sb.AppendLine();
+        const int maxLines = 6;
+        int shown = Math.Min(grouped.Count, maxLines);
+        for (int i = 0; i < shown; i++)
+        {
+            var (code, count) = grouped[i];
+            string label = code switch
+            {
+                "W-LOSS-LAYERS" => T("edt.dlg.exportloss.layers"),
+                "W-LOSS-THRESHOLDS" => T("edt.dlg.exportloss.thresholds"),
+                "W-LOSS-WEATHER-MODE" => T("edt.dlg.exportloss.weathermode"),
+                "W-LOSS-WEATHER-OPT" => T("edt.dlg.exportloss.weatheropt"),
+                _ => code,
+            };
+            sb.Append(" • ").Append(label);
+            if (count > 1) sb.Append(" (").Append(count).Append("×)");
+            sb.AppendLine();
+        }
+        if (grouped.Count > maxLines)
+        {
+            int rest = grouped.Count - maxLines;
+            sb.Append(" • ").AppendLine(T("edt.dlg.exportloss.more").Replace("{count}", rest.ToString(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal));
+        }
+        sb.AppendLine();
+        sb.Append(T("edt.dlg.exportloss.ask"));
+        return sb.ToString();
     }
 
     // T197 seams: picker, video tool host and converted-output root (null = real dialog / ProcessVideoToolHost / temp).

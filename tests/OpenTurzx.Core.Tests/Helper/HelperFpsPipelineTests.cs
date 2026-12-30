@@ -228,4 +228,82 @@ public sealed class HelperFpsPipelineTests
         Assert.Null(pipeline.Read(PidA));
         Assert.NotNull(pipeline.Read(PidB));
     }
+
+    [Fact]
+    public void Read_SystemDesktopPid_IgnoresDesktopPresentsAndSpikes()
+    {
+        var presents = new FakePresents();
+        var clock = new FakeClock { NowMs = 2000 };
+        const int explorerPid = 500;
+        var pipeline = new EtwHelperFpsPipeline(presents, clock, isSystemProcess: p => p == explorerPid, isLiveNonSystemApp: _ => false);
+
+        // 2-event <1 ms burst (would clamp to 1000 FPS) + 3 Hz taskbar repaints on explorer.exe.
+        presents.Raise(new PresentEvent(1500.0, explorerPid, 1, "composed"));
+        presents.Raise(new PresentEvent(1500.5, explorerPid, 1, "composed"));
+        presents.Raise(new PresentEvent(1833.0, explorerPid, 1, "composed"));
+        presents.Raise(new PresentEvent(2000.0, explorerPid, 1, "composed"));
+
+        Assert.Null(pipeline.Read(explorerPid));
+    }
+
+    [Fact]
+    public void Read_TwoEventSubMsSpikeOnApp_ReturnsZeroNot1000()
+    {
+        var presents = new FakePresents();
+        var clock = new FakeClock { NowMs = 2000 };
+        var pipeline = new EtwHelperFpsPipeline(presents, clock, isSystemProcess: _ => false, isLiveNonSystemApp: _ => false);
+
+        // Isolated 2-event <1 ms pair (e.g. DXGI 171+184) must not report 1000 FPS.
+        presents.Raise(new PresentEvent(1999.0, PidA, 1, "flip"));
+        presents.Raise(new PresentEvent(1999.4, PidA, 1, "flip"));
+
+        var reading = pipeline.Read(PidA);
+        Assert.NotNull(reading);
+        Assert.Equal(0.0, reading!.Fps);
+    }
+
+    [Fact]
+    public void Read_IdleDesktop_Ignores3FpsBackgroundApp_Reports30FpsBackgroundGame()
+    {
+        var presents = new FakePresents();
+        var clock = new FakeClock { NowMs = 2000 };
+        const int explorerPid = 500;
+        const int idleTrayPid = 600;
+        const int bgGamePid = 700;
+        var pipeline = new EtwHelperFpsPipeline(
+            presents,
+            clock,
+            isSystemProcess: p => p == explorerPid,
+            isLiveNonSystemApp: p => p is idleTrayPid or bgGamePid);
+
+        // Idle tray app repainting at ~3 FPS (4 frames over 1 s) must NOT leak onto desktop.
+        for (int i = 0; i < 4; i++)
+            presents.Raise(new PresentEvent(1000.0 + i * 333.0, idleTrayPid, 1, "composed"));
+
+        Assert.Null(pipeline.Read(explorerPid));
+
+        // Background game capped at 30 FPS (31 frames over 1 s) SHOULD be reported.
+        for (int i = 0; i <= 30; i++)
+            presents.Raise(new PresentEvent(1000.0 + i * (1000.0 / 30.0), bgGamePid, 1, "flip"));
+
+        var reading = pipeline.Read(explorerPid);
+        Assert.NotNull(reading);
+        Assert.InRange(reading!.Fps!.Value, 29.0, 31.0);
+    }
+
+    [Fact]
+    public void Read_ForegroundGameAt8Fps_StillReported()
+    {
+        var presents = new FakePresents();
+        var clock = new FakeClock { NowMs = 2000 };
+        var pipeline = new EtwHelperFpsPipeline(presents, clock, isSystemProcess: _ => false, isLiveNonSystemApp: p => p == PidA);
+
+        // Foreground game at 8 FPS (e.g. heavy loading screen) has no 15 FPS floor.
+        for (int i = 0; i <= 8; i++)
+            presents.Raise(new PresentEvent(1000.0 + i * 125.0, PidA, 1, "flip"));
+
+        var reading = pipeline.Read(PidA);
+        Assert.NotNull(reading);
+        Assert.InRange(reading!.Fps!.Value, 7.5, 8.5);
+    }
 }

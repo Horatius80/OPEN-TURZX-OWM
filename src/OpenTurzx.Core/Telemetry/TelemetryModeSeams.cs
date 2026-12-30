@@ -103,6 +103,9 @@ public sealed class WeatherProvider : ITelemetryProvider
         "weather.text", "weather.temp", "weather.feels", "weather.min", "weather.max",
         "weather.humidity", "weather.wind", "weather.windDir", "weather.beaufort", "weather.cond",
         "weather.icon", "weather.city", "weather.updated",
+        "weather.pressure", "weather.clouds", "weather.visibility", "weather.gust",
+        "weather.sunrise", "weather.sunset", "weather.rain1h", "weather.aqi", "weather.pm25",
+        "weather.moon.phase", "weather.moon.illum", "weather.moon.age",
     };
     private readonly IWeatherSource _source;
 
@@ -116,6 +119,9 @@ public sealed class WeatherProvider : ITelemetryProvider
     public void Init() { }
     public object? Read(string key, string sub)
     {
+        if (key == "weather.moon.phase") return OpenTurzx.Core.Weather.MoonPhaseCalculator.FromUtc(DateTimeOffset.UtcNow).DefaultName;
+        if (key == "weather.moon.illum") return (double)OpenTurzx.Core.Weather.MoonPhaseCalculator.FromUtc(DateTimeOffset.UtcNow).IlluminationPct;
+        if (key == "weather.moon.age") return OpenTurzx.Core.Weather.MoonPhaseCalculator.FromUtc(DateTimeOffset.UtcNow).AgeDays;
         if (_source.State == WeatherSourceState.NoKey)
             return key == "weather.text" ? string.Empty : null;
         return _source.Read(key);

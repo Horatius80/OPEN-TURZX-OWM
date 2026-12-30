@@ -23,9 +23,9 @@ public sealed class PropertyPanelTests
         yield return new object[] { "label", "{\"kind\":\"label\",\"id\":\"e\",\"text\":\"t\"}",
             $"{Common} text width {FontNames}" };
         yield return new object[] { "ring", "{\"kind\":\"ring\",\"id\":\"e\",\"binding\":{\"key\":\"CPULOAD\"}}",
-            $"{Common} diameter thickness startAngle sweep reverse roundCaps trackVisible fillColor trackColor fillAlpha trackAlpha gradient segments border" };
+            $"{Common} diameter thickness startAngle sweep reverse roundCaps trackVisible fillColor trackColor fillAlpha trackAlpha gradient segments thresholds border" };
         yield return new object[] { "bar", "{\"kind\":\"bar\",\"id\":\"e\",\"binding\":{\"key\":\"CPULOAD\"}}",
-            $"{Common} direction length thickness cornerRadius borderWidth knobSize trackVisible trackFilled fillColor trackColor fillAlpha trackAlpha gradient segments" };
+            $"{Common} direction length thickness cornerRadius borderWidth knobSize trackVisible trackFilled fillColor trackColor fillAlpha trackAlpha gradient segments thresholds" };
         yield return new object[] { "chart", "{\"kind\":\"chart\",\"id\":\"e\",\"binding\":{\"key\":\"CPULOAD\"}}",
             $"{Common} width height columnWidth scale newestSide lineColor fillColor borderColor lineWidth borderWidth" };
         yield return new object[] { "hand", "{\"kind\":\"hand\",\"id\":\"e\",\"source\":\"assets/logo.png\",\"part\":\"hour\"}",
@@ -33,7 +33,7 @@ public sealed class PropertyPanelTests
         yield return new object[] { "datetime", "{\"kind\":\"datetime\",\"id\":\"e\"}",
             $"{Common} pattern width {FontNames}" };
         yield return new object[] { "weather", "{\"kind\":\"weather\",\"id\":\"e\"}",
-            $"{Common} field unit fahrenheit width {FontNames}" };
+            $"{Common} displayMode field format unit fahrenheit iconSet iconSize iconPosition iconTextAlign iconGap iconColor showPop width height {FontNames}" };
     }
 
     [Theory]

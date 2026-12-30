@@ -208,7 +208,7 @@ public sealed class TelemetryCatalogueTests
         AssertRow("weather.updated", null, TelemetryValueType.Time, null, null, null, TelemetrySafeClass.Y);
 
         var weather = TelemetryCatalogue.Rows.Where(r => r.NeutralId.StartsWith("weather.", StringComparison.Ordinal)).ToList();
-        Assert.Equal(13, weather.Count);
+        Assert.Equal(25, weather.Count);
         Assert.Equal(1, weather.Count(r => r.LegacyKey != null));
     }
 

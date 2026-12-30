@@ -22,11 +22,11 @@ public class T072InfoLayoutTests
 {
     private static readonly string[] Cards = { "Info.Cpu.Card", "Info.Gpu.Card", "Info.Ram.Card" };
 
-    internal static Window Open(UiSession ui, ThemeMode mode, double w = 1140, double h = 800, IInfoTelemetrySource? src = null)
+    internal static Window Open(UiSession ui, ThemeMode mode, double w = 1140, double h = 800, IInfoTelemetrySource? src = null, string lang = "cs")
     {
         var d = new DirectoryInfo(AppContext.BaseDirectory);
         while (d is not null && !Directory.Exists(Path.Combine(d.FullName, "lang"))) d = d.Parent;
-        var loc = new OpenTurzx.Core.Localization.LocalizationService(new OpenTurzx.Core.Localization.LocalizationOptions { ShippedDir = Path.Combine(d!.FullName, "lang"), Setting = "cs" });
+        var loc = new OpenTurzx.Core.Localization.LocalizationService(new OpenTurzx.Core.Localization.LocalizationOptions { ShippedDir = Path.Combine(d!.FullName, "lang"), Setting = lang });
         OpenTurzx.App.Views.InfoLoc.Shared = loc;
         var dialogs = new FakeDialogService();
         var none = new FakeDeviceSource(Array.Empty<DeviceInfo>());

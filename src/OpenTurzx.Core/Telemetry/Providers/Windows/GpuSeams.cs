@@ -140,14 +140,26 @@ public sealed unsafe class DxgiPdhGpuAdapters : IGpuAdapters, IReadyGate, IDispo
     private PdhQuery? _pdh;
     private Dictionary<string, long> _usedMb = new();
     private IReadOnlyDictionary<string, double> _load = new Dictionary<string, double>();
+    private volatile bool _warmDone;
     private bool _disposed;
 
-    public bool IsReady { get { lock (_lock) return _pdh?.IsReady ?? false; } }
+    public DxgiPdhGpuAdapters()
+    {
+        // Pre-warm DXGI + D3D12 UMA probe + PDH wildcard query off the 500 ms TelemetryEngine read thread
+        // so cold OS boot never trips the 30 s circuit breaker.
+        _ = System.Threading.Tasks.Task.Run(WarmUp);
+    }
+
+    public bool IsReady { get { lock (_lock) return _warmDone && (_pdh?.IsReady ?? false); } }
 
     public IReadOnlyList<IGpuAdapter> Adapters
     {
         get
         {
+            if (!_warmDone)
+            {
+                lock (_lock) return _list?.ToList() ?? new List<IGpuAdapter>();
+            }
             lock (_lock)
             {
                 if (_disposed) return Array.Empty<IGpuAdapter>();
@@ -165,9 +177,47 @@ public sealed unsafe class DxgiPdhGpuAdapters : IGpuAdapters, IReadyGate, IDispo
         }
     }
 
+    private void WarmUp()
+    {
+        List<IGpuAdapter>? enumerated = null;
+        PdhQuery? pdh = null;
+        try
+        {
+            enumerated = Enumerate();
+            pdh = new PdhQuery(500, @"\GPU Adapter Memory(*)\Dedicated Usage", @"\GPU Engine(*)\Utilization Percentage");
+            pdh.Sample();
+            if (!pdh.IsReady)
+            {
+                System.Threading.Thread.Sleep(120);
+                pdh.Sample();
+            }
+        }
+        catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException or COMException or InvalidOperationException or ArgumentException)
+        {
+            // Keep partial results; Refresh() will retry on subsequent ticks.
+        }
+
+        lock (_lock)
+        {
+            if (_disposed)
+            {
+                pdh?.Dispose();
+                return;
+            }
+            _list = enumerated ?? _list ?? new List<IGpuAdapter>();
+            if (pdh is not null)
+            {
+                _pdh?.Dispose();
+                _pdh = pdh;
+                try { Refresh(); } catch { }
+            }
+            _warmDone = true;
+        }
+    }
+
     private void Refresh()
     {
-        _pdh ??= new PdhQuery(@"\GPU Adapter Memory(*)\Dedicated Usage", @"\GPU Engine(*)\Utilization Percentage");
+        _pdh ??= new PdhQuery(500, @"\GPU Adapter Memory(*)\Dedicated Usage", @"\GPU Engine(*)\Utilization Percentage");
         var s = _pdh.Sample();
         var used = new Dictionary<string, long>();
         if (s.Length > 0 && s[0] is { } mem)

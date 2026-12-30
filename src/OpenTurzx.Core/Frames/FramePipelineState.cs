@@ -196,6 +196,9 @@ public sealed class FramePipelineController
     // S08 RO8/RO9: orbit shift for 6.8 in panels; step = elapsed since Start / 3 min.
     public void SetBurnPrevent(bool on) => _burnPrevent = on;
 
+    // Live theme switch pacing update (propagates theme refreshMs into FramePipeline).
+    public void SetRefreshMs(int refreshMs) => _pipeline.SetRefreshMs(refreshMs);
+
     public void Start(IFrameSource? activeTheme, int rotationDegrees)
     {
         _burnStartMs = _clock.MonotonicMs;

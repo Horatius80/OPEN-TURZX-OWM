@@ -35,18 +35,20 @@ public class ShotRenderTests
         var theme = ReadEnv("SHOT_THEME");
         if (theme is not ("dark" or "light")) Assert.Fail($"SHOT_THEME must be dark or light, got '{theme}'.");
         using var ui = new UiSession();
-        var win = Build(ui, ReadEnv("SHOT_PAGE"), theme == "dark" ? ThemeMode.Dark : ThemeMode.Light);
+        var lang = ReadEnv("SHOT_LANG");
+        if (string.IsNullOrWhiteSpace(lang)) lang = "cs";
+        var win = Build(ui, ReadEnv("SHOT_PAGE"), theme == "dark" ? ThemeMode.Dark : ThemeMode.Light, lang);
         ui.Invoke(() => { SavePng(win, path); return true; });
         Assert.True(new FileInfo(path).Length > 0, path);
     }
 
     private static string ReadEnv(string name) => Environment.GetEnvironmentVariable(name) ?? "";
 
-    private static Window Build(UiSession ui, string page, ThemeMode mode)
+    private static Window Build(UiSession ui, string page, ThemeMode mode, string lang = "cs")
     {
         if (page is "Info" or "Settings" or "SysInfo")
         {
-            var main = T072InfoLayoutTests.Open(ui, mode, src: new SeedSource());
+            var main = T072InfoLayoutTests.Open(ui, mode, src: new SeedSource(), lang: lang);
             UiNavigation.InvokeControl(ui, main, "Nav." + page);
             ui.Invoke(() => T072InfoLayoutTests.Settle(main));
             return main;

@@ -101,6 +101,11 @@ public sealed class HelperServer : IDisposable
         {
             _pipe = pipe;
             _lastRequestMs = _clock.NowMs;
+            if (_fans != null && !_fansStarted)
+            {
+                _fansStarted = true;
+                _ = Task.Run(() => FansWorker(_fansStop.Token));
+            }
         }
 
         return Task.Run(() =>
@@ -306,9 +311,9 @@ public sealed class HelperServer : IDisposable
             }
         }
 
-        _fansFirst.Wait(1500);
+        _fansFirst.Wait(1200);
         var c = Volatile.Read(ref _fansCache);
-        return new FanResponse { Ok = true, Driver = c?.Driver ?? "error", Fans = c?.Fans ?? Array.Empty<HelperFan>(), Volts = c?.Volts ?? Array.Empty<HelperVolt>(), CpuTemp = c?.CpuTemp, CpuPower = c?.CpuPower, Sensors = c?.Sensors ?? Array.Empty<HelperSensor>() };
+        return new FanResponse { Ok = true, Driver = c?.Driver ?? "warming", Fans = c?.Fans ?? Array.Empty<HelperFan>(), Volts = c?.Volts ?? Array.Empty<HelperVolt>(), CpuTemp = c?.CpuTemp, CpuPower = c?.CpuPower, Sensors = c?.Sensors ?? Array.Empty<HelperSensor>() };
     }
 
     private void FansWorker(CancellationToken ct)
@@ -327,7 +332,7 @@ public sealed class HelperServer : IDisposable
 
             Volatile.Write(ref _fansCache, r);
             _fansFirst.Set();
-            if (ct.WaitHandle.WaitOne(1000))
+            if (ct.WaitHandle.WaitOne(250))
             {
                 return;
             }

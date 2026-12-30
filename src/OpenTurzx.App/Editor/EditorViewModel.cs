@@ -573,6 +573,60 @@ public sealed class EditorViewModel : ObservableObject
         });
         Add("Add.Chart", () => AddCentred(Make("chart", 0, 0, "CPUCLOCK_G")));
         Add("Add.Clock", AddClock);
+        Add("Add.Weather", () =>
+        {
+            var el = (OpenWeatherElement)Make("weather", 120, 100, null);
+            el.DisplayMode = "both";
+            el.Field = "temperature";
+            el.Unit = "°C";
+            el.IconSet = "colorFilled";
+            el.IconSize = 36;
+            el.IconPosition = "left";
+            el.IconTextAlign = "center";
+            el.IconGap = 8;
+            el.Font.Size = 24;
+            AddCentred(el);
+        });
+        Add("Add.WeatherForecastRow", () =>
+        {
+            var el = (OpenWeatherElement)Make("weather", 120, 100, null);
+            el.DisplayMode = "forecast3Row";
+            el.Width = 360;
+            el.Height = 120;
+            el.IconSet = "colorFilled";
+            el.IconSize = 32;
+            el.IconGap = 8;
+            el.ShowPop = true;
+            el.Font.Size = 16;
+            AddCentred(el);
+        });
+        Add("Add.WeatherForecastCol", () =>
+        {
+            var el = (OpenWeatherElement)Make("weather", 120, 100, null);
+            el.DisplayMode = "forecast3Col";
+            el.Width = 250;
+            el.Height = 168;
+            el.IconSet = "colorFilled";
+            el.IconSize = 28;
+            el.IconGap = 6;
+            el.ShowPop = true;
+            el.Font.Size = 16;
+            AddCentred(el);
+        });
+        Add("Add.MoonPhase", () =>
+        {
+            var el = (OpenWeatherElement)Make("weather", 120, 100, null);
+            el.DisplayMode = "moonBoth";
+            el.Field = "moonPhase";
+            el.Format = "{moon} · {moonIllum}";
+            el.IconSet = "realistic";
+            el.IconSize = 52;
+            el.IconPosition = "left";
+            el.IconTextAlign = "center";
+            el.IconGap = 10;
+            el.Font.Size = 18;
+            AddCentred(el);
+        });
         Request("Add.Image");
         Add("Add.Animation", () => ActionRequested?.Invoke(
             Document.Elements.Any(e => e.Kind == "video") ? "Add.Animation.Exists" : "Add.Animation"));

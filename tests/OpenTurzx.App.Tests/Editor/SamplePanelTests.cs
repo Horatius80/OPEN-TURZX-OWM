@@ -120,7 +120,7 @@ public class SamplePanelTests
         int count = ui.Invoke(() => CollectElements(window)
             .Count(e => e is Slider && (AutomationProperties.GetAutomationId(e) ?? "").StartsWith(SliderPrefix, StringComparison.Ordinal)));
 
-        Assert.Equal(47, count);
+        Assert.Equal(53, count);
     }
 
     [Theory]

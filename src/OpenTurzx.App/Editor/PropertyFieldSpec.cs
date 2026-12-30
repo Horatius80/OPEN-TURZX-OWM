@@ -26,6 +26,7 @@ public static class PropertyFieldSpec
     private static readonly ConcurrentDictionary<string, (double Arc, double Gap)> s_lastRingSegments = new();
     private static readonly ConcurrentDictionary<string, (int Length, int Gap)> s_lastBarSegments = new();
     private static readonly ConcurrentDictionary<string, string> s_lastGradientTo = new();
+    private static readonly ConcurrentDictionary<string, OpenThresholds> s_lastThresholds = new();
     private static FieldRow I(string id, double min, double max) => new(id, FieldControl.Int, RangeOf: _ => (min, max));
     private static FieldRow I(string id, Func<OpenElement, (double, double)> r) => new(id, FieldControl.Int, RangeOf: r);
     private static FieldRow N(string id, double min, double max) => new(id, FieldControl.Number, RangeOf: _ => (min, max));
@@ -51,7 +52,7 @@ public static class PropertyFieldSpec
         N("startAngle", 0, 356.4), N("sweep", 0, 360),
         N("segments.arc", e => (0, ((OpenRingElement)e).Diameter)),
         N("segments.gap", e => (0, ((OpenRingElement)e).Diameter)),
-        C("roundCaps"), C("segments"), C("gradient"), C("reverse"), C("trackVisible"), C("border"),
+        C("roundCaps"), C("segments"), C("gradient"), C("thresholds"), C("reverse"), C("trackVisible"), C("border"),
     };
 
     private static readonly FieldRow[] Bar =
@@ -61,7 +62,7 @@ public static class PropertyFieldSpec
         I("borderWidth", 0, 32), I("knobSize", 0, 8192),
         I("segments.length", e => (0, ((OpenBarElement)e).Length)),
         I("segments.gap", e => (0, ((OpenBarElement)e).Length)),
-        C("segments"), C("gradient"), C("trackVisible"), C("trackFilled"),
+        C("segments"), C("gradient"), C("thresholds"), C("trackVisible"), C("trackFilled"),
     };
 
     private static readonly FieldRow[] Chart =
@@ -94,6 +95,7 @@ public static class PropertyFieldSpec
             new FieldRow("width", FieldControl.Int, PathOf: b => Horizontal(b) ? "length" : "thickness", RangeOf: _ => (1, 8192)),
             new FieldRow("height", FieldControl.Int, PathOf: b => Horizontal(b) ? "thickness" : "length", RangeOf: _ => (1, 8192)),
         },
+        OpenWeatherElement wx when wx.DisplayMode is "forecast3Row" or "forecast3Col" or "icon" or "moonIcon" => Array.Empty<FieldRow>(),
         OpenLabelElement or OpenDateTimeElement or OpenWeatherElement => new[]
         {
             // EditorWindow.AddSpecRow special-cases this row (font fit, not a property path).
@@ -102,8 +104,10 @@ public static class PropertyFieldSpec
         _ => Array.Empty<FieldRow>(),
     };
 
-    // Text kinds: the width box is display only (6.5).
-    public static bool WidthReadOnly(OpenElement e) => e is OpenLabelElement or OpenDateTimeElement or OpenWeatherElement;
+    // Text kinds: the width box is display only (6.5), except 3-day forecast templates which are resizable boxes.
+    public static bool WidthReadOnly(OpenElement e) =>
+        e is OpenLabelElement or OpenDateTimeElement
+        || (e is OpenWeatherElement wx && wx.DisplayMode is not ("forecast3Row" or "forecast3Col"));
 
     // Int/number box text: invalid text gives null (inline error, no command), otherwise the clamped value.
     public static string? ClampText(string text, bool integer, double min, double max)
@@ -141,6 +145,7 @@ public static class PropertyFieldSpec
         string path = row.Path(e);
         if (path == "segments") return SegmentsOf(e) is not null ? "true" : "false";
         if (path == "gradient") return GradientOf(e) is not null ? "true" : "false";
+        if (path == "thresholds") return ThresholdsOf(e) is not null ? "true" : "false";
         if (path.StartsWith("segments.", StringComparison.Ordinal))
         {
             object? seg = SegmentsOf(e);
@@ -164,6 +169,18 @@ public static class PropertyFieldSpec
             }
             string to = s_lastGradientTo.TryGetValue(e.Id, out var saved) && !string.IsNullOrEmpty(saved) ? saved : "#00D4FF";
             return new SetPropertyCommand(e.Id, "gradient", new OpenGradient { To = to });
+        }
+        if (path == "thresholds")
+        {
+            if (value == "false")
+            {
+                if (ThresholdsOf(e) is { } cur) s_lastThresholds[e.Id] = cur;
+                return new SetPropertyCommand(e.Id, "thresholds", null);
+            }
+            var thr = s_lastThresholds.TryGetValue(e.Id, out var saved)
+                ? new OpenThresholds { WarnAt = saved.WarnAt, WarnColor = saved.WarnColor, CritAt = saved.CritAt, CritColor = saved.CritColor }
+                : new OpenThresholds();
+            return new SetPropertyCommand(e.Id, "thresholds", thr);
         }
         if (path == "segments")
         {
@@ -244,6 +261,13 @@ public static class PropertyFieldSpec
     {
         OpenRingElement r => r.Gradient,
         OpenBarElement b => b.Gradient,
+        _ => null,
+    };
+
+    private static OpenThresholds? ThresholdsOf(OpenElement e) => e switch
+    {
+        OpenRingElement r => r.Thresholds,
+        OpenBarElement b => b.Thresholds,
         _ => null,
     };
 

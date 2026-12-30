@@ -184,12 +184,13 @@ public sealed class LhmFanReader : IFanReader, IDisposable
 
     private sealed class LhmComputerFactory : ILhmHardwareFactory, IDisposable
     {
+        private static readonly TimeSpan MediumRefreshInterval = TimeSpan.FromSeconds(1);
         private static readonly TimeSpan SlowRefreshInterval = TimeSpan.FromSeconds(5);
         private readonly object _gate = new();
         private Computer? _computer;
         private bool _disposed;
         private readonly System.Threading.Tasks.Task _warmup;
-        private readonly Dictionary<string, DateTime> _lastSlowUpdate = new(StringComparer.Ordinal);
+        private readonly Dictionary<string, DateTime> _lastTierUpdate = new(StringComparer.Ordinal);
 
         public LhmComputerFactory()
         {
@@ -238,12 +239,18 @@ public sealed class LhmFanReader : IFanReader, IDisposable
 
         private void Collect(IHardware hw, List<LhmSensorReading> list, DateTime now)
         {
-            bool slow = hw.HardwareType is HardwareType.Storage or HardwareType.Memory;
+            // Global vendor-agnostic tiers: CPU/GPU every cycle (500ms), Storage/Memory 5s, Motherboard/SuperIO/Fans/etc. 1s.
+            TimeSpan? minInterval = hw.HardwareType switch
+            {
+                HardwareType.Cpu or HardwareType.GpuNvidia or HardwareType.GpuAmd or HardwareType.GpuIntel => null,
+                HardwareType.Storage or HardwareType.Memory => SlowRefreshInterval,
+                _ => MediumRefreshInterval,
+            };
             string key = hw.Identifier.ToString();
-            if (!slow || !_lastSlowUpdate.TryGetValue(key, out DateTime prev) || (now - prev) >= SlowRefreshInterval)
+            if (minInterval is null || !_lastTierUpdate.TryGetValue(key, out DateTime prev) || (now - prev) >= minInterval.Value)
             {
                 hw.Update();
-                if (slow) _lastSlowUpdate[key] = now;
+                if (minInterval is not null) _lastTierUpdate[key] = now;
             }
 
             foreach (var s in hw.Sensors)

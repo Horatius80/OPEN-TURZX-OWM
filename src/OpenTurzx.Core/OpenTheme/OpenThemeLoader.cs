@@ -248,14 +248,15 @@ public static class OpenThemeLoader
         string at = $"$.elements[{index}]";
         void C(string? v, string name) { if (v is not null && !IsColor(v)) throw new OpenThemeLoadException("E-COLOR", "bad colour syntax: " + v, at + "." + name); }
         void G(OpenGradient? g, string name) { if (g is not null) C(g.To, name + ".to"); }
+        void Th(OpenThresholds? th) { if (th is not null) { C(th.WarnColor, "thresholds.warnColor"); C(th.CritColor, "thresholds.critColor"); } }
         void F(OpenFont f) { C(f.Color, "font.color"); G(f.Gradient, "font.gradient"); }
         switch (el)
         {
             case OpenLabelElement l: F(l.Font); break;
             case OpenDateTimeElement t: F(t.Font); break;
             case OpenWeatherElement w: F(w.Font); if (!string.IsNullOrEmpty(w.IconColor)) C(w.IconColor, "iconColor"); break;
-            case OpenRingElement r: C(r.FillColor, "fillColor"); C(r.TrackColor, "trackColor"); G(r.Gradient, "gradient"); break;
-            case OpenBarElement b: C(b.FillColor, "fillColor"); C(b.TrackColor, "trackColor"); G(b.Gradient, "gradient"); break;
+            case OpenRingElement r: C(r.FillColor, "fillColor"); C(r.TrackColor, "trackColor"); G(r.Gradient, "gradient"); Th(r.Thresholds); break;
+            case OpenBarElement b: C(b.FillColor, "fillColor"); C(b.TrackColor, "trackColor"); G(b.Gradient, "gradient"); Th(b.Thresholds); break;
             case OpenChartElement c: C(c.LineColor, "lineColor"); C(c.FillColor, "fillColor"); C(c.BorderColor, "borderColor"); break;
         }
     }
@@ -295,6 +296,7 @@ public static class OpenThemeLoader
                     Gradient = Gradient(e, "gradient"), Border = Bool(e, "border", false),
                     Segments = Obj(e, "segments") is JsonElement rs
                         ? new OpenRingSegments { Arc = Num(rs, "arc", 0), Gap = Num(rs, "gap", 0) } : null,
+                    Thresholds = Thresholds(e),
                 };
                 break;
             case "bar":
@@ -308,6 +310,7 @@ public static class OpenThemeLoader
                     Gradient = Gradient(e, "gradient"),
                     Segments = Obj(e, "segments") is JsonElement bs
                         ? new OpenBarSegments { Length = Int(bs, "length", 0), Gap = Int(bs, "gap", 0) } : null,
+                    Thresholds = Thresholds(e),
                 };
                 break;
             case "chart":
@@ -344,7 +347,8 @@ public static class OpenThemeLoader
                     IconTextAlign = Str(e, "iconTextAlign", "center")!,
                     IconGap = Math.Clamp(Int(e, "iconGap", 6), 0, 128),
                     IconColor = Str(e, "iconColor", "")!,
-                    Font = Font(e), Width = Int(e, "width", 0),
+                    Format = Str(e, "format", "")!, ShowPop = Bool(e, "showPop", true),
+                    Font = Font(e), Width = Int(e, "width", 0), Height = Int(e, "height", 0),
                 };
                 break;
             default:
@@ -413,6 +417,15 @@ public static class OpenThemeLoader
             Color = Fs("color", "#FFFFFF"), Gradient = has ? Gradient(f, "gradient") : null,
         };
     }
+
+    private static OpenThresholds? Thresholds(JsonElement e) =>
+        Obj(e, "thresholds") is JsonElement t ? new OpenThresholds
+        {
+            WarnAt = Math.Clamp(Num(t, "warnAt", 70), 0, 100),
+            WarnColor = Str(t, "warnColor", "#F5AF32")!,
+            CritAt = Math.Clamp(Num(t, "critAt", 85), 0, 100),
+            CritColor = Str(t, "critColor", "#E85656")!,
+        } : null;
 
     private static OpenGradient? Gradient(JsonElement e, string name) =>
         Obj(e, name) is JsonElement g ? new OpenGradient { To = Str(g, "to", "#FFFFFF")!, Direction = Str(g, "direction", null) } : null;

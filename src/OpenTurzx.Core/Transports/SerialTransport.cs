@@ -220,7 +220,7 @@ public sealed class SerialTransport : IDeviceLink, IDeviceIdentity, IExitSequenc
 
     public DeviceTransportKind Kind => DeviceTransportKind.Serial;
 
-    public int MinPeriodMs => 1000;
+    public int MinPeriodMs => 250;
 
     // S01 2.8 S14: three consecutive missing poll replies -> connection lost. Also set when Open fails.
     public bool ConnectionLost { get; private set; }
@@ -532,15 +532,15 @@ public sealed class SerialTransport : IDeviceLink, IDeviceIdentity, IExitSequenc
         return -1;
     }
 
-    // S01 5.3 step 2.
-    private bool StopLocked()
+    // S01 5.3 step 2. UploadLocked uses 20 polls; idle StopAsync uses 2 so a non-video startup does not lock COM for 8s.
+    private bool StopLocked(int maxPolls = 20)
     {
         Tx(SerialProtocol.BuildCommand(121, 1, 0, Array.Empty<byte>()));
         _delay.Sleep(200);
-        for (int t = 0; t < 20; t++)
+        for (int t = 0; t < maxPolls; t++)
         {
-            if (Ask(150, 0, 0, Array.Empty<byte>(), 1000).Contains("media_stop", StringComparison.Ordinal)) return true;
-            if (t < 19) _delay.Sleep(400);
+            if (Ask(150, 0, 0, Array.Empty<byte>(), 300).Contains("media_stop", StringComparison.Ordinal)) return true;
+            if (t < maxPolls - 1) _delay.Sleep(100);
         }
         return false;
     }
@@ -555,7 +555,7 @@ public sealed class SerialTransport : IDeviceLink, IDeviceIdentity, IExitSequenc
 
     public Task<long> SizeAsync(string path, CancellationToken ct) => Io(() => SizeLocked(path, 1), ct);
 
-    public Task<bool> StopAsync(CancellationToken ct) => Io(StopLocked, ct);
+    public Task<bool> StopAsync(CancellationToken ct) => Io(() => StopLocked(2), ct);
 
     public Task<bool> PlayImageAsync(string path, CancellationToken ct) => Io(() =>
         StopLocked() && Ask(140, (uint)path.Length, 0, Ascii(path), 3000).Contains("play_img_ok", StringComparison.Ordinal), ct);

@@ -35,15 +35,32 @@ public sealed unsafe class AdlxGpuDevices : IGpuVendorDevices, IDisposable
     // 10 GPUTotalBoardPower(double W), 11 GPUFanSpeed(int RPM).
     private const int MClock = 5, MTemp = 7, MPower = 9, MTbp = 10, MFan = 11;
 
+    private const long BootRetryIntervalMs = 2_000;
+    private const long BootRetryWindowMs = 30_000;
+
     private readonly AdlxRuntime _rt = AdlxRuntime.Shared;
+    private readonly string? _libraryPath;
+    private readonly long _bootDeadlineMs;
     private bool _acquired;
+    private bool _pendingInit;
+    private long _nextRetryMs;
     private bool _disposed;
 
     public AdlxGpuDevices() : this(BuildLibraryPath(Environment.SystemDirectory)) { }
 
     internal AdlxGpuDevices(AdlxEntryPoints entry) => Acquire(() => entry);
 
-    public AdlxGpuDevices(string libraryPath) => Acquire(() => LoadEntry(libraryPath));
+    public AdlxGpuDevices(string libraryPath)
+    {
+        _libraryPath = libraryPath;
+        _bootDeadlineMs = Environment.TickCount64 + BootRetryWindowMs;
+        Acquire(() => LoadEntry(libraryPath));
+        if (!_acquired && IsAllowedLibraryPath(libraryPath, Environment.SystemDirectory) && File.Exists(libraryPath))
+        {
+            _pendingInit = true;
+            _nextRetryMs = Environment.TickCount64 + BootRetryIntervalMs;
+        }
+    }
 
     private void Acquire(Func<AdlxEntryPoints?> factory)
     {
@@ -239,13 +256,41 @@ public sealed unsafe class AdlxGpuDevices : IGpuVendorDevices, IDisposable
 
     public bool IsLoaded { get { lock (this) return !_disposed && _rt.IsAlive(_acquired); } }
 
+    public bool IsPendingInit
+    {
+        get
+        {
+            lock (this)
+            {
+                if (_disposed || _acquired || !_pendingInit) return false;
+                if (Environment.TickCount64 >= _bootDeadlineMs) { _pendingInit = false; return false; }
+                return true;
+            }
+        }
+    }
+
     public IReadOnlyList<IGpuVendorDevice> Devices
     {
         get
         {
             lock (this)
             {
-                if (_disposed || !_acquired) return Array.Empty<IGpuVendorDevice>();
+                if (_disposed) return Array.Empty<IGpuVendorDevice>();
+                if (!_acquired && _pendingInit && _libraryPath is not null)
+                {
+                    long now = Environment.TickCount64;
+                    if (now >= _bootDeadlineMs)
+                    {
+                        _pendingInit = false;
+                    }
+                    else if (now >= _nextRetryMs)
+                    {
+                        _nextRetryMs = now + BootRetryIntervalMs;
+                        Acquire(() => LoadEntry(_libraryPath));
+                        if (_acquired) _pendingInit = false;
+                    }
+                }
+                if (!_acquired) return Array.Empty<IGpuVendorDevice>();
                 return _rt.Run(this);
             }
         }

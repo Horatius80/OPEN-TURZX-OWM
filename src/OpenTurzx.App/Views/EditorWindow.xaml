@@ -131,6 +131,12 @@
                                     <Button Style="{StaticResource MenuBtn}" AutomationProperties.AutomationId="Edt.Tb.Add.ArcBar" l:MenuAttach.Glyph="&#xEB44;" Command="{Binding MenuCommands[Add.ArcBar]}" Content="{l:T edt.tb.add.arcbar}"/>
                                     <Button Style="{StaticResource MenuBtn}" AutomationProperties.AutomationId="Edt.Tb.Add.Chart" l:MenuAttach.Glyph="&#xE9D2;" Command="{Binding MenuCommands[Add.Chart]}" Content="{l:T edt.tb.add.chart}"/>
                                     <Button Style="{StaticResource MenuBtn}" AutomationProperties.AutomationId="Edt.Tb.Add.Clock" l:MenuAttach.Glyph="&#xE916;" Command="{Binding MenuCommands[Add.Clock]}" Content="{l:T edt.tb.add.clock}"/>
+                                    <Border Height="1" Background="{DynamicResource Studio.Border}" Margin="4,4"/>
+                                    <Button Style="{StaticResource MenuBtn}" AutomationProperties.AutomationId="Edt.Tb.Add.Weather" l:MenuAttach.Glyph="&#xE753;" Command="{Binding MenuCommands[Add.Weather]}" Content="{l:T edt.tb.add.weather.current}"/>
+                                    <Button Style="{StaticResource MenuBtn}" AutomationProperties.AutomationId="Edt.Tb.Add.WeatherForecastRow" l:MenuAttach.Glyph="&#xE753;" Command="{Binding MenuCommands[Add.WeatherForecastRow]}" Content="{l:T edt.tb.add.weather.forecast3row}"/>
+                                    <Button Style="{StaticResource MenuBtn}" AutomationProperties.AutomationId="Edt.Tb.Add.WeatherForecastCol" l:MenuAttach.Glyph="&#xE753;" Command="{Binding MenuCommands[Add.WeatherForecastCol]}" Content="{l:T edt.tb.add.weather.forecast3col}"/>
+                                    <Button Style="{StaticResource MenuBtn}" AutomationProperties.AutomationId="Edt.Tb.Add.MoonPhase" l:MenuAttach.Glyph="&#xE708;" Command="{Binding MenuCommands[Add.MoonPhase]}" Content="{l:T edt.tb.add.weather.moon}"/>
+                                    <Border Height="1" Background="{DynamicResource Studio.Border}" Margin="4,4"/>
                                     <Button Style="{StaticResource MenuBtn}" AutomationProperties.AutomationId="Edt.Tb.Add.Image" l:MenuAttach.Glyph="&#xE91B;" Command="{Binding MenuCommands[Add.Image]}" Content="{l:T edt.tb.add.image}"/>
                                     <Button Style="{StaticResource MenuBtn}" AutomationProperties.AutomationId="Edt.Tb.Add.Animation" l:MenuAttach.Glyph="&#xE714;" Command="{Binding MenuCommands[Add.Animation]}" Content="{l:T edt.tb.add.animation}"/>
                                 </StackPanel>

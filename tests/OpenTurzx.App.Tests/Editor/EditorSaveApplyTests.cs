@@ -1042,7 +1042,7 @@ public class EditorSaveApplyTests
             var lang = Path.Combine(d.FullName, "lang");
             if (!File.Exists(Path.Combine(lang, "en.json"))) continue;
             var packs = Directory.GetFiles(lang, "*.json");
-            Assert.Equal(10, packs.Length);
+            Assert.Equal(13, packs.Length);
             foreach (var pack in packs)
             {
                 using var json = System.Text.Json.JsonDocument.Parse(File.ReadAllText(pack));

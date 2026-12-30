@@ -53,8 +53,9 @@ internal static partial class PdhNative
 // One PDH query over wildcard counter paths. Sample() returns, per counter, instance name -> double (null if unavailable).
 internal sealed class PdhQuery : IDisposable
 {
-    private const int MinIntervalMs = 250;
+    private const int DefaultMinIntervalMs = 250;
     private const int PrimeGapMs = 100;
+    private readonly int _minIntervalMs;
     private readonly object _lock = new();
     private readonly Stopwatch _clock = Stopwatch.StartNew();
     private readonly SafePdhQuery? _query;
@@ -64,8 +65,11 @@ internal sealed class PdhQuery : IDisposable
     private int _collects;
     private bool _disposed;
 
-    public PdhQuery(params string[] paths)
+    public PdhQuery(params string[] paths) : this(DefaultMinIntervalMs, paths) { }
+
+    public PdhQuery(int minIntervalMs, params string[] paths)
     {
+        _minIntervalMs = Math.Max(100, minIntervalMs);
         _counters = new IntPtr[paths.Length];
         _cache = new Dictionary<string, double>?[paths.Length];
         try
@@ -109,7 +113,7 @@ internal sealed class PdhQuery : IDisposable
                     Thread.Sleep((int)(PrimeGapMs - since));
                     since = PrimeGapMs;
                 }
-                if (_collects < 2 || since >= MinIntervalMs)
+                if (_collects < 2 || since >= _minIntervalMs)
                 {
                     Collect();
                     for (int i = 0; i < _counters.Length; i++) _cache[i] = _counters[i] == IntPtr.Zero ? null : ReadArray(_counters[i]);

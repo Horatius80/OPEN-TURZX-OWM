@@ -268,7 +268,7 @@ public sealed class Section69TextNamesRedTests
         {
             Kind = "weather",
             Id = "wx",
-            Field = "condition",
+            Field = "text",
             Unit = string.Empty,
         };
         var ctx = new RenderGeometryContext(null, source, DateTime.Now);

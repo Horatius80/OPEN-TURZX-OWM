@@ -174,7 +174,7 @@ public sealed class LegacyKeyDemandTests
         provider.Script["cpu.load"] = Seq(10.0, 20.0, 30.0);
         using var engine = Build(clock, new ITelemetryProvider[] { provider });
         engine.SetDemand(new[] { new TelemetryBinding("cpu.load", "", 3) });
-        Run(engine, clock, 3000);
+        Run(engine, clock, 750);
 
         var neutral = engine.GetHistory("cpu.load", "", 3);
         Assert.Equal(3, neutral.Count);

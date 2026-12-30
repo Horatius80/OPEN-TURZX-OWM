@@ -214,7 +214,7 @@ public sealed class TelemetryModesTests
         provider.Script["cpu.temp"] = Seq(60.0, 36.6, null);
         using var engine = Build(clock, new ITelemetryProvider[] { provider });
         engine.SetDemand(new[] { new TelemetryBinding("cpu.temp", "", 3) });
-        Run(engine, clock, 3000);
+        Run(engine, clock, 750);
 
         var celsius = engine.GetHistory("cpu.temp", "", 3);
         Assert.Equal(3, celsius.Count);
@@ -379,7 +379,7 @@ public sealed class TelemetryModesTests
         var options = new TelemetryEngineOptions(SafeMode: false, Smoothing: TelemetrySmoothing.Ema(0.5));
         using var engine = Build(clock, new ITelemetryProvider[] { provider }, options);
         engine.SetDemand(new[] { new TelemetryBinding("cpu.load", "", 3) });
-        Run(engine, clock, 3000);
+        Run(engine, clock, 750);
 
         var history = engine.GetHistory("cpu.load", "", 3);
         Assert.Equal(3, history.Count);
@@ -398,7 +398,7 @@ public sealed class TelemetryModesTests
         provider.Script["cpu.load"] = Seq(100.0, 0.0, 0.0);
         using var engine = Build(clock, new ITelemetryProvider[] { provider }, new TelemetryEngineOptions(SafeMode: false));
         engine.SetDemand(new[] { new TelemetryBinding("cpu.load", "", 3) });
-        Run(engine, clock, 3000);
+        Run(engine, clock, 750);
 
         var history = engine.GetHistory("cpu.load", "", 3);
         Assert.Equal(3, history.Count);

@@ -46,7 +46,11 @@
     <EmbeddedResource Include="Assets\ClockHands\minute.png" LogicalName="OpenTurzx.App.ClockHands.minute.png" />
     <EmbeddedResource Include="Assets\ClockHands\second.png" LogicalName="OpenTurzx.App.ClockHands.second.png" />
   </ItemGroup>
-  <ItemGroup>
-    <EmbeddedResource Include="Assets\WeatherRealistic\*.png" />
-  </ItemGroup>
+  <ItemGroup>
+
+    <EmbeddedResource Include="Assets\WeatherRealistic\*.png" />
+    <EmbeddedResource Include="Assets\Moon\*.png" />
+
+  </ItemGroup>
+
 </Project>

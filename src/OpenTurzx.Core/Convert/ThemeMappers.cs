@@ -616,12 +616,13 @@ internal static class OtToTurMapper
         if (!string.IsNullOrEmpty(ot.Author)) ctx.Warn("W-LOSS-AUTHOR", "author has no tur field");
         string[] otherMeta = ot.Meta.Keys.Where(k => k != "legacy").OrderBy(k => k, StringComparer.Ordinal).ToArray();
         if (otherMeta.Length > 0) ctx.Warn("W-LOSS-META", "meta keys dropped: " + string.Join(", ", otherMeta));
+        if (ot.Layers.Count > 0) ctx.Warn("W-LOSS-LAYERS", "layers have no tur equivalent and were flattened");
         if (ot.Raw.ValueKind == JsonValueKind.Object)
         {
             // S03 sec 2 root properties; anything else is an unknown property (sec 2.6)
             string[] unknown = ot.Raw.EnumerateObject().Select(pr => pr.Name)
                 .Where(k => k is not ("schemaVersion" or "name" or "author" or "canvas" or "background" or "refreshMs"
-                    or "videoFrameRate" or "preview" or "elements" or "meta"))
+                    or "videoFrameRate" or "preview" or "layers" or "elements" or "meta"))
                 .OrderBy(k => k, StringComparer.Ordinal).ToArray();
             if (unknown.Length > 0) ctx.Warn("W-LOSS-UNKNOWN", "unknown root properties dropped: " + string.Join(", ", unknown));
         }
@@ -711,10 +712,18 @@ internal static class OtToTurMapper
                 return null;
         }
 
-        if (el is OpenWeatherElement we && we.Field != "text")
+        if (el is OpenWeatherElement we)
         {
-            ctx.Warn("W-LOSS-WEATHER-FIELD", "weather field '" + we.Field + "' dropped with its element '" + el.Id + "'", n);
-            return null;
+            if (we.DisplayMode is "forecast3Row" or "forecast3Col" or "moonIcon" or "moonText" or "moonBoth")
+            {
+                ctx.Warn("W-LOSS-WEATHER-MODE", "weather displayMode '" + we.DisplayMode + "' dropped with its element '" + el.Id + "'", n);
+                return null;
+            }
+            if (we.Field != "text")
+            {
+                ctx.Warn("W-LOSS-WEATHER-FIELD", "weather field '" + we.Field + "' dropped with its element '" + el.Id + "'", n);
+                return null;
+            }
         }
 
         if (el.Rotation != 0) ctx.Warn("W-LOSS-ROTATION", "rotation dropped", n);
@@ -789,6 +798,10 @@ internal static class OtToTurMapper
                 dataName = "Weather";
                 if (!string.IsNullOrEmpty(w.Unit) || w.Fahrenheit)
                     ctx.Warn("W-LOSS-WEATHER-OPT", "weather unit / fahrenheit dropped", n);
+                if (!string.IsNullOrEmpty(w.DisplayMode) && w.DisplayMode != "text")
+                    ctx.Warn("W-LOSS-WEATHER-OPT", "weather displayMode '" + w.DisplayMode + "' / icon settings dropped", n);
+                if (!string.IsNullOrEmpty(w.Format))
+                    ctx.Warn("W-LOSS-WEATHER-OPT", "weather custom format dropped", n);
                 fahrenheit = MapUtil.Bool(MapUtil.Get(members, "fahrenheit")) ?? false;
                 break;
         }

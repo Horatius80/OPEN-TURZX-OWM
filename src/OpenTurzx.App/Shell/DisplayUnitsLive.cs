@@ -11,16 +11,28 @@ internal static class DisplayUnitsLive
 {
     public static IDisposable Wire(SettingsViewModel vm, DeviceSessionManager? sessions, WeatherService? weather)
     {
-        string applied = vm.GetValue("Set.Display.Units") ?? "metric";
+        string appliedUnits = vm.GetValue("Set.Display.Units") ?? "metric";
+        string appliedRefresh = vm.GetValue("Set.Display.RefreshMs") ?? "250";
         void Apply()
         {
             string units = vm.GetValue("Set.Display.Units") ?? "metric";
-            if (units == applied) return;
-            applied = units;
-            // Settings are queued until flushed; production flushes only the theme, so persist the units here.
+            string refresh = vm.GetValue("Set.Display.RefreshMs") ?? "250";
+            bool unitsChanged = units != appliedUnits;
+            bool refreshChanged = refresh != appliedRefresh;
+            if (!unitsChanged && !refreshChanged) return;
+            appliedUnits = units;
+            appliedRefresh = refresh;
+            // Settings are queued until flushed; persist live display toggles immediately.
             vm.FlushAsync().GetAwaiter().GetResult();
-            sessions?.ApplyGlobalUnits(units == "imperial");
-            weather?.SetDisplayUnits(units);
+            if (unitsChanged)
+            {
+                sessions?.ApplyGlobalUnits(units == "imperial");
+                weather?.SetDisplayUnits(units);
+            }
+            if (refreshChanged && int.TryParse(refresh, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out int ms))
+            {
+                sessions?.ApplyGlobalRefreshMs(ms);
+            }
         }
         void OnChanged(object? s, System.ComponentModel.PropertyChangedEventArgs e) => Apply();
         vm.PropertyChanged += OnChanged;

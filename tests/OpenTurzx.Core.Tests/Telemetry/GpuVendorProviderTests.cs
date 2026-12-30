@@ -338,4 +338,56 @@ public sealed class GpuVendorProviderTests
 
         Assert.Equal(1, seam.DevicesReads);
     }
+
+    private sealed class GatedGpus : IGpuAdapters, IReadyGate
+    {
+        public bool IsReady { get; set; }
+        public List<IGpuAdapter> Items { get; } = new();
+        public IReadOnlyList<IGpuAdapter> Adapters => Items;
+    }
+
+    private sealed class PendingVendor : IGpuVendorDevices
+    {
+        public string VendorLib => "nvidia";
+        public bool IsLoaded { get; set; }
+        public bool IsPendingInit { get; set; } = true;
+        public List<IGpuVendorDevice> Items { get; } = new();
+        public IReadOnlyList<IGpuVendorDevice> Devices => Items;
+    }
+
+    [Fact]
+    public void ColdBoot_AdaptersNotReady_ReturnsNotReadySignal()
+    {
+        var adapters = new GatedGpus { IsReady = false };
+        adapters.Items.Add(Nvidia());
+        var seam = new FakeVendor();
+        seam.Items.Add(new FakeDevice(NvidiaVendor, NvidiaDevice, temp: 58.0));
+        var provider = new GpuVendorProvider(adapters, seam);
+
+        provider.BeginTick();
+        Assert.Same(TelemetryReadSignal.NotReady, provider.Read("gpu.temp", "0"));
+
+        adapters.IsReady = true;
+        provider.BeginTick();
+        Assert.Equal(58.0, Assert.IsType<double>(provider.Read("gpu.temp", "0")));
+    }
+
+    [Fact]
+    public void ColdBoot_PendingVendorInit_ProbeAvailable_ReturnsNotReadyThenValue()
+    {
+        var adapters = new FakeGpus();
+        adapters.Items.Add(Nvidia());
+        var vendor = new PendingVendor { IsLoaded = false, IsPendingInit = true };
+        var provider = new GpuVendorProvider(adapters, vendor);
+
+        Assert.True(provider.Probe().Available);
+        provider.BeginTick();
+        Assert.Same(TelemetryReadSignal.NotReady, provider.Read("gpu.temp", "0"));
+
+        vendor.IsPendingInit = false;
+        vendor.IsLoaded = true;
+        vendor.Items.Add(new FakeDevice(NvidiaVendor, NvidiaDevice, temp: 62.0));
+        provider.BeginTick();
+        Assert.Equal(62.0, Assert.IsType<double>(provider.Read("gpu.temp", "0")));
+    }
 }

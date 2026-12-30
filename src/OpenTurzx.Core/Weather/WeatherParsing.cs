@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (c) Open-TURZX-OWM contributors
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Text.Json;
 
@@ -20,7 +21,17 @@ public enum WeatherState
     BadResponse,
 }
 
-// Snapshot of one parsed OpenWeather current-weather response (S07 sec 2). Numbers after unit conversion.
+public sealed record WeatherForecastDay(
+    DateOnly Date,
+    double Min,
+    double Max,
+    string Icon,
+    string Condition,
+    int PopPct);
+
+public sealed record WeatherAirQuality(int Aqi, double? Pm25);
+
+// Snapshot of one parsed OpenWeather current-weather response (S07 sec 2) + optional A1/A2 extensions.
 public sealed record WeatherReading(
     WeatherState State,
     double? Temp,
@@ -34,7 +45,16 @@ public sealed record WeatherReading(
     int? ConditionId,
     string Text,
     string Icon,
-    string City);
+    string City,
+    int? PressureHpa = null,
+    int? CloudsPct = null,
+    double? VisibilityKm = null,
+    double? WindGust = null,
+    long? SunriseUtc = null,
+    long? SunsetUtc = null,
+    double? Rain1hMm = null,
+    IReadOnlyList<WeatherForecastDay>? Forecast = null,
+    WeatherAirQuality? AirQuality = null);
 
 // Condition text and own icon id (S07 sec 2.1, 2.2).
 public sealed record ConditionDisplay(string Text, string Icon);
@@ -150,12 +170,131 @@ public static class WeatherParser
                 if (c.Length > 0) city = city.Length > 0 ? city + " " + c : c;
             }
 
+            int? pressure = TryNum(main, "pressure", out double pr) ? Round(pr) : null;
+            int? clouds = root.TryGetProperty("clouds", out JsonElement cl) && TryNum(cl, "all", out double cla) ? Math.Clamp(Round(cla), 0, 100) : null;
+            double? vis = TryNum(root, "visibility", out double vm)
+                ? OneDecimal(imperial ? vm / 1609.344 : vm / 1000.0)
+                : null;
+            double? gust = root.TryGetProperty("wind", out JsonElement w2) && TryNum(w2, "gust", out double gu)
+                ? OneDecimal(imperial ? gu * 2.23694 : gu)
+                : null;
+            long? sunrise = root.TryGetProperty("sys", out JsonElement sys2) && TryNum(sys2, "sunrise", out double sr) ? (long)sr : null;
+            long? sunset = root.TryGetProperty("sys", out JsonElement sys3) && TryNum(sys3, "sunset", out double ss) ? (long)ss : null;
+            double? rain1h = null;
+            if (root.TryGetProperty("rain", out JsonElement rn) && TryNum(rn, "1h", out double r1)) rain1h = OneDecimal(r1);
+            else if (root.TryGetProperty("snow", out JsonElement sn) && TryNum(sn, "1h", out double s1h)) rain1h = OneDecimal(s1h);
+
             return new WeatherReading(WeatherState.Ok, OneDecimal(Conv(temp)), OneDecimal(Conv(feels)), OneDecimal(Conv(min)),
-                OneDecimal(Conv(max)), humidity, shownWind, dir, WeatherMapping.Beaufort(speed), id, text, cd.Icon, city);
+                OneDecimal(Conv(max)), humidity, shownWind, dir, WeatherMapping.Beaufort(speed), id, text, cd.Icon, city,
+                pressure, clouds, vis, gust, sunrise, sunset, rain1h);
         }
         catch (Exception)
         {
             return Bad();
+        }
+    }
+
+    // Parses /data/2.5/forecast (3-hour steps) into up to 3 upcoming daily summaries (skipping today).
+    public static IReadOnlyList<WeatherForecastDay> ParseForecast(string? json, string units = "metric", string textMode = "short")
+    {
+        if (string.IsNullOrWhiteSpace(json)) return Array.Empty<WeatherForecastDay>();
+        try
+        {
+            bool imperial = string.Equals(units, "imperial", StringComparison.Ordinal);
+            double Conv(double c) => imperial ? c * 9.0 / 5.0 + 32.0 : c;
+            using JsonDocument doc = JsonDocument.Parse(json);
+            JsonElement root = doc.RootElement;
+            if (!root.TryGetProperty("list", out JsonElement list) || list.ValueKind != JsonValueKind.Array)
+                return Array.Empty<WeatherForecastDay>();
+
+            int tzOffset = 0;
+            if (root.TryGetProperty("city", out JsonElement cityEl) && TryNum(cityEl, "timezone", out double tz))
+                tzOffset = (int)tz;
+
+            DateOnly today = DateOnly.FromDateTime(DateTimeOffset.UtcNow.AddSeconds(tzOffset).DateTime);
+            var buckets = new SortedDictionary<DateOnly, (double Min, double Max, int BestNoonDist, string Icon, string Cond, int Pop)>();
+
+            foreach (JsonElement item in list.EnumerateArray())
+            {
+                if (!TryNum(item, "dt", out double dtv)) continue;
+                if (!item.TryGetProperty("main", out JsonElement m) || !TryNum(m, "temp", out double temp)) continue;
+                double tMin = TryNum(m, "temp_min", out double mn) ? mn : temp;
+                double tMax = TryNum(m, "temp_max", out double mx) ? mx : temp;
+                int pop = TryNum(item, "pop", out double p) ? Math.Clamp(Round(p * 100.0), 0, 100) : 0;
+
+                DateTime localDt = DateTimeOffset.FromUnixTimeSeconds((long)dtv).AddSeconds(tzOffset).DateTime;
+                DateOnly day = DateOnly.FromDateTime(localDt);
+                if (day <= today) continue;
+
+                int dist = Math.Abs(localDt.Hour - 12);
+                string icon = "wx-cloudy";
+                string cond = "";
+                if (item.TryGetProperty("weather", out JsonElement wa) && wa.ValueKind == JsonValueKind.Array && wa.GetArrayLength() > 0)
+                {
+                    JsonElement w0 = wa[0];
+                    int? cid = TryNum(w0, "id", out double idv) ? (int)idv : null;
+                    string ic = w0.TryGetProperty("icon", out JsonElement icEl) && icEl.ValueKind == JsonValueKind.String ? icEl.GetString() ?? "" : "";
+                    string desc = w0.TryGetProperty("description", out JsonElement dEl) && dEl.ValueKind == JsonValueKind.String ? dEl.GetString() ?? "" : "";
+                    // Daily forecast icons should always be daytime icons.
+                    if (ic.EndsWith("n", StringComparison.Ordinal)) ic = ic[..^1] + "d";
+                    ConditionDisplay cd = cid is int c ? WeatherMapping.TextAndIcon(c, ic) : new ConditionDisplay("", "wx-cloudy");
+                    icon = cd.Icon;
+                    cond = string.Equals(textMode, "localized", StringComparison.Ordinal) && desc.Length > 0
+                        ? char.ToUpperInvariant(desc[0]) + desc[1..]
+                        : cd.Text;
+                }
+
+                if (!buckets.TryGetValue(day, out var cur))
+                {
+                    buckets[day] = (tMin, tMax, dist, icon, cond, pop);
+                }
+                else
+                {
+                    double nMin = Math.Min(cur.Min, tMin);
+                    double nMax = Math.Max(cur.Max, tMax);
+                    int nPop = Math.Max(cur.Pop, pop);
+                    if (dist < cur.BestNoonDist)
+                        buckets[day] = (nMin, nMax, dist, icon, cond, nPop);
+                    else
+                        buckets[day] = (nMin, nMax, cur.BestNoonDist, cur.Icon, cur.Cond, nPop);
+                }
+            }
+
+            var result = new List<WeatherForecastDay>(3);
+            foreach (var (day, b) in buckets)
+            {
+                result.Add(new WeatherForecastDay(day, OneDecimal(Conv(b.Min)), OneDecimal(Conv(b.Max)), b.Icon, b.Cond, b.Pop));
+                if (result.Count == 3) break;
+            }
+            return result;
+        }
+        catch (Exception)
+        {
+            return Array.Empty<WeatherForecastDay>();
+        }
+    }
+
+    // Parses /data/2.5/air_pollution into AQI (1..5) and PM2.5 (ug/m3).
+    public static WeatherAirQuality? ParseAirQuality(string? json)
+    {
+        if (string.IsNullOrWhiteSpace(json)) return null;
+        try
+        {
+            using JsonDocument doc = JsonDocument.Parse(json);
+            JsonElement root = doc.RootElement;
+            if (!root.TryGetProperty("list", out JsonElement list) || list.ValueKind != JsonValueKind.Array || list.GetArrayLength() == 0)
+                return null;
+            JsonElement first = list[0];
+            if (!first.TryGetProperty("main", out JsonElement m) || !TryNum(m, "aqi", out double aqi))
+                return null;
+            double? pm25 = first.TryGetProperty("components", out JsonElement comp) && TryNum(comp, "pm2_5", out double pm)
+                ? OneDecimal(pm)
+                : null;
+            return new WeatherAirQuality(Math.Clamp(Round(aqi), 1, 5), pm25);
+        }
+        catch (Exception)
+        {
+            return null;
         }
     }
 }
@@ -268,6 +407,24 @@ public static class WeatherRequest
         return "https://api.openweathermap.org/data/2.5/weather?lat=" + settings.Lat.ToString("0.####", inv)
             + "&lon=" + settings.Lon.ToString("0.####", inv)
             + "&units=metric&lang=" + lang
+            + "&appid=" + Uri.EscapeDataString((settings.ApiKey ?? "").Trim());
+    }
+
+    public static string BuildForecastUri(WeatherSettings settings, string uiLang)
+    {
+        string lang = MapLang(uiLang ?? "");
+        CultureInfo inv = CultureInfo.InvariantCulture;
+        return "https://api.openweathermap.org/data/2.5/forecast?lat=" + settings.Lat.ToString("0.####", inv)
+            + "&lon=" + settings.Lon.ToString("0.####", inv)
+            + "&units=metric&lang=" + lang
+            + "&appid=" + Uri.EscapeDataString((settings.ApiKey ?? "").Trim());
+    }
+
+    public static string BuildAirQualityUri(WeatherSettings settings)
+    {
+        CultureInfo inv = CultureInfo.InvariantCulture;
+        return "https://api.openweathermap.org/data/2.5/air_pollution?lat=" + settings.Lat.ToString("0.####", inv)
+            + "&lon=" + settings.Lon.ToString("0.####", inv)
             + "&appid=" + Uri.EscapeDataString((settings.ApiKey ?? "").Trim());
     }
 }

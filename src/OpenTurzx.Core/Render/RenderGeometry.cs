@@ -98,11 +98,23 @@ public static class RenderGeometry
     public static (double X, double Y, double W, double H) Box(OpenElement e, RenderGeometryContext ctx)
     {
         string? text = TextOf(e, ctx);
-        if (e is OpenWeatherElement wx && !string.Equals(wx.DisplayMode, "text", StringComparison.OrdinalIgnoreCase))
+        if (e is OpenWeatherElement wxf && (string.Equals(wxf.DisplayMode, "forecast3Row", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(wxf.DisplayMode, "forecast3Col", StringComparison.OrdinalIgnoreCase)))
         {
-            bool hasIcon = !string.IsNullOrEmpty(ctx.Data?.Weather?.Current?.Icon);
+            bool isRow = string.Equals(wxf.DisplayMode, "forecast3Row", StringComparison.OrdinalIgnoreCase);
+            int bw = wxf.Width > 0 ? wxf.Width : (isRow ? 360 : 250);
+            int bh = wxf.Height > 0 ? wxf.Height : (isRow ? 120 : 168);
+            return (wxf.X, wxf.Y, bw, bh);
+        }
+        if (e is OpenWeatherElement wx
+            && !string.Equals(wx.DisplayMode, "text", StringComparison.OrdinalIgnoreCase)
+            && !string.Equals(wx.DisplayMode, "moonText", StringComparison.OrdinalIgnoreCase))
+        {
+            bool isMoon = (wx.DisplayMode ?? "").StartsWith("moon", StringComparison.OrdinalIgnoreCase);
+            bool hasIcon = isMoon || !string.IsNullOrEmpty(ctx.Data?.Weather?.Current?.Icon);
             int sz = hasIcon ? Math.Clamp(wx.IconSize, 8, 512) : 0;
-            if (string.Equals(wx.DisplayMode, "icon", StringComparison.OrdinalIgnoreCase))
+            if (string.Equals(wx.DisplayMode, "icon", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(wx.DisplayMode, "moonIcon", StringComparison.OrdinalIgnoreCase))
             {
                 if (sz <= 0) return (wx.X, wx.Y, 1, 1);
                 return (TextOriginX(wx.Font.Align, wx.X, wx.Width, sz), wx.Y, sz, sz);

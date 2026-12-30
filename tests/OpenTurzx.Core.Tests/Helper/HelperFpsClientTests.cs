@@ -105,6 +105,7 @@ public sealed class HelperFpsClientTests
         var client = ConnectedClient(channel, clock);
 
         client.Tick(TargetPid);
+        Assert.Equal(59.5, client.Current.Fps);
         clock.Advance(TimeSpan.FromMilliseconds(1000));
         client.Tick(null);
 
@@ -114,7 +115,8 @@ public sealed class HelperFpsClientTests
         Assert.Equal("fps", ClientFakeChannel.TypeOf(channel.Requests[2]));
         Assert.Equal(TargetPid, ClientFakeChannel.IntFieldOf(channel.Requests[2], "pid"));
         Assert.Equal("heartbeat", ClientFakeChannel.TypeOf(channel.Requests[3]));
-        Assert.Equal(59.5, client.Current.Fps);
+        Assert.Equal(0.0, client.Current.Fps);
+        Assert.Equal(string.Empty, client.Current.Target);
         Assert.Equal(HelperLinkState.Connected, client.State);
     }
 

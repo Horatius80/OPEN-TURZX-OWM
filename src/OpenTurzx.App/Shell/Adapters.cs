@@ -219,11 +219,14 @@ internal sealed class TrayHost : ITrayHost, OpenTurzx.App.ViewModels.IBalloonSin
         }
     }
 
+    private long _lastLeftClickTick;
+
     // Single left click opens; the second click of a double click is ignored so Show runs once.
     internal void HandleClick(System.Windows.Forms.MouseButtons button, int clicks)
     {
         if (button == System.Windows.Forms.MouseButtons.Left && clicks < 2)
         {
+            _lastLeftClickTick = Environment.TickCount64;
             _vm.Invoke("Tray.Show");
         }
     }
@@ -232,6 +235,7 @@ internal sealed class TrayHost : ITrayHost, OpenTurzx.App.ViewModels.IBalloonSin
     {
         if (button == System.Windows.Forms.MouseButtons.Left)
         {
+            if (_lastLeftClickTick != 0 && Environment.TickCount64 - _lastLeftClickTick < 350) return;
             _vm.Invoke("Tray.Show");
         }
     }
@@ -264,6 +268,7 @@ internal sealed class MainWindowHost : IMainWindowHost
     private readonly OpenTurzx.App.ViewModels.IAutostartController? _autostart;
     private readonly IDeviceSource _deviceSource;
     private MainWindow? _window;
+    private bool _creating;
     private bool _sensorLoading;
 
     // T658: kept here so a window created later starts in the current state.
@@ -446,7 +451,13 @@ internal sealed class MainWindowHost : IMainWindowHost
 
     private void ShowWindowNow()
     {
-        _window ??= Create();
+        if (_creating) return;
+        if (_window is null)
+        {
+            _creating = true;
+            try { _window = Create(); }
+            finally { _creating = false; }
+        }
         _window.SetLoading(_sensorLoading);
         if (_useRealLibrary) RunAutoUpdateCheck();
         if (!_window.IsVisible) _window.Show();
@@ -647,6 +658,7 @@ internal sealed class MainWindowHost : IMainWindowHost
             weatherVm,
             banners,
             comp.Localization);
+        _window = w;
         _unitsWire?.Dispose();
         _unitsWire = DisplayUnitsLive.Wire(settingsVm, _sessions, _weatherService);
         // S08 exit flush: window Closed plus every app exit path (Application Exit, SessionEnding, ProcessExit for tray Exit).
@@ -1475,12 +1487,15 @@ internal static class DeviceRuntimeComposer
         }
         Func<string, string>? windNameSource = locSource is null ? null : code => locSource().WindName(code);
         Func<string>? levelWordSource = locSource is null ? null : () => locSource().Get("data.weather.level.label");
+        Func<string, string>? moonNameSource = locSource is null ? null : key => { var v = locSource().Get("data.weather.moon." + key); return v.StartsWith("[!", StringComparison.Ordinal) ? string.Empty : v; };
+        Func<string>? feelsWordSource = locSource is null ? null : () => { var v = locSource().Get("weather.feels.short"); return v.StartsWith("[!", StringComparison.Ordinal) ? "Feels" : v; };
+        Func<string>? loadingWordSource = locSource is null ? null : () => { var v = locSource().Get("panel.loading"); return v.StartsWith("[!", StringComparison.Ordinal) ? "LOADING ..." : v; };
         if (options.WeatherService is { } weatherSource)
             providers.Add(new OpenTurzx.Core.Telemetry.WeatherProvider(new WeatherServiceAdapter(weatherSource, windNameSource, levelWordSource)));
         // S06: production OS-seam providers (safe-mode class only); remaining providers still TODO.
         var engine = new TelemetryEngine(options.Clock, new TaskReadScheduler(), providers.ToArray(),
             new TelemetryEngineOptions(ModelFilter: ModelFilterBinding.Filter));
-        var renderer = new OpenThemeRenderer(new OpenTurzx.App.Imaging.WicImageDecoder(), rasterizer) { NetModeSource = () => composedRef?.NetUnitSource() ?? OpenTurzx.Core.Telemetry.NetUnitMode.Bytes, CultureSource = options.UiLanguage is { } ui ? ui.Culture : null, WindNameSource = windNameSource, LevelWordSource = levelWordSource };
+        var renderer = new OpenThemeRenderer(new OpenTurzx.App.Imaging.WicImageDecoder(), rasterizer) { NetModeSource = () => composedRef?.NetUnitSource() ?? OpenTurzx.Core.Telemetry.NetUnitMode.Bytes, CultureSource = options.UiLanguage is { } ui ? ui.Culture : null, WindNameSource = windNameSource, LevelWordSource = levelWordSource, MoonPhaseNameSource = moonNameSource, FeelsWordSource = feelsWordSource };
         var data = new EngineRenderData(engine, options.WeatherService);
         var fpsSettings = options.FpsSettings;
         bool lastDemand = false;
@@ -1500,11 +1515,21 @@ internal static class DeviceRuntimeComposer
             helper.Fans.FpsDemand = lastDemand && fps is not null;
             _ = (options.FpsLaunchRunner ?? (work => Task.Run(work)))(() => helper.RequestElevationAsync());
         }
+        int weatherPrimed = 0;
         Action<IReadOnlyCollection<TelemetryBinding>> demandSink = bindings =>
         {
             extraSensors.SetDemandedKeys(bindings.Select(b => b.Key).Where(k => k.StartsWith("extra.", StringComparison.Ordinal)));
             engine.SetDemand(bindings.Concat(EngineInfoSource.Bindings));
-            if (options.WeatherService is { } wx) wx.Demand = bindings.Any(b => b.Key.StartsWith("weather", StringComparison.OrdinalIgnoreCase));
+            if (options.WeatherService is { } wx)
+            {
+                bool wantWx = bindings.Any(b => b.Key.StartsWith("weather", StringComparison.OrdinalIgnoreCase));
+                wx.Demand = wantWx;
+                wx.ForecastDemand = bindings.Any(b => b.Key.Equals("weather.forecast", StringComparison.OrdinalIgnoreCase));
+                wx.AirQualityDemand = bindings.Any(b => b.Key.Equals("weather.aqi", StringComparison.OrdinalIgnoreCase) || b.Key.Equals("weather.pm25", StringComparison.OrdinalIgnoreCase));
+                // Trigger immediate first weather fetch instead of waiting 15s for the first WeatherLiveComposer tick.
+                if (wantWx && Interlocked.Exchange(ref weatherPrimed, 1) == 0)
+                    _ = Task.Run(() => { try { wx.Tick(); } catch (Exception) { } });
+            }
             SetFpsKeys(bindings.Any(b => FpsDemandKeys.Contains(b.Key)));
             SetFanKeys(bindings.Any(b => IsFanKey(b.Key) || b.Key.StartsWith("extra.", StringComparison.Ordinal)));
         };
@@ -1527,21 +1552,68 @@ internal static class DeviceRuntimeComposer
                 OpenTurzx.Core.Library.ManufacturerProbes.Windows()));
             return roots;
         });
+        int helperPrimedEngine = 0;
+        int readySettleTicks = 0;
+        long composeStartMs = options.Clock.MonotonicMs;
+        Func<bool> isTelemetryReady = () =>
+        {
+            long elapsed = options.Clock.MonotonicMs - composeStartMs;
+            if (engine.Get("cpu.load").Status != TelemetryStatus.Ok) return false;
+            if (elapsed < 9000 && engine.Get("gpu.load").Status != TelemetryStatus.Ok) return false;
+            if (elapsed < 9000 && engine.Get("gpu.temp").Status == TelemetryStatus.NullNotReady) return false;
+            if (elapsed < 3000 && engine.Get("net.down").Status != TelemetryStatus.Ok) return false;
+            if (pawnIo && helper is not null)
+            {
+                var fs = fanSensors.Current.Status;
+                bool hwDone = fs is OpenTurzx.Core.Telemetry.Providers.FanStatus.Ok
+                    or OpenTurzx.Core.Telemetry.Providers.FanStatus.Missing
+                    or OpenTurzx.Core.Telemetry.Providers.FanStatus.Error
+                    or OpenTurzx.Core.Telemetry.Providers.FanStatus.Declined;
+                if (!hwDone) return false;
+                if (fs == OpenTurzx.Core.Telemetry.Providers.FanStatus.Ok)
+                {
+                    if (Interlocked.Exchange(ref helperPrimedEngine, 1) == 0)
+                    {
+                        try { engine.Tick(); } catch (Exception) { }
+                        return false;
+                    }
+                    if (elapsed < 5500 && engine.Get("cpu.temp").Status != TelemetryStatus.Ok)
+                        return false;
+                }
+            }
+            if (options.WeatherService is { Demand: true, Current: null } && elapsed < 3000)
+                return false;
+            if (lastDemand && !ModeOff() && selectorSrc is not null && elapsed < 4500)
+            {
+                if (!selectorSrc.IsRunning) return false;
+                var fpsSt = engine.Get("fps").Status;
+                if (fpsSt is TelemetryStatus.NullNotReady or TelemetryStatus.NullNeedsAdmin) return false;
+            }
+            // One extra 250ms settle tick so all async TaskReadScheduler reads finish before switching from LOADING to live.
+            return Interlocked.Increment(ref readySettleTicks) >= 2;
+        };
         var sessions = new DeviceSessionManager(runtime, provider.Get,
             (doc, opts) => new ThemeFrameSource(doc, renderer, new OptionsRenderData(data, opts), () => DateTime.Now),
             options.Scheduler, options.Clock, demandSink: demandSink, log: options.Log,
-            videoResolver: doc => ThemeVideoResolver.Resolve(doc, videoRoots.Value));
+            videoResolver: doc => ThemeVideoResolver.Resolve(doc, videoRoots.Value),
+            isTelemetryReady: isTelemetryReady,
+            loadingFrameFactory: doc => renderer.RenderLoading(doc.Canvas.Width, doc.Canvas.Height, loadingWordSource?.Invoke() ?? "LOADING ..."));
+        if (int.TryParse(SensorSettingReader(options.SettingsDir)("display.refreshMs"), System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out int initRefreshMs)
+            && initRefreshMs is 250 or 1000)
+        {
+            sessions.ApplyGlobalRefreshMs(initRefreshMs);
+        }
         EtwFpsStatusSource? status = fps is null ? null
             : selectorSrc is not null ? new EtwFpsStatusSource(selectorSrc, () => ModeOff() ? "off" : "auto", selectorSrc)
             : new EtwFpsStatusSource(fps, () => ModeOff() ? "off" : "auto");
-        IDisposable? tick = fps is null && helper is null ? null : options.Scheduler.Every(TimeSpan.FromMilliseconds(1000), () =>
+        IDisposable? tick = fps is null && helper is null ? null : options.Scheduler.Every(TimeSpan.FromMilliseconds(250), () =>
         {
             if (fps is null) { helper!.Client?.Tick(null); return; } // fan-only: heartbeat + fan poll
             if (selectorSrc is not null) { selectorSrc.Tick(); helperLink?.Heartbeat(); } else fps.Tick();
             status!.Poll();
         });
         // T219: the engine is stepped by the host, not by the (lazily built) main window.
-        IDisposable engineTick = options.Scheduler.Every(TimeSpan.FromMilliseconds(1000), engine.Tick);
+        IDisposable engineTick = options.Scheduler.Every(TimeSpan.FromMilliseconds(250), engine.Tick);
         IDisposable? fpsTick = fps is null ? tick : new CompositeDisposable(tick!, fps);
         var composed = new ComposedDevices(runtime, sessions, engine, fpsTick is null ? engineTick : new CompositeDisposable(engineTick, fpsTick));
         composedRef = composed;
@@ -1695,15 +1767,20 @@ internal sealed class TimerScheduler : IDeviceScheduler
 
     public System.Threading.Tasks.Task RunFirst(Action work) => System.Threading.Tasks.Task.Run(work);
 
-    public IDisposable Every(TimeSpan period, Action tick) =>
-        new Timer(_ =>
+    public IDisposable Every(TimeSpan period, Action tick)
+    {
+        int inFlight = 0;
+        return new Timer(_ =>
         {
+            if (Interlocked.Exchange(ref inFlight, 1) != 0) return;
             try { tick(); }
             catch (Exception ex)
             {
                 try { _log?.Write(OpenTurzx.Core.Logging.LogLevel.Error, "device", "scheduled tick failed: " + ex.GetType().Name + ": " + ex.Message); } catch (Exception) { }
             }
+            finally { Volatile.Write(ref inFlight, 0); }
         }, null, period, period);
+    }
 }
 
 internal sealed class ThreadDelay : IDelay { public void Sleep(int ms) => Thread.Sleep(ms); }
@@ -2014,6 +2091,15 @@ internal sealed class WeatherServiceAdapter : IWeatherSource
             "weather.cond" => (double?)r.ConditionId,
             "weather.icon" => r.Icon,
             "weather.city" => r.City,
+            "weather.pressure" => r.PressureHpa is int ph ? (string.Equals(_service.DisplayUnits, "imperial", StringComparison.Ordinal) ? Math.Round(ph * 0.02953, 2) : (double)ph) : null,
+            "weather.clouds" => (double?)r.CloudsPct,
+            "weather.visibility" => r.VisibilityKm,
+            "weather.gust" => r.WindGust,
+            "weather.sunrise" => r.SunriseUtc is long sr ? DateTimeOffset.FromUnixTimeSeconds(sr).ToLocalTime().ToString("HH:mm") : null,
+            "weather.sunset" => r.SunsetUtc is long ss ? DateTimeOffset.FromUnixTimeSeconds(ss).ToLocalTime().ToString("HH:mm") : null,
+            "weather.rain1h" => r.Rain1hMm,
+            "weather.aqi" => (double?)r.AirQuality?.Aqi,
+            "weather.pm25" => r.AirQuality?.Pm25,
             _ => null, // weather.updated: WeatherReading carries no timestamp.
         };
     }
@@ -2114,6 +2200,14 @@ internal sealed class ComposedDevices : IDisposable, IDeviceRuntime
     {
         if (Engine is not { } engine) return false;
         var elapsed = System.Diagnostics.Stopwatch.StartNew();
+        // Wait for initial device discovery so Sessions.AllSessionsSentFirstFrame reflects the real panel.
+        try
+        {
+            var remaining = timeout - elapsed.Elapsed;
+            if (remaining > TimeSpan.Zero) await Runtime.FirstScan.WaitAsync(remaining).ConfigureAwait(false);
+        }
+        catch (Exception) { }
+        bool helperTicked = false;
         while (true)
         {
             if (Volatile.Read(ref _finished) != 0) return false;
@@ -2125,11 +2219,15 @@ internal sealed class ComposedDevices : IDisposable, IDeviceRuntime
                 or OpenTurzx.Core.Telemetry.Providers.FanStatus.Declined;
             if (cpuOk && hwOk)
             {
-                if (PawnIoPresent && FanSensors?.Current.Status == OpenTurzx.Core.Telemetry.Providers.FanStatus.Ok)
+                if (!helperTicked && PawnIoPresent && FanSensors?.Current.Status == OpenTurzx.Core.Telemetry.Providers.FanStatus.Ok)
                 {
+                    helperTicked = true;
                     try { engine.Tick(); } catch (Exception) { }
+                    // Give the 250ms display session one tick to paint the newly arrived Helper metrics before closing Splash.
+                    if (Sessions.ActiveSessionCount > 0)
+                        await Task.Delay(350).ConfigureAwait(false);
                 }
-                return true;
+                if (Sessions.AllSessionsSentFirstFrame) return true;
             }
             if (elapsed.Elapsed >= timeout) return cpuOk;
             await Task.Delay(80).ConfigureAwait(false);
@@ -2195,7 +2293,7 @@ internal sealed class HelperLink : OpenTurzx.Core.Fps.IFpsHelperLink
         lock (_gate)
         {
             long now = _clock.ElapsedMilliseconds;
-            if (_lastTickMs != long.MinValue && now - _lastTickMs < 900) return;
+            if (_lastTickMs != long.MinValue && now - _lastTickMs < 220) return;
             _lastTickMs = now;
         }
         int? pid = _targetPid();

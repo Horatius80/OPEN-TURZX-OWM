@@ -23,10 +23,12 @@ public interface IGpuVendorDevice
 }
 
 // Vendor library seam. IsLoaded = library loaded and initialised (Probe source).
+// IsPendingInit = vendor library exists on disk, initialising lazily after cold OS boot.
 public interface IGpuVendorDevices
 {
     string VendorLib { get; }
     bool IsLoaded { get; }
+    bool IsPendingInit => false;
     IReadOnlyList<IGpuVendorDevice> Devices { get; }
 }
 
@@ -76,7 +78,7 @@ public sealed class GpuVendorProvider : DerivedTelemetryProvider
     {
         foreach (var src in _sources)
         {
-            try { if (src.IsLoaded) return new ProbeResult(true, ""); } catch { }
+            try { if (src.IsLoaded || src.IsPendingInit) return new ProbeResult(true, ""); } catch { }
         }
         return new ProbeResult(false, Missing);
     }
@@ -96,8 +98,16 @@ public sealed class GpuVendorProvider : DerivedTelemetryProvider
     {
         try
         {
+            if (_adapters is IReadyGate gate && !gate.IsReady) return TelemetryReadSignal.NotReady;
             var snap = _snapshot;
             if (snap == null) return null;
+            if (snap.Count == 0)
+            {
+                foreach (var src in _sources)
+                {
+                    try { if (src.IsPendingInit) return TelemetryReadSignal.NotReady; } catch { }
+                }
+            }
             var list = _adapters.Adapters;
             if (GpuIndexResolver.Resolve(sub, list, _selection) is not int index) return null;
             if (index >= list.Count) return null;

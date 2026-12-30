@@ -65,6 +65,25 @@
                 </ControlTemplate.Triggers>
             </ControlTemplate></Setter.Value></Setter>
         </Style>
+        <Style x:Key="S21.FpsSlider" TargetType="Slider">
+            <Setter Property="FocusVisualStyle" Value="{StaticResource S21.FontWeightFocus}"/>
+            <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Slider">
+                <Grid Background="{DynamicResource S18.Br.Clear}" SnapsToDevicePixels="True">
+                    <Rectangle x:Name="TrackOff" Height="2" VerticalAlignment="Top" Margin="0,11,0,0" Fill="{DynamicResource S18.Br.BtnOffFill}"/>
+                    <Rectangle x:Name="TrackOn" Height="2" Width="0" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="0,11,0,0" Fill="{DynamicResource S18.Br.BtnFill}"/>
+                    <Rectangle x:Name="Box1" Style="{StaticResource S21.FontWeightBox}" Margin="0,6,0,0" Stroke="{DynamicResource S18.Br.BtnFill}"/>
+                    <Rectangle x:Name="Box2" Style="{StaticResource S21.FontWeightBox}" Margin="51,6,0,0" Stroke="{DynamicResource S18.Br.BtnOffFill}"/>
+                    <Track x:Name="PART_Track">
+                        <Track.DecreaseRepeatButton><RepeatButton Style="{StaticResource S21.FontWeightPage}" Command="Slider.DecreaseLarge"/></Track.DecreaseRepeatButton>
+                        <Track.IncreaseRepeatButton><RepeatButton Style="{StaticResource S21.FontWeightPage}" Command="Slider.IncreaseLarge"/></Track.IncreaseRepeatButton>
+                        <Track.Thumb><Thumb Width="19" Height="13" Focusable="False"><Thumb.Template><ControlTemplate TargetType="Thumb"><Rectangle x:Name="ThumbRect" Fill="{DynamicResource S18.Br.BtnFill}"/></ControlTemplate></Thumb.Template></Thumb></Track.Thumb>
+                    </Track>
+                </Grid>
+                <ControlTemplate.Triggers>
+                    <Trigger Property="Value" Value="2"><Setter TargetName="TrackOn" Property="Width" Value="51"/><Setter TargetName="Box2" Property="Stroke" Value="{DynamicResource S18.Br.BtnFill}"/></Trigger>
+                </ControlTemplate.Triggers>
+            </ControlTemplate></Setter.Value></Setter>
+        </Style>
     </ResourceDictionary></UserControl.Resources>
     <ScrollViewer x:Name="PageScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Background="{DynamicResource Brush.Window.Bg}" Focusable="False">
         <DockPanel>
@@ -130,26 +149,26 @@
         <TextBox Tag="ModelBox" Style="{StaticResource S21.Text}" Canvas.Left="146" Canvas.Top="536" Width="251" Height="38" TextChanged="OnFieldChanged" AutomationProperties.AutomationId="Set.Model.Ram" AutomationProperties.Name="{Binding [set.model.ram.label]}"/>
         <CheckBox Tag="AutoStack" Style="{StaticResource S21.CheckAbove}" Canvas.Left="417" Canvas.Top="548" Checked="OnModelAuto" Unchecked="OnModelAuto" Content="{Binding [set.model.auto.label]}" AutomationProperties.AutomationId="Set.Model.Ram.Auto" AutomationProperties.Name="{Binding [set.model.auto.label]}"/>
         <Rectangle Canvas.Left="470" Canvas.Top="37" Width="3" Height="700" Fill="{DynamicResource S21.Br.Divider}" Focusable="False"/>
-        <TextBlock FontFamily="{DynamicResource BodyFontRegular}" AutomationProperties.AutomationId="Set.Weather.CityInput.Label" Style="{StaticResource S21.Lbl}" Canvas.Left="502" Canvas.Top="58" Text="{Binding [set.weather.cityinput.label]}"/>
-        <TextBox Style="{StaticResource S21.Text}" Canvas.Left="643" Canvas.Top="49" Width="226" Height="39" Text="{Binding Settings.CitySearchText, UpdateSourceTrigger=PropertyChanged}" TextChanged="OnFieldChanged" AutomationProperties.AutomationId="Set.Weather.CityInput" AutomationProperties.Name="{Binding [set.weather.cityinput.label]}"/>
-        <Button FontFamily="{DynamicResource BodyFontRegular}" Style="{StaticResource S20.Btn}" Canvas.Left="693" Canvas.Top="113" Width="176" Height="35" Command="{Binding Settings.SearchCityCommand}" Content="{Binding [wx.city.go.btn]}" AutomationProperties.AutomationId="Set.Weather.CitySearch" AutomationProperties.Name="{Binding [wx.city.go.btn]}"/>
-        <TextBlock FontFamily="{DynamicResource BodyFontRegular}" AutomationProperties.AutomationId="Set.Weather.CitySelect.Label" Style="{StaticResource S21.Lbl}" Canvas.Left="502" Canvas.Top="177" Text="{Binding [set.weather.cityselect.label]}"/>
-        <ComboBox Style="{StaticResource S20.Combo}" Canvas.Left="643" Canvas.Top="173" Width="226" Height="27" ItemsSource="{Binding Settings.CityResults}" SelectedItem="{Binding Settings.SelectedCity, Mode=TwoWay}" ToolTip="{Binding SelectedItem.Label, RelativeSource={RelativeSource Self}}" AutomationProperties.AutomationId="Set.Weather.CityList" AutomationProperties.Name="{Binding [set.weather.cityselect.label]}">
+        <TextBlock FontFamily="{DynamicResource BodyFontRegular}" AutomationProperties.AutomationId="Set.Weather.CityInput.Label" Style="{StaticResource S21.Lbl}" Canvas.Left="502" Canvas.Top="55" Text="{Binding [set.weather.cityinput.label]}"/>
+        <TextBox Style="{StaticResource S21.Text}" Canvas.Left="643" Canvas.Top="46" Width="226" Height="39" Text="{Binding Settings.CitySearchText, UpdateSourceTrigger=PropertyChanged}" TextChanged="OnFieldChanged" AutomationProperties.AutomationId="Set.Weather.CityInput" AutomationProperties.Name="{Binding [set.weather.cityinput.label]}"/>
+        <Button FontFamily="{DynamicResource BodyFontRegular}" Style="{StaticResource S20.Btn}" Canvas.Left="693" Canvas.Top="100" Width="176" Height="35" Command="{Binding Settings.SearchCityCommand}" Content="{Binding [wx.city.go.btn]}" AutomationProperties.AutomationId="Set.Weather.CitySearch" AutomationProperties.Name="{Binding [wx.city.go.btn]}"/>
+        <TextBlock FontFamily="{DynamicResource BodyFontRegular}" AutomationProperties.AutomationId="Set.Weather.CitySelect.Label" Style="{StaticResource S21.Lbl}" Canvas.Left="502" Canvas.Top="155" Text="{Binding [set.weather.cityselect.label]}"/>
+        <ComboBox Style="{StaticResource S20.Combo}" Canvas.Left="643" Canvas.Top="151" Width="226" Height="27" ItemsSource="{Binding Settings.CityResults}" SelectedItem="{Binding Settings.SelectedCity, Mode=TwoWay}" ToolTip="{Binding SelectedItem.Label, RelativeSource={RelativeSource Self}}" AutomationProperties.AutomationId="Set.Weather.CityList" AutomationProperties.Name="{Binding [set.weather.cityselect.label]}">
             <ComboBox.Resources><DataTemplate DataType="{x:Type vm:CityResult}"><TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis"/></DataTemplate></ComboBox.Resources>
         </ComboBox>
-        <TextBlock FontFamily="{DynamicResource BodyFontRegular}" AutomationProperties.AutomationId="Set.Weather.CityCurrent.Label" Style="{StaticResource S21.Lbl}" Canvas.Left="502" Canvas.Top="219" Text="{Binding [set.weather.citycurrent.label]}"/>
-        <TextBlock Style="{StaticResource S21.Lbl}" Canvas.Left="643" Canvas.Top="219" Width="231" Height="20" TextTrimming="CharacterEllipsis" Text="{Binding Settings.CurrentCityLabel}" AutomationProperties.AutomationId="Set.Weather.CityCurrent"/>
-        <!-- user decision 2026-12-26: layout K2 (T1048): interface language on Settings, Počasí button in the 4th checkbox row, Galerie beside Uložit, equal 25-26 px gaps. -->
-        <TextBlock FontFamily="{DynamicResource BodyFontRegular}" AutomationProperties.AutomationId="Set.General.Language.Label" Style="{StaticResource S21.Lbl}" Canvas.Left="502" Canvas.Top="266" Width="140" TextTrimming="CharacterEllipsis" ToolTip="{Binding [set.general.language.label]}" Text="{Binding [set.general.language.label]}"/>
-        <ComboBox x:Name="LanguageBox" Style="{StaticResource S20.Combo}" Canvas.Left="643" Canvas.Top="262" Width="226" Height="27" SelectionChanged="OnLanguageChanged" AutomationProperties.AutomationId="Set.General.Language" AutomationProperties.Name="{Binding [set.general.language.label]}"/>
-        <CheckBox MaxHeight="50" ClipToBounds="True" ToolTip="{Binding [set.general.autostart.label]}" MaxWidth="192" Style="{StaticResource S21.Check}" Canvas.Left="498" Canvas.Top="310" Checked="OnCheckChanged" Unchecked="OnCheckChanged" Content="{Binding [set.general.autostart.label]}" AutomationProperties.AutomationId="Set.General.Autostart" AutomationProperties.Name="{Binding [set.general.autostart.label]}"/>
-        <CheckBox MaxHeight="50" ClipToBounds="True" ToolTip="{Binding [set.general.msgonboot.label]}" MaxWidth="176" Style="{StaticResource S21.Check}" Canvas.Left="696" Canvas.Top="310" Checked="OnCheckChanged" Unchecked="OnCheckChanged" Content="{Binding [set.general.msgonboot.label]}" AutomationProperties.AutomationId="Set.General.MsgOnBoot" AutomationProperties.Name="{Binding [set.general.msgonboot.label]}"/>
-        <CheckBox MaxHeight="50" ClipToBounds="True" ToolTip="{Binding [set.general.compat.tooltip]}" MaxWidth="192" Style="{StaticResource S21.Check}" Canvas.Left="498" Canvas.Top="348" Checked="OnCheckChanged" Unchecked="OnCheckChanged" Content="{Binding [set.general.compat.label]}" AutomationProperties.AutomationId="Set.General.Compat" AutomationProperties.Name="{Binding [set.general.compat.label]}"/>
-        <CheckBox MaxHeight="50" ClipToBounds="True" ToolTip="{Binding [set.display.shortnames.label]}" MaxWidth="176" Style="{StaticResource S21.Check}" Canvas.Left="696" Canvas.Top="348" Checked="OnCheckChanged" Unchecked="OnCheckChanged" Content="{Binding [set.display.shortnames.label]}" AutomationProperties.AutomationId="Set.Display.ShortNames" AutomationProperties.Name="{Binding [set.display.shortnames.label]}"/>
-        <CheckBox MaxHeight="50" ClipToBounds="True" ToolTip="{Binding [set.sensors.hidedisks.label]}" MaxWidth="192" Style="{StaticResource S21.Check}" Canvas.Left="498" Canvas.Top="386" Checked="OnCheckChanged" Unchecked="OnCheckChanged" Content="{Binding [set.sensors.hidedisks.label]}" AutomationProperties.AutomationId="Set.Sensors.HideDisks" AutomationProperties.Name="{Binding [set.sensors.hidedisks.label]}"/>
-        <CheckBox MaxHeight="50" ClipToBounds="True" ToolTip="{Binding [set.display.imperial.label]}" MaxWidth="176" Style="{StaticResource S21.Check}" Canvas.Left="696" Canvas.Top="386" Checked="OnCheckChanged" Unchecked="OnCheckChanged" Content="{Binding [set.display.imperial.label]}" AutomationProperties.AutomationId="Set.Display.Units" AutomationProperties.Name="{Binding [set.display.imperial.label]}"/>
-        <CheckBox MinHeight="35" MaxHeight="50" ClipToBounds="True" ToolTip="{Binding [set.update.enabled.label]}" MaxWidth="192" Style="{StaticResource S21.Check}" Canvas.Left="498" Canvas.Top="432" Checked="OnCheckChanged" Unchecked="OnCheckChanged" Content="{Binding [set.update.enabled.label]}" AutomationProperties.AutomationId="Set.Update.Enabled" AutomationProperties.Name="{Binding [set.update.enabled.label]}"/>
-        <Button FontFamily="{DynamicResource BodyFontRegular}" Style="{StaticResource S20.Btn}" Canvas.Left="696" Canvas.Top="428" Width="173" Height="30" FontSize="17" Command="{Binding Settings.LangWeatherCommand}" AutomationProperties.AutomationId="Set.General.LangWeather" AutomationProperties.Name="{Binding [wx.title]}">
+        <TextBlock FontFamily="{DynamicResource BodyFontRegular}" AutomationProperties.AutomationId="Set.Weather.CityCurrent.Label" Style="{StaticResource S21.Lbl}" Canvas.Left="502" Canvas.Top="195" Text="{Binding [set.weather.citycurrent.label]}"/>
+        <TextBlock Style="{StaticResource S21.Lbl}" Canvas.Left="643" Canvas.Top="195" Width="231" Height="20" TextTrimming="CharacterEllipsis" Text="{Binding Settings.CurrentCityLabel}" AutomationProperties.AutomationId="Set.Weather.CityCurrent"/>
+        <!-- Symmetrical right-column layout with Display FPS slider below Autostart Delay. -->
+        <TextBlock FontFamily="{DynamicResource BodyFontRegular}" AutomationProperties.AutomationId="Set.General.Language.Label" Style="{StaticResource S21.Lbl}" Canvas.Left="502" Canvas.Top="234" Width="140" TextTrimming="CharacterEllipsis" ToolTip="{Binding [set.general.language.label]}" Text="{Binding [set.general.language.label]}"/>
+        <ComboBox x:Name="LanguageBox" Style="{StaticResource S20.Combo}" Canvas.Left="643" Canvas.Top="230" Width="226" Height="27" SelectionChanged="OnLanguageChanged" AutomationProperties.AutomationId="Set.General.Language" AutomationProperties.Name="{Binding [set.general.language.label]}"/>
+        <CheckBox MaxHeight="50" ClipToBounds="True" ToolTip="{Binding [set.general.autostart.label]}" MaxWidth="192" Style="{StaticResource S21.Check}" Canvas.Left="498" Canvas.Top="277" Checked="OnCheckChanged" Unchecked="OnCheckChanged" Content="{Binding [set.general.autostart.label]}" AutomationProperties.AutomationId="Set.General.Autostart" AutomationProperties.Name="{Binding [set.general.autostart.label]}"/>
+        <CheckBox MaxHeight="50" ClipToBounds="True" ToolTip="{Binding [set.general.msgonboot.label]}" MaxWidth="176" Style="{StaticResource S21.Check}" Canvas.Left="696" Canvas.Top="277" Checked="OnCheckChanged" Unchecked="OnCheckChanged" Content="{Binding [set.general.msgonboot.label]}" AutomationProperties.AutomationId="Set.General.MsgOnBoot" AutomationProperties.Name="{Binding [set.general.msgonboot.label]}"/>
+        <CheckBox MaxHeight="50" ClipToBounds="True" ToolTip="{Binding [set.general.compat.tooltip]}" MaxWidth="192" Style="{StaticResource S21.Check}" Canvas.Left="498" Canvas.Top="313" Checked="OnCheckChanged" Unchecked="OnCheckChanged" Content="{Binding [set.general.compat.label]}" AutomationProperties.AutomationId="Set.General.Compat" AutomationProperties.Name="{Binding [set.general.compat.label]}"/>
+        <CheckBox MaxHeight="50" ClipToBounds="True" ToolTip="{Binding [set.display.shortnames.label]}" MaxWidth="176" Style="{StaticResource S21.Check}" Canvas.Left="696" Canvas.Top="313" Checked="OnCheckChanged" Unchecked="OnCheckChanged" Content="{Binding [set.display.shortnames.label]}" AutomationProperties.AutomationId="Set.Display.ShortNames" AutomationProperties.Name="{Binding [set.display.shortnames.label]}"/>
+        <CheckBox MaxHeight="50" ClipToBounds="True" ToolTip="{Binding [set.sensors.hidedisks.label]}" MaxWidth="192" Style="{StaticResource S21.Check}" Canvas.Left="498" Canvas.Top="349" Checked="OnCheckChanged" Unchecked="OnCheckChanged" Content="{Binding [set.sensors.hidedisks.label]}" AutomationProperties.AutomationId="Set.Sensors.HideDisks" AutomationProperties.Name="{Binding [set.sensors.hidedisks.label]}"/>
+        <CheckBox MaxHeight="50" ClipToBounds="True" ToolTip="{Binding [set.display.imperial.label]}" MaxWidth="176" Style="{StaticResource S21.Check}" Canvas.Left="696" Canvas.Top="349" Checked="OnCheckChanged" Unchecked="OnCheckChanged" Content="{Binding [set.display.imperial.label]}" AutomationProperties.AutomationId="Set.Display.Units" AutomationProperties.Name="{Binding [set.display.imperial.label]}"/>
+        <CheckBox MinHeight="35" MaxHeight="50" ClipToBounds="True" ToolTip="{Binding [set.update.enabled.label]}" MaxWidth="192" Style="{StaticResource S21.Check}" Canvas.Left="498" Canvas.Top="391" Checked="OnCheckChanged" Unchecked="OnCheckChanged" Content="{Binding [set.update.enabled.label]}" AutomationProperties.AutomationId="Set.Update.Enabled" AutomationProperties.Name="{Binding [set.update.enabled.label]}"/>
+        <Button FontFamily="{DynamicResource BodyFontRegular}" Style="{StaticResource S20.Btn}" Canvas.Left="696" Canvas.Top="387" Width="173" Height="30" FontSize="17" Command="{Binding Settings.LangWeatherCommand}" AutomationProperties.AutomationId="Set.General.LangWeather" AutomationProperties.Name="{Binding [wx.title]}">
             <StackPanel Orientation="Horizontal">
                 <TextBlock VerticalAlignment="Center" Text="{Binding [wx.title]}"/>
                 <!-- OWM badge as on the sidebar logo, in the button text colour; 1 px down to sit on the cap-height centre. -->
@@ -159,9 +178,38 @@
                 </Border>
             </StackPanel>
         </Button>
-        <TextBlock FontFamily="{DynamicResource BodyFontRegular}" AutomationProperties.AutomationId="Set.General.AutostartDelay.Label" Style="{StaticResource S21.Lbl}" Canvas.Left="498" Canvas.Top="491" FontSize="15" Width="190" TextTrimming="None" Text="{Binding [set.general.autostartdelay.label]}"/>
-        <TextBox Style="{StaticResource S21.Text}" Canvas.Left="697" Canvas.Top="483" Width="170" Height="38" TextChanged="OnFieldChanged" AutomationProperties.AutomationId="Set.General.AutostartDelay" AutomationProperties.Name="{Binding [set.general.autostartdelay.label]}"/>
-        <Label Canvas.Left="498" Canvas.Top="523" Padding="0" FontSize="12" Foreground="{DynamicResource S18.Br.FFFF0000}" Visibility="Collapsed" AutomationProperties.AutomationId="Set.General.AutostartDelay.Error"/>
+        <TextBlock FontFamily="{DynamicResource BodyFontRegular}" AutomationProperties.AutomationId="Set.General.AutostartDelay.Label" Style="{StaticResource S21.Lbl}" Canvas.Left="498" Canvas.Top="444" FontSize="15" Width="190" TextTrimming="None" Text="{Binding [set.general.autostartdelay.label]}"/>
+        <TextBox Style="{StaticResource S21.Text}" Canvas.Left="697" Canvas.Top="436" Width="170" Height="38" TextChanged="OnFieldChanged" AutomationProperties.AutomationId="Set.General.AutostartDelay" AutomationProperties.Name="{Binding [set.general.autostartdelay.label]}"/>
+        <Label Canvas.Left="498" Canvas.Top="475" Padding="0" FontSize="12" Foreground="{DynamicResource S18.Br.FFFF0000}" Visibility="Collapsed" AutomationProperties.AutomationId="Set.General.AutostartDelay.Error"/>
+        <StackPanel Orientation="Horizontal" Canvas.Left="498" Canvas.Top="493" Height="24">
+            <TextBlock x:Name="FpsLabel" FontFamily="{DynamicResource BodyFontRegular}" Style="{StaticResource S21.Lbl}" FontSize="15" VerticalAlignment="Center" MaxWidth="166" TextTrimming="CharacterEllipsis" Text="{Binding [set.display.fps.label]}" AutomationProperties.AutomationId="Set.Display.RefreshMs.Label"/>
+            <Button x:Name="FpsInfoBtn" Width="24" Height="24" Margin="4,0,0,0" VerticalAlignment="Center" Focusable="True" Cursor="Hand" FocusVisualStyle="{StaticResource S20.Focus}"
+                    Click="OnFpsInfoClick" PreviewMouseLeftButtonDown="OnFpsInfoPreviewMouseDown"
+                    AutomationProperties.AutomationId="Set.Display.RefreshMs.Info" AutomationProperties.Name="{Binding [set.display.fps.label]}" AutomationProperties.HelpText="{Binding [set.display.fps.tip]}">
+                <Button.Template>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{DynamicResource S18.Br.Clear}">
+                            <TextBlock x:Name="Glyph" Text="&#xE946;" FontFamily="{DynamicResource Font.SystemIcons}" FontSize="15" Foreground="{DynamicResource Tok.Text.Secondary}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Glyph" Property="Foreground" Value="{DynamicResource Tok.Accent}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Button.Template>
+            </Button>
+        </StackPanel>
+        <Popup x:Name="FpsInfoPopup" StaysOpen="False" AllowsTransparency="True" PopupAnimation="{DynamicResource Motion.Popup}" Placement="Top" PlacementTarget="{Binding ElementName=FpsInfoBtn}"
+               Closed="OnFpsPopupClosed" PreviewKeyDown="OnFpsPopupKeyDown" AutomationProperties.AutomationId="Set.Display.RefreshMs.Popup">
+            <Border Background="{DynamicResource Brush.Popup.Bg}" BorderBrush="{DynamicResource Brush.Popup.Border}" BorderThickness="1" CornerRadius="4" Padding="14,10,14,10">
+                <TextBlock FontFamily="{DynamicResource BodyFontRegular}" FontSize="13.5" LineHeight="20" Foreground="{DynamicResource Brush.Popup.ItemFg}" Text="{Binding [set.display.fps.tip]}"/>
+            </Border>
+        </Popup>
+        <Canvas x:Name="FpsBlock" Canvas.Left="697" Canvas.Top="490" Width="70" Height="44" Background="{DynamicResource S18.Br.Clear}" ToolTip="{Binding [set.display.fps.tip]}">
+            <Slider x:Name="FpsSlider" Style="{StaticResource S21.FpsSlider}" Canvas.Left="0" Canvas.Top="0" Width="70" Height="25" Minimum="1" Maximum="2" Value="2" TickFrequency="1" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" SmallChange="1" LargeChange="1" UseLayoutRounding="True" ValueChanged="OnFpsSliderChanged" AutomationProperties.AutomationId="Set.Display.RefreshMs" AutomationProperties.Name="{Binding [set.display.fps.label]}" AutomationProperties.HelpText="{Binding [set.display.fps.tip]}"/>
+            <TextBlock x:Name="FpsValueText" FontFamily="{DynamicResource BodyFont}" Style="{StaticResource S21.Lbl}" Canvas.Top="22" Width="70" FontSize="14" TextAlignment="Center" Text="4 FPS" AutomationProperties.LiveSetting="Polite"/>
+        </Canvas>
         <Rectangle x:Name="HeadLineLeft" Canvas.Left="497" Canvas.Top="552" Width="120" Height="1" Fill="{DynamicResource S18.Br.FF707070}" Focusable="False"/>
         <TextBlock x:Name="ThemeHeading" FontFamily="{DynamicResource BodyFontRegular}" Style="{StaticResource S21.Lbl}" Canvas.Left="629" Canvas.Top="541" Text="{Binding [settings.theme.heading]}" AutomationProperties.AutomationId="Set.Theme.Heading"/>
         <Rectangle x:Name="HeadLineRight" Canvas.Left="749" Canvas.Top="552" Width="120" Height="1" Fill="{DynamicResource S18.Br.FF707070}" Focusable="False"/>

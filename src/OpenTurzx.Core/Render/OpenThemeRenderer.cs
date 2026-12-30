@@ -63,6 +63,8 @@ public sealed class OpenThemeRenderer
     public Func<string, string>? WindNameSource { get; init; }
     // T371: optional level word for weather text (null/empty -> "Level").
     public Func<string>? LevelWordSource { get; init; }
+    public Func<string, string>? MoonPhaseNameSource { get; init; }
+    public Func<string>? FeelsWordSource { get; init; }
     // T369: global units seam ("imperial" -> Fahrenheit, else Celsius).
     public Func<bool>? FahrenheitSource { get; init; }
     // T434: editor preview draws the video still as a normal layer (default off: thumbnails/device frames unchanged).
@@ -70,6 +72,10 @@ public sealed class OpenThemeRenderer
     private readonly IImageDecoder _decoder;
     private readonly ITextRasterizer? _text;
     private readonly IShapeRasterizer? _shapes;
+    private readonly Dictionary<string, (Bgra32Image? Layer, int Ox, int Oy)> _staticElementCache = new(StringComparer.Ordinal);
+    private string? _backdropKey;
+    private uint[]? _backdropPixels;
+    private int _backdropW, _backdropH;
 
     // S03/S06 2.x: session-wide Fahrenheit applies to temperature keys only.
     internal static bool IsGlobalF(IRenderData data, OpenBinding b) =>
@@ -103,12 +109,94 @@ public sealed class OpenThemeRenderer
     // Transparent frame: no background fill, every other layer and alpha kept (video draws nothing).
     public Bgra32Image RenderOverlay(OpenThemeDocument doc, IRenderData data, DateTime localNow) => RenderCore(doc, data, localNow, false);
 
+    private Bgra32Image? _loadingLogo;
+    private bool _loadingLogoLoaded;
+
+    private Bgra32Image? GetLoadingLogo()
+    {
+        if (_loadingLogoLoaded) return _loadingLogo;
+        _loadingLogoLoaded = true;
+        try
+        {
+            using var stream = typeof(OpenThemeRenderer).Assembly.GetManifestResourceStream("OpenTurzx.Core.Resources.loading-logo.png");
+            if (stream is null) return null;
+            using var ms = new System.IO.MemoryStream();
+            stream.CopyTo(ms);
+            var img = _decoder.Decode("loading-logo.png", ms.ToArray());
+            if (img is { Width: > 0, Height: > 0 }) _loadingLogo = img;
+        }
+        catch { }
+        return _loadingLogo;
+    }
+
+    // Clean startup loading splash rendered to the exact panel canvas size in the active GUI language.
+    // Draws the embedded transparent Open-TURZX-OWM logo (dynamically scaled to fit both width and height)
+    // above the localized loading text; falls back cleanly to text-only if no image decoder is available.
+    public Bgra32Image RenderLoading(int width, int height, string title, string subtitle = "Open TURZX-OWM")
+    {
+        int w = Math.Max(1, width), h = Math.Max(1, height);
+        var frame = Raster.NewLayer(w, h);
+        Raster.Fill(frame, 0xFF0D1117u);
+        int minDim = Math.Min(w, h);
+        string text = string.IsNullOrWhiteSpace(title) ? "LOADING ..." : title;
+
+        var logo = GetLoadingLogo();
+        if (logo is not null && w >= 64 && h >= 64)
+        {
+            double aspect = (double)logo.Width / logo.Height;
+            double maxLogoW = Math.Min(w * 0.62, Math.Min(Math.Max(16, w - 32), 620.0));
+            double maxLogoH = Math.Min(h * 0.40, Math.Min(Math.Max(16, h - 60), 230.0));
+            double logoW = maxLogoW;
+            double logoH = logoW / aspect;
+            if (logoH > maxLogoH)
+            {
+                logoH = maxLogoH;
+                logoW = logoH * aspect;
+            }
+            int lw = Math.Max(1, (int)Math.Round(logoW));
+            int lh = Math.Max(1, (int)Math.Round(logoH));
+            var scaledLogo = Raster.ResizeArea(logo, lw, lh);
+
+            int textPx = (int)Math.Clamp(Math.Round(minDim / 15.0), 14, 34);
+            var textFont = new OpenFont { Family = "Segoe UI", Size = textPx, Bold = true, Color = "#A5B9D0", Align = "center" };
+            var (tLayer, tx, _) = DrawText(text, textFont, 0, 0, w);
+            int gap = (int)Math.Clamp(Math.Round(lh * 0.28), 10, 34);
+            int totalH = lh + (tLayer is not null ? gap + tLayer.Height : 0);
+            int topY = Math.Max(0, (h - totalH) / 2);
+            int logoX = Math.Max(0, (w - lw) / 2);
+
+            Raster.Composite(frame, scaledLogo, logoX, topY, 255);
+            if (tLayer is not null)
+                Raster.Composite(frame, tLayer, tx, topY + lh + gap, 255);
+            return frame;
+        }
+
+        int titlePx = (int)Math.Clamp(Math.Round(minDim / 8.5), 18, 52);
+        int subPx = (int)Math.Clamp(Math.Round(titlePx * 0.42), 11, 20);
+        var titleFont = new OpenFont { Family = "Segoe UI", Size = titlePx, Bold = true, Color = "#E6EDF3", Align = "center" };
+        var subFont = new OpenFont { Family = "Segoe UI", Size = subPx, Bold = false, Color = "#6E7681", Align = "center" };
+        var (ftLayer, ftx, _) = DrawText(text, titleFont, 0, 0, w);
+        var (sLayer, sx, _) = string.IsNullOrWhiteSpace(subtitle) ? (null, 0, 0) : DrawText(subtitle, subFont, 0, 0, w);
+        int fgap = Math.Max(6, subPx / 2);
+        int ftotalH = (ftLayer?.Height ?? 0) + (sLayer is not null ? fgap + sLayer.Height : 0);
+        int ftopY = Math.Max(0, (h - ftotalH) / 2);
+        if (ftLayer is not null)
+        {
+            Raster.Composite(frame, ftLayer, ftx, ftopY, 255);
+            ftopY += ftLayer.Height + fgap;
+        }
+        if (sLayer is not null)
+            Raster.Composite(frame, sLayer, sx, ftopY, 255);
+        return frame;
+    }
+
     private Bgra32Image RenderCore(OpenThemeDocument doc, IRenderData data, DateTime localNow, bool fillBackground)
     {
         ArgumentNullException.ThrowIfNull(doc);
-        var frame = Raster.NewLayer(doc.Canvas.Width, doc.Canvas.Height);
+        int w = doc.Canvas.Width, h = doc.Canvas.Height;
         bool forceStill = data is OpenTurzx.Core.Frames.OptionsRenderData { Options.DrawVideoStill: true };
-        if (fillBackground || forceStill) Raster.Fill(frame, Raster.ParseColour(doc.Background) | 0xFF000000u);
+        bool drawBg = fillBackground || forceStill;
+        bool drawStill = (fillBackground && DrawVideoStill) || forceStill;
         bool hide = data is OpenTurzx.Core.Frames.OptionsRenderData { Options.HideData: true };
         HashSet<string>? hiddenLayers = null;
         if (doc.Layers.Count > 0)
@@ -122,10 +210,61 @@ public sealed class OpenThemeRenderer
                 }
             }
         }
+
+        // Fast-path: bake background + all leading visible static elements into one cached uint[] backdrop.
+        int startIndex = 0;
+        var frame = Raster.NewLayer(w, h);
+        if (!hide)
+        {
+            var sb = new System.Text.StringBuilder(256);
+            sb.Append(w).Append('x').Append(h).Append('|').Append(drawBg ? doc.Background : "transparent");
+            int prefixEnd = 0;
+            for (int i = 0; i < doc.Elements.Count; i++)
+            {
+                OpenElement e = doc.Elements[i];
+                if (!e.Visible || (hiddenLayers is not null && !string.IsNullOrEmpty(e.LayerId) && hiddenLayers.Contains(e.LayerId)))
+                {
+                    prefixEnd = i + 1;
+                    continue;
+                }
+                string? sk = StaticKey(doc, e);
+                if (sk is null) break;
+                sb.Append('\n').Append(sk).Append('|').Append(e.Alpha);
+                prefixEnd = i + 1;
+            }
+            string bKey = sb.ToString();
+            if (_backdropPixels is not null && _backdropW == w && _backdropH == h && string.Equals(_backdropKey, bKey, StringComparison.Ordinal))
+            {
+                Array.Copy(_backdropPixels, frame.Pixels, _backdropPixels.Length);
+                startIndex = prefixEnd;
+            }
+            else
+            {
+                if (drawBg) Raster.Fill(frame, Raster.ParseColour(doc.Background) | 0xFF000000u);
+                for (int i = 0; i < prefixEnd; i++)
+                {
+                    OpenElement e = doc.Elements[i];
+                    if (!e.Visible || (hiddenLayers is not null && !string.IsNullOrEmpty(e.LayerId) && hiddenLayers.Contains(e.LayerId))) continue;
+                    var (layer, ox, oy) = GetOrRenderStatic(doc, e, w, h, drawStill);
+                    if (layer is not null) Raster.Composite(frame, layer, ox, oy, Math.Clamp(e.Alpha, 0, 255));
+                }
+                _backdropPixels = (uint[])frame.Pixels.Clone();
+                _backdropW = w;
+                _backdropH = h;
+                _backdropKey = bKey;
+                startIndex = prefixEnd;
+            }
+        }
+        else if (drawBg)
+        {
+            Raster.Fill(frame, Raster.ParseColour(doc.Background) | 0xFF000000u);
+        }
+
         bool first = true;
         bool forced = false;
-        foreach (OpenElement e in doc.Elements)
+        for (int i = startIndex; i < doc.Elements.Count; i++)
         {
+            OpenElement e = doc.Elements[i];
             if (hide)
             {
                 if (!first) break;
@@ -138,18 +277,69 @@ public sealed class OpenThemeRenderer
                 forced = false;
             }
             if ((!e.Visible || (hiddenLayers is not null && !string.IsNullOrEmpty(e.LayerId) && hiddenLayers.Contains(e.LayerId))) && !forced) continue;
-            (Bgra32Image? layer, int ox, int oy) = RenderLayer(doc, e, data, localNow, frame.Width, frame.Height, (fillBackground && DrawVideoStill) || forceStill);
-            if (layer is null) continue;
-            if (e is not OpenHandElement && e.Rotation != 0)
+
+            Bgra32Image? layer;
+            int ox, oy;
+            if (!forced && StaticKey(doc, e) is not null)
             {
-                (double bw, double bh) = RenderGeometry.BoxSize(e, layer);
-                layer = Raster.Rotate(layer, ox, oy, (e is OpenLabelElement or OpenDateTimeElement ? ox : e.X) + bw / 2.0, (e is OpenLabelElement or OpenDateTimeElement ? oy : e.Y) + bh / 2.0, e.Rotation, frame.Width, frame.Height);
-                ox = 0;
-                oy = 0;
+                (layer, ox, oy) = GetOrRenderStatic(doc, e, w, h, drawStill);
             }
+            else
+            {
+                (layer, ox, oy) = RenderLayer(doc, e, data, localNow, w, h, drawStill);
+                if (layer is not null && e is not OpenHandElement && e.Rotation != 0)
+                {
+                    (double bw, double bh) = RenderGeometry.BoxSize(e, layer);
+                    layer = Raster.Rotate(layer, ox, oy, (e is OpenLabelElement or OpenDateTimeElement ? ox : e.X) + bw / 2.0, (e is OpenLabelElement or OpenDateTimeElement ? oy : e.Y) + bh / 2.0, e.Rotation, w, h);
+                    ox = 0;
+                    oy = 0;
+                }
+            }
+            if (layer is null) continue;
             Raster.Composite(frame, layer, ox, oy, Math.Clamp(e.Alpha, 0, 255));
         }
         return frame;
+    }
+
+    private static string? StaticKey(OpenThemeDocument doc, OpenElement e)
+    {
+        if (e is OpenLabelElement lbl && lbl.Binding is null)
+        {
+            OpenFont f = lbl.Font;
+            return $"L|{lbl.Text}|{f.Family}|{f.Size}|{f.Bold}|{f.LetterSpacing}|{f.Align}|{f.Color}|{f.Gradient?.To}|{f.Gradient?.Direction}|{f.FontAsset}|{lbl.X}|{lbl.Y}|{lbl.Width}|{lbl.Rotation}";
+        }
+        if (e is OpenImageElement img && RenderRules.HasAsset(doc, img.Source) && doc.Assets.TryGetValue(img.Source, out byte[]? bytes))
+        {
+            return $"I|{img.Source}|{bytes.Length}|{img.Width}|{img.Height}|{img.X}|{img.Y}|{img.Rotation}";
+        }
+        return null;
+    }
+
+    private (Bgra32Image? Layer, int Ox, int Oy) GetOrRenderStatic(OpenThemeDocument doc, OpenElement e, int w, int h, bool drawStill)
+    {
+        string key = StaticKey(doc, e)!;
+        if (_staticElementCache.TryGetValue(key, out var cached)) return cached;
+        if (_staticElementCache.Count > 512) _staticElementCache.Clear();
+        var (layer, ox, oy) = RenderLayer(doc, e, EmptyRenderData.Instance, DateTime.MinValue, w, h, drawStill);
+        if (layer is not null && e.Rotation != 0)
+        {
+            (double bw, double bh) = RenderGeometry.BoxSize(e, layer);
+            layer = Raster.Rotate(layer, ox, oy, (e is OpenLabelElement ? ox : e.X) + bw / 2.0, (e is OpenLabelElement ? oy : e.Y) + bh / 2.0, e.Rotation, w, h);
+            ox = 0;
+            oy = 0;
+        }
+        var entry = (layer, ox, oy);
+        _staticElementCache[key] = entry;
+        return entry;
+    }
+
+    private sealed class EmptyRenderData : IRenderData
+    {
+        public static readonly EmptyRenderData Instance = new();
+        public double? GetValue(string key) => null;
+        public string? GetText(string key) => null;
+        public IReadOnlyList<double> GetHistory(string key) => Array.Empty<double>();
+        public IWeatherRenderData? Weather => null;
     }
 
     // Returns the element layer and its composite offset (built-in bar/ring/chart layers are canvas-sized, offset 0).
@@ -170,14 +360,36 @@ public sealed class OpenThemeRenderer
         if (e is OpenBarElement bar && RenderRules.IsBound(bar))
         {
             double rate = BarRenderer.Rate(bar.Binding!, GlobalF(data, bar.Binding!));
-            if (_shapes?.DrawBar(bar, rate) is { } shape) return Placed(bar, shape);
-            return (BarRenderer.Draw(bar, rate, w, h), 0, 0);
+            OpenBarElement effBar = bar.Thresholds?.ResolveColor(rate) is { } tc
+                ? new OpenBarElement
+                {
+                    Id = bar.Id, Kind = bar.Kind, X = bar.X, Y = bar.Y, Rotation = bar.Rotation, Alpha = bar.Alpha,
+                    Visible = bar.Visible, Binding = bar.Binding, Direction = bar.Direction, Length = bar.Length,
+                    Thickness = bar.Thickness, CornerRadius = bar.CornerRadius, BorderWidth = bar.BorderWidth,
+                    KnobSize = bar.KnobSize, TrackVisible = bar.TrackVisible, TrackFilled = bar.TrackFilled,
+                    FillColor = tc, TrackColor = bar.TrackColor, FillAlpha = bar.FillAlpha, TrackAlpha = bar.TrackAlpha,
+                    Gradient = null, Segments = bar.Segments, Thresholds = bar.Thresholds,
+                }
+                : bar;
+            if (_shapes?.DrawBar(effBar, rate) is { } shape) return Placed(effBar, shape);
+            return (BarRenderer.Draw(effBar, rate, w, h), 0, 0);
         }
         if (e is OpenRingElement ring && RenderRules.IsBound(ring))
         {
             double rate = BarRenderer.Rate(ring.Binding!, GlobalF(data, ring.Binding!));
-            if (_shapes?.DrawRing(ring, rate) is { } shape) return Placed(ring, shape);
-            return (RingRenderer.Draw(ring, rate, w, h), 0, 0);
+            OpenRingElement effRing = ring.Thresholds?.ResolveColor(rate) is { } tc
+                ? new OpenRingElement
+                {
+                    Id = ring.Id, Kind = ring.Kind, X = ring.X, Y = ring.Y, Rotation = ring.Rotation, Alpha = ring.Alpha,
+                    Visible = ring.Visible, Binding = ring.Binding, Diameter = ring.Diameter, Thickness = ring.Thickness,
+                    StartAngle = ring.StartAngle, Sweep = ring.Sweep, Reverse = ring.Reverse, RoundCaps = ring.RoundCaps,
+                    TrackVisible = ring.TrackVisible, FillColor = tc, TrackColor = ring.TrackColor,
+                    FillAlpha = ring.FillAlpha, TrackAlpha = ring.TrackAlpha, Gradient = null,
+                    Segments = ring.Segments, Thresholds = ring.Thresholds, Border = ring.Border,
+                }
+                : ring;
+            if (_shapes?.DrawRing(effRing, rate) is { } shape) return Placed(effRing, shape);
+            return (RingRenderer.Draw(effRing, rate, w, h), 0, 0);
         }
         if (e is OpenChartElement chart && RenderRules.IsBound(chart))
         {
@@ -215,10 +427,17 @@ public sealed class OpenThemeRenderer
     {
         bool globalF = FahrenheitSource?.Invoke() ?? (data is OpenTurzx.Core.Frames.OptionsRenderData { Options.Fahrenheit: true });
         string mode = wx.DisplayMode ?? "text";
-        if (string.Equals(mode, "text", StringComparison.OrdinalIgnoreCase))
-            return DrawText(WeatherText.For(wx, data, WindNameSource, globalF, LevelWordSource), wx.Font, wx.X, wx.Y, wx.Width);
+        if (string.Equals(mode, "forecast3Row", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(mode, "forecast3Col", StringComparison.OrdinalIgnoreCase))
+            return DrawForecast3(wx, data, string.Equals(mode, "forecast3Row", StringComparison.OrdinalIgnoreCase));
+        bool isMoon = mode.StartsWith("moon", StringComparison.OrdinalIgnoreCase);
+        if (string.Equals(mode, "text", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(mode, "moonText", StringComparison.OrdinalIgnoreCase))
+            return DrawText(WeatherText.For(wx, data, WindNameSource, globalF, LevelWordSource, MoonPhaseNameSource, FeelsWordSource), wx.Font, wx.X, wx.Y, wx.Width);
 
-        string? iconCode = data?.Weather?.Current?.Icon;
+        string? iconCode = isMoon
+            ? $"moon:{WeatherText.ResolveMoon(data).SpriteIndex}"
+            : data?.Weather?.Current?.Icon;
         Bgra32Image? icon = null;
         if (!string.IsNullOrEmpty(iconCode) && _shapes is not null)
         {
@@ -227,17 +446,18 @@ public sealed class OpenThemeRenderer
             icon = _shapes.DrawWeatherIcon(iconCode, wx.IconSize, wx.IconSet, monoArgb);
         }
 
-        if (string.Equals(mode, "icon", StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(mode, "icon", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(mode, "moonIcon", StringComparison.OrdinalIgnoreCase))
         {
             if (icon is null) return (null, 0, 0);
             int ix = RenderGeometry.TextOriginX(wx.Font.Align, wx.X, wx.Width, icon.Width);
             return (icon, ix, wx.Y);
         }
 
-        // "both": icon + text
-        var (textLayer, _, _) = DrawText(WeatherText.For(wx, data, WindNameSource, globalF, LevelWordSource), wx.Font, wx.X, wx.Y, 0);
+        // "both" or "moonBoth": icon + text with identical IconPosition / IconTextAlign / IconGap layout
+        var (textLayer, _, _) = DrawText(WeatherText.For(wx, data, WindNameSource, globalF, LevelWordSource, MoonPhaseNameSource, FeelsWordSource), wx.Font, wx.X, wx.Y, 0);
         if (icon is null && textLayer is null) return (null, 0, 0);
-        if (icon is null) return DrawText(WeatherText.For(wx, data, WindNameSource, globalF, LevelWordSource), wx.Font, wx.X, wx.Y, wx.Width);
+        if (icon is null) return DrawText(WeatherText.For(wx, data, WindNameSource, globalF, LevelWordSource, MoonPhaseNameSource, FeelsWordSource), wx.Font, wx.X, wx.Y, wx.Width);
         if (textLayer is null)
         {
             int ix = RenderGeometry.TextOriginX(wx.Font.Align, wx.X, wx.Width, icon.Width);
@@ -288,6 +508,82 @@ public sealed class OpenThemeRenderer
         Blit(combined, textLayer, textX, textY);
         int outX = RenderGeometry.TextOriginX(wx.Font.Align, wx.X, wx.Width, totalW);
         return (combined, outX, wx.Y);
+    }
+
+
+    private (Bgra32Image? Layer, int X, int Y) DrawForecast3(OpenWeatherElement wx, IRenderData data, bool isRow)
+    {
+        var days = data?.Weather?.Current?.Forecast;
+        if (days is null || days.Count == 0) return (null, 0, 0);
+        int count = Math.Min(3, days.Count);
+        int boxW = wx.Width > 0 ? wx.Width : (isRow ? 360 : 250);
+        int boxH = wx.Height > 0 ? wx.Height : (isRow ? 120 : 168);
+        var canvas = new Bgra32Image(boxW, boxH, new uint[boxW * boxH]);
+        int gap = Math.Max(0, wx.IconGap);
+        string col = !string.IsNullOrEmpty(wx.IconColor) ? wx.IconColor : wx.Font.Color;
+        uint monoArgb = Raster.ParseColour(col) | 0xFF000000u;
+        var culture = CultureSource?.Invoke() ?? System.Globalization.CultureInfo.CurrentUICulture;
+        var subFont = new OpenFont
+        {
+            Family = wx.Font.Family,
+            Size = Math.Max(9, (int)Math.Round(wx.Font.Size * 0.82)),
+            Bold = false,
+            Color = wx.Font.Color,
+            Align = wx.Font.Align,
+            FontAsset = wx.Font.FontAsset,
+        };
+
+        if (isRow)
+        {
+            int slotW = Math.Max(1, (boxW - gap * (count - 1)) / count);
+            for (int i = 0; i < count; i++)
+            {
+                var d = days[i];
+                int sx = i * (slotW + gap);
+                string dayLbl = d.Date.ToString("ddd", culture).ToUpper(culture);
+                var (dl, _, _) = DrawText(dayLbl, subFont, 0, 0, 0);
+                int y = 2;
+                if (dl is not null) { Blit(canvas, dl, sx + (slotW - dl.Width) / 2, y); y += dl.Height + 3; }
+
+                int iconSz = Math.Clamp(wx.IconSize, 12, Math.Max(12, Math.Min(slotW - 4, boxH / 2)));
+                var ic = _shapes?.DrawWeatherIcon(d.Icon, iconSz, wx.IconSet, monoArgb);
+                if (ic is not null) { Blit(canvas, ic, sx + (slotW - ic.Width) / 2, y); y += ic.Height + 3; }
+
+                string tempLbl = $"{Math.Round(d.Min):0}°/{Math.Round(d.Max):0}°";
+                var (tl, _, _) = DrawText(tempLbl, wx.Font, 0, 0, 0);
+                if (tl is not null) { Blit(canvas, tl, sx + (slotW - tl.Width) / 2, y); y += tl.Height + 2; }
+
+                if (wx.ShowPop)
+                {
+                    var (pl, _, _) = DrawText($"{d.PopPct}%", subFont, 0, 0, 0);
+                    if (pl is not null) Blit(canvas, pl, sx + (slotW - pl.Width) / 2, y);
+                }
+            }
+        }
+        else
+        {
+            int slotH = Math.Max(1, (boxH - gap * (count - 1)) / count);
+            for (int i = 0; i < count; i++)
+            {
+                var d = days[i];
+                int sy = i * (slotH + gap);
+                int iconSz = Math.Clamp(wx.IconSize, 12, Math.Max(12, slotH - 4));
+                var ic = _shapes?.DrawWeatherIcon(d.Icon, iconSz, wx.IconSet, monoArgb);
+                int tx = 4;
+                if (ic is not null) { Blit(canvas, ic, tx, sy + (slotH - ic.Height) / 2); tx += ic.Width + 8; }
+
+                string dayLbl = d.Date.ToString("ddd", culture).ToUpper(culture);
+                if (wx.ShowPop) dayLbl += $"  {d.PopPct}%";
+                var (dl, _, _) = DrawText(dayLbl, subFont, 0, 0, 0);
+                if (dl is not null) Blit(canvas, dl, tx, sy + (slotH - dl.Height) / 2);
+
+                string tempLbl = $"{Math.Round(d.Min):0}°/{Math.Round(d.Max):0}°";
+                var (tl, _, _) = DrawText(tempLbl, wx.Font, 0, 0, 0);
+                if (tl is not null) Blit(canvas, tl, boxW - tl.Width - 4, sy + (slotH - tl.Height) / 2);
+            }
+        }
+
+        return (canvas, wx.X, wx.Y);
     }
 
     private static void Blit(Bgra32Image dst, Bgra32Image src, int dx, int dy)

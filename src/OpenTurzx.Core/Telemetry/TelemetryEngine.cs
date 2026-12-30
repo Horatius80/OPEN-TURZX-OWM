@@ -248,7 +248,7 @@ public sealed class TelemetryEngine : IDisposable
         {
             Key = key,
             Sub = sub,
-            IntervalMs = TelemetryCatalogue.Resolve(key)?.IntervalMs ?? 1000,
+            IntervalMs = TelemetryCatalogue.Resolve(key)?.IntervalMs ?? DefaultExtraIntervalMs(key),
             Ring = new HistoryRing(cap),
             NextDue = now,
         };
@@ -265,6 +265,30 @@ public sealed class TelemetryEngine : IDisposable
         }
         pair.Candidates.Sort((a, b) => OrderOf(a, key).CompareTo(OrderOf(b, key)));
         return pair;
+    }
+
+    // Global vendor-agnostic refresh tiers for non-catalogue keys (static HW info = 60s, extra.* CPU/GPU = 250ms, RAM/Net = 500ms, rest = 1000ms).
+    internal static int DefaultExtraIntervalMs(string key)
+    {
+        if (string.IsNullOrEmpty(key)) return 1000;
+        if (key is "cpu.model.full" or "gpu.model.full" or "ram.modules" or "ram.parts" or "net.adapters" or "disk.info")
+            return 60000;
+        if (!key.StartsWith("extra.", StringComparison.OrdinalIgnoreCase)) return 1000;
+        string rest = key.Substring(6);
+        if (rest.StartsWith("amdcpu", StringComparison.OrdinalIgnoreCase)
+            || rest.StartsWith("intelcpu", StringComparison.OrdinalIgnoreCase)
+            || rest.StartsWith("cpu", StringComparison.OrdinalIgnoreCase)
+            || rest.StartsWith("gpu", StringComparison.OrdinalIgnoreCase)
+            || rest.StartsWith("nv", StringComparison.OrdinalIgnoreCase)
+            || rest.StartsWith("amdgpu", StringComparison.OrdinalIgnoreCase)
+            || rest.StartsWith("intelgpu", StringComparison.OrdinalIgnoreCase))
+            return 250;
+        if (rest.StartsWith("ram", StringComparison.OrdinalIgnoreCase)
+            || rest.StartsWith("memory", StringComparison.OrdinalIgnoreCase)
+            || rest.StartsWith("nic", StringComparison.OrdinalIgnoreCase)
+            || rest.StartsWith("net", StringComparison.OrdinalIgnoreCase))
+            return 500;
+        return 1000;
     }
 
     private static int OrderOf(ProviderState st, string key)

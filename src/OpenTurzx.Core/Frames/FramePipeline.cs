@@ -70,6 +70,19 @@ public sealed class FramePipeline
         _encoder = NewEncoder();
     }
 
+    // Live theme switch pacing update: applies the new theme refreshMs immediately and resets budget backoff.
+    public void SetRefreshMs(int refreshMs)
+    {
+        int clamped = Math.Max(1, refreshMs);
+        if (clamped == _opts.RefreshMs) return;
+        _opts = _opts with { RefreshMs = clamped };
+        _multiplier = 1;
+        _overCount = 0;
+        _inCount = 0;
+        long maxNext = _clock.MonotonicMs + EffectivePeriodMs;
+        if (_nextTick > maxNext) _nextTick = maxNext;
+    }
+
     // T096 S2: video theme on a non-wide-gate panel routes Full frames through IVideoOverlayFrameTransport.
     public bool OverlayVideo { get; set; }
 
@@ -218,10 +231,10 @@ public sealed class FramePipeline
         _prev = img;
     }
 
-    // S02 3.4: 5 consecutive ticks over 25% of the period double it (max 4x); 30 in-budget ticks halve it back.
+    // S02 3.4: 5 consecutive ticks over 50% of the period double it (max 4x); 30 in-budget ticks halve it back.
     private void UpdateBudget(long costMs, int period)
     {
-        if (costMs * 4 > period)
+        if (costMs * 2 > period)
         {
             _inCount = 0;
             if (++_overCount >= BudgetOverTicks)

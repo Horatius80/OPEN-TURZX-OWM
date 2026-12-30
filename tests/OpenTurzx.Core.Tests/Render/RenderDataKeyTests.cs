@@ -209,13 +209,37 @@ public class RenderDataKeyTests
         var newestFour = new RecordingData().SetHistory("test.history", 7, 8, 9, 10);
         var newestThree = new RecordingData().SetHistory("test.history", 8, 9, 10);
 
-        Bgra32Image fromAll = Render(Doc(60, 100, Chart(3)), full);
-        Bgra32Image fromNewestFour = Render(Doc(60, 100, Chart(3)), newestFour);
-        Bgra32Image fromNewestThree = Render(Doc(60, 100, Chart(3)), newestThree);
+        var c = Chart(3);
+        c.Width = 30; // 30 / 10 = 3 steps -> draws newest 3 + 1 = 4 samples
+        Bgra32Image fromAll = Render(Doc(60, 100, c), full);
+        Bgra32Image fromNewestFour = Render(Doc(60, 100, c), newestFour);
+        Bgra32Image fromNewestThree = Render(Doc(60, 100, c), newestThree);
 
         Assert.Contains(fromNewestFour.Pixels, p => p != Bg);
         Assert.Equal(fromNewestFour.Pixels, fromAll.Pixels);
         Assert.NotEqual(fromNewestFour.Pixels, fromNewestThree.Pixels);
+    }
+
+    [Fact]
+    public void StaticCache_ReusesCachedFrameAndInvalidatesOnStaticEdit()
+    {
+        var lbl = new OpenLabelElement
+        {
+            Kind = "label", Id = "s1", X = 4, Y = 4, Visible = true, Alpha = 255, Text = "STATIC",
+            Font = new OpenFont { Family = "Segoe UI", Fallback = System.Array.Empty<string>(), Size = 16, Align = "left", Color = "#FFFFFF" },
+        };
+        var doc = Doc(120, 40, lbl);
+        var r = new OpenThemeRenderer(new SolidDecoder());
+        var data = new RecordingData();
+
+        Bgra32Image first = r.Render(doc, data, new DateTime(2026, 12, 29, 12, 0, 0));
+        Bgra32Image second = r.Render(doc, data, new DateTime(2026, 12, 29, 12, 0, 1));
+        Assert.Equal(first.Pixels, second.Pixels);
+
+        lbl.Text = "UPDATED";
+        Bgra32Image third = r.Render(doc, data, new DateTime(2026, 12, 29, 12, 0, 2));
+        Bgra32Image fresh = new OpenThemeRenderer(new SolidDecoder()).Render(doc, data, new DateTime(2026, 12, 29, 12, 0, 2));
+        Assert.Equal(fresh.Pixels, third.Pixels);
     }
 
     [Fact]

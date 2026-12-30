@@ -1,8 +1,10 @@
-<p align="center"><img src="docs/images/logo.png" alt="Open-TURZX-OWM" width="400"></p>
+<p align="center"><img src="docs/images/social-preview.png" alt="Open-TURZX-OWM" width="1280"></p>
 
 <p align="center"><strong>English</strong> | <a href="README_CZ.md">Čeština</a> · <a href="https://horatius80.github.io/OPEN-TURZX-OWM/en/">User Guide</a></p>
 
 # Open-TURZX-OWM
+
+> **OWM = Open Weather Metrics**
 
 Independent GPL-3.0-or-later clean-room application for TURZX USB secondary displays on Windows. See `LICENSE` and `docs/THIRDPARTY.md`.
 
@@ -19,9 +21,10 @@ I do this because I like TURZX displays and I think they deserve a more modern a
 ## Key features
 
 - **13 languages** (`cs`, `de`, `en`, `fr`, `hu`, `it`, `ja`, `ko`, `pl`, `sk`, `ua`, `zh-Hans`, `zh-Hant`) with live switching across the app, editor, and weather, plus Light / Dark / System UI themes.
-- **Standalone Theme Studio** (`OpenTURZX.EditorApp`, `asInvoker`) with **layer groups** (fixed Background + up to 3 user layers), **per-object & per-layer lock/visibility**, **2-color gradients** for bars/rings/text, **2-step hardware-filtered data binding** with live sensor previews, grouped sample data, font subtype support, missing-font auto-install, undo/redo, and video/image backgrounds (landscape & portrait).
+- **Smooth 4 FPS display rendering & atomic `LOADING …` startup:** 250 ms (4 FPS) live display pacing with a global **Display FPS (`1 FPS / 4 FPS`)** slider (automatic 1 FPS limit on hardware-constrained panels), localized `LOADING …` screen across all 13 languages until all sensors & weather are ready, and ~1 % CPU footprint.
+- **Standalone Theme Studio** (`OpenTURZX.EditorApp`, `asInvoker`) with **layer groups** (fixed Background + up to 3 user layers), **per-object & per-layer lock/visibility**, **2-color gradients** for bars/rings/text, **2-step hardware-filtered data binding** with live sensor previews, grouped sample data, font subtype support, missing-font auto-install, undo/redo, video/image backgrounds (landscape & portrait), and `.turtheme` import/export with a loss-confirmation dialog.
 - **Extended hardware telemetry & System dashboard:** full **LibreHardwareMonitor + PawnIO** (`https://pawnio.eu`) integration with fast Splash-screen sensor warm-up — **per-core CPU** (load, clock, power, VID, CCD1/CCD2), **GPU** (Hot Spot, VRAM temp & clock, fan RPM/%, Video Engine), **motherboard** (VRM, PCH, all case/pump fans), **DDR5/RAM**, **SSD health**, **AIO coolers**, **PSU**, **Battery**, and anti-cheat-safe **ETW FPS** capture (DXGI MPO / DxgKrnl).
-- **Rich weather engine:** **OpenWeatherMap** integration with **6 icon styles** (`monoOutline`, `monoFilled`, `colorOutline`, `colorFilled`, `classicColor`, and bundled `realistic` day/night icons), flexible icon-to-text alignment, global `°C`/`°F`, and 12h/24h formatting.
+- **Rich weather, 3-day forecast & Moon Phase engine:** **OpenWeatherMap** A1+A2 integration (temperature, feels like, min/max, humidity, pressure, cloudiness, visibility, wind & gust, sunrise/sunset, rain, demand-driven **3-day forecast** in row/column templates, **AQI & PM2.5**, custom `{token}` format templates incl. localized `{feelsLabel}`) + **offline astronomical Moon Phase** (`icon` / `text` / `icon+text` in all **6 styles** including 31-day `realistic` icons), and **dynamic color thresholds** (`warn` / `crit`) for bars and rings.
 - **Experimental Desktop mode:** switches capable `0x1CBE` displays into Windows secondary-monitor mode (`Driver/TURZX_display_driver.*` + 20 s safety revert).
 
 ## Build & test (Windows, .NET 10)
@@ -41,7 +44,13 @@ pwsh -NoProfile -File tools/test.ps1
 
 Project architect: **Rikhaartti**. Written with the help of **Claude Code** and **Antigravity**.
 
-Protocol & display references: **[TurzxOpenSource](https://github.com/xushouzun/TurzxOpenSource)** by **xushouzun** (MIT — WinUSB transport reference; see docs/THIRDPARTY.md) and **[turing-smart-screen-python](https://github.com/mathoudebine/turing-smart-screen-python)** (display model & resolution reference).
+Protocol, design & asset credits:
+- **[TurzxOpenSource](https://github.com/xushouzun/TurzxOpenSource)** by **xushouzun** (MIT — WinUSB transport reference; see `docs/THIRDPARTY.md`) and **TURZX** (inspiration and base artwork reference for the optional `2Future_HUD` theme in the separate Themes Pack).
+- **[turing-smart-screen-python](https://github.com/mathoudebine/turing-smart-screen-python)** by **mathoudebine** — display model & resolution reference.
+- **[SilverAzide/Gadgets](https://github.com/SilverAzide/Gadgets)** — Rainmeter sidebar aesthetic inspiration for the optional `SilverGadgets` 1920×480 theme in the separate Themes Pack.
+- **Presto-X** — realistic lunar phase icon set (31-day cycle) used for the `realistic` moon phase style.
+- **[LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor)** & **[PawnIO](https://pawnio.eu)** — hardware sensor telemetry foundation.
+- **[OpenWeatherMap](https://openweathermap.org/)** — current weather, 3-day forecast, and air quality (AQI/PM2.5) APIs.
 
 ## Legal notice
 

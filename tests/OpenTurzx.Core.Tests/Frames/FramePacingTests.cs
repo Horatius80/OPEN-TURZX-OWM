@@ -180,12 +180,12 @@ public class FramePacingTests
         Assert.Equal(new long[] { 0 }, tx.SendStartTimes);
     }
 
-    // T6. Five consecutive ticks at 30% of the period double the period; 30 in-budget ticks restore it.
+    // T6. Five consecutive ticks over 50% of the period double the period; 30 in-budget ticks restore it.
     [Fact]
     public void T6_FiveOverBudgetTicksDoublePeriodAndThirtyInBudgetTicksRestore()
     {
         var (clock, _, src, pipe) = Make(refreshMs: 1000);
-        src.RenderCostMs = 300; // 30% of 1000 ms, over the 25% budget (S02 3.4)
+        src.RenderCostMs = 600; // 60% of 1000 ms, over the 50% budget
         pipe.Connect();
 
         RunUntilTicks(clock, pipe, 4);
@@ -200,5 +200,20 @@ public class FramePacingTests
 
         RunUntilTicks(clock, pipe, 35);
         Assert.Equal(1000, pipe.EffectivePeriodMs);
+    }
+
+    // T7. SetRefreshMs lowers period to 250 ms immediately (4 FPS) and resets backoff.
+    [Fact]
+    public void T7_SetRefreshMsUpdatesEffectivePeriodAndSendsAt250Ms()
+    {
+        var (clock, tx, _, pipe) = Make(refreshMs: 1000, minPeriodMs: 250);
+        pipe.Connect();
+        Assert.Equal(1000, pipe.EffectivePeriodMs);
+
+        pipe.SetRefreshMs(250);
+        Assert.Equal(250, pipe.EffectivePeriodMs);
+
+        RunUntil(clock, pipe, 1000);
+        Assert.Equal(new long[] { 0, 250, 500, 750, 1000 }, tx.SendStartTimes);
     }
 }

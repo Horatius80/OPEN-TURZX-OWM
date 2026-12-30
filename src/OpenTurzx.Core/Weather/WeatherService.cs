@@ -31,11 +31,15 @@ public sealed class WeatherService
     private WeatherSettings _settings;
     private string _displayUnits = "";
     private bool _demand;
+    private bool _forecastDemand;
+    private bool _aqiDemand;
     private long _nextAttemptMs = long.MinValue;
     private int _failures;
     private bool _invalidKey;
     private WeatherState _lastFailure = WeatherState.Offline;
     private string? _lastBody;
+    private string? _lastForecastBody;
+    private string? _lastAqiBody;
     private long _lastGoodMs;
     private long? _lastPressMs;
 
@@ -54,6 +58,47 @@ public sealed class WeatherService
         set { lock (_gate) { _demand = value; } }
     }
 
+    public bool ForecastDemand
+    {
+        get { lock (_gate) { return _forecastDemand; } }
+        set
+        {
+            bool trigger = false;
+            lock (_gate)
+            {
+                if (value && !_forecastDemand && _lastForecastBody is null)
+                    trigger = true;
+                _forecastDemand = value;
+            }
+            if (trigger) TriggerOptionalExtrasAsync();
+        }
+    }
+
+    public bool AirQualityDemand
+    {
+        get { lock (_gate) { return _aqiDemand; } }
+        set
+        {
+            bool trigger = false;
+            lock (_gate)
+            {
+                if (value && !_aqiDemand && _lastAqiBody is null)
+                    trigger = true;
+                _aqiDemand = value;
+            }
+            if (trigger) TriggerOptionalExtrasAsync();
+        }
+    }
+
+    private void TriggerOptionalExtrasAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_settings.ApiKey)) return;
+        System.Threading.Tasks.Task.Run(() =>
+        {
+            try { FetchOptionalExtras(); } catch { /* best-effort */ }
+        });
+    }
+
     public WeatherReading Current
     {
         get
@@ -64,7 +109,12 @@ public sealed class WeatherService
                 if (pre != WeatherState.Ok) return Empty(pre);
                 if (_invalidKey) return Empty(WeatherState.InvalidKey);
                 if (_lastBody == null) return _failures > 0 ? Empty(_lastFailure) : Empty(WeatherState.Offline);
-                WeatherReading r = WeatherParser.Parse(_lastBody, WeatherUnitsScope.Resolve(_settings.Units, _displayUnits), _settings.TextMode);
+                string effUnits = WeatherUnitsScope.Resolve(_settings.Units, _displayUnits);
+                WeatherReading r = WeatherParser.Parse(_lastBody, effUnits, _settings.TextMode);
+                var fc = _lastForecastBody is not null ? WeatherParser.ParseForecast(_lastForecastBody, effUnits, _settings.TextMode) : null;
+                var aq = _lastAqiBody is not null ? WeatherParser.ParseAirQuality(_lastAqiBody) : null;
+                if (fc is { Count: > 0 } || aq is not null)
+                    r = r with { Forecast = fc is { Count: > 0 } ? fc : null, AirQuality = aq };
                 if (_failures == 0) return r;
                 long age = _time.MonotonicMs - _lastGoodMs;
                 long limit = Math.Max(3L * _settings.RefreshMinutes, 180) * MinMs;
@@ -95,6 +145,8 @@ public sealed class WeatherService
                 _failures = 0;
                 _nextAttemptMs = long.MinValue;
                 _lastBody = null;
+                _lastForecastBody = null;
+                _lastAqiBody = null;
             }
         }
     }
@@ -172,6 +224,7 @@ public sealed class WeatherService
                     _lastGoodMs = now;
                     _failures = 0;
                     _nextAttemptMs = now + _settings.RefreshMinutes * MinMs;
+                    FetchOptionalExtras();
                     return;
                 }
                 failure = WeatherState.BadResponse;
@@ -206,5 +259,32 @@ public sealed class WeatherService
         long wait = Math.Max(backoff, Math.Min(Math.Max(retryAfterMs, 0), MaxRetryAfterMs));
         _nextAttemptMs = now + wait;
         _log.Write("weather state " + failure + " next in ms " + wait);
+    }
+
+    private void FetchOptionalExtras()
+    {
+        string uiLang = LanguageSource?.Invoke() ?? CultureInfo.CurrentUICulture.Name;
+        if (_forecastDemand)
+        {
+            try
+            {
+                using var req = new HttpRequestMessage(HttpMethod.Get, WeatherRequest.BuildForecastUri(_settings, uiLang));
+                using var resp = _client.SendAsync(req).GetAwaiter().GetResult();
+                if (resp.StatusCode == HttpStatusCode.OK)
+                    _lastForecastBody = resp.Content.ReadAsStringAsync().GetAwaiter().GetResult();
+            }
+            catch (Exception) { }
+        }
+        if (_aqiDemand)
+        {
+            try
+            {
+                using var req = new HttpRequestMessage(HttpMethod.Get, WeatherRequest.BuildAirQualityUri(_settings));
+                using var resp = _client.SendAsync(req).GetAwaiter().GetResult();
+                if (resp.StatusCode == HttpStatusCode.OK)
+                    _lastAqiBody = resp.Content.ReadAsStringAsync().GetAwaiter().GetResult();
+            }
+            catch (Exception) { }
+        }
     }
 }

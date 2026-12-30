@@ -75,8 +75,12 @@ internal static class ChartRenderer
     // Drawn samples (oldest first) and pixels per value unit; shared with the IShapeRasterizer path.
     internal static (List<double> Samples, double Scale) Series(OpenChartElement e, IReadOnlyList<double> history)
     {
-        // Original queue keeps queueLen+1 samples (M_Data Value setter), so History=48 spans the full box.
-        int count = e.Binding is null ? history.Count : Math.Max(0, e.Binding.History) + 1;
+        // Always span at least the full chart Width (ceil(Width / ColumnWidth) steps) when History > 0, capped at 512.
+        int minSteps = e.Width > 0 && e.ColumnWidth > 0
+            ? Math.Min(512, (int)Math.Ceiling((double)e.Width / e.ColumnWidth))
+            : 0;
+        int steps = e.Binding is null ? history.Count : (e.Binding.History > 0 ? Math.Max(e.Binding.History, minSteps) : 0);
+        int count = e.Binding is null ? history.Count : steps + 1;
         var samples = new List<double>();
         for (int i = Math.Max(0, history.Count - count); i < history.Count; i++) samples.Add(history[i]);
         double scale = e.Scale ?? (e.Binding is { Max: > 0 } b ? e.Height / b.Max : 1.0);

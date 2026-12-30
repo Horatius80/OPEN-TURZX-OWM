@@ -48,6 +48,12 @@ public sealed class TelemetrySampleSource : IRenderData
         ["ram.model"] = "DDR4 3600",
         ["fps.mode"] = "flip",
         ["fps.target"] = "game.exe",
+        ["weather.city"] = "Sample City",
+        ["weather.condition"] = "Sunny",
+        ["weather.wind.dir"] = "NE",
+        ["weather.sunrise"] = "06:42",
+        ["weather.sunset"] = "19:18",
+        ["weather.moon.phase"] = "Waxing Gibbous",
     };
 
     private static readonly Dictionary<string, double> FixedValues = new(StringComparer.Ordinal)
@@ -67,6 +73,11 @@ public sealed class TelemetrySampleSource : IRenderData
         ["cpu.max.load"] = 85, ["cpu.ccd1.temp"] = 64, ["cpu.ccd2.temp"] = 61,
         ["mb.vrm.temp"] = 48, ["mb.chipset.temp"] = 46,
         ["disk.health"] = 98, ["disk.read"] = 420, ["disk.write"] = 185,
+        ["weather.temp"] = 20, ["weather.feels"] = 18, ["weather.min"] = 12, ["weather.max"] = 23,
+        ["weather.humidity"] = 70, ["weather.wind"] = 3.5, ["weather.pressure"] = 1015,
+        ["weather.clouds"] = 25, ["weather.visibility"] = 10.0, ["weather.gust"] = 6.2,
+        ["weather.rain1h"] = 0.0, ["weather.aqi"] = 1, ["weather.pm25"] = 6.2,
+        ["weather.moon.age"] = 10.8, ["weather.moon.illum"] = 84,
     };
 
     private static readonly Dictionary<string, string> FixedClockText = new(StringComparer.Ordinal)
@@ -97,7 +108,16 @@ public sealed class TelemetrySampleSource : IRenderData
 
     // Sample weather: one source of truth for weather.text and the weather element (S15 6.9).
     private static readonly WeatherReading SampleWeather = new(
-        WeatherState.Ok, 20, 10, 8, 14, 70, 3.5, "NE", 2, 500, "Sunny", "wx-clear", "Sample City");
+        WeatherState.Ok, 20, 18, 12, 23, 70, 3.5, "NE", 2, 800, "Sunny", "wx-clear", "Sample City",
+        PressureHpa: 1015, CloudsPct: 25, VisibilityKm: 10.0, WindGust: 6.2,
+        SunriseUtc: 1735623720, SunsetUtc: 1735669080, Rain1hMm: 0.0,
+        Forecast: new WeatherForecastDay[]
+        {
+            new(DateOnly.FromDateTime(DateTime.Today.AddDays(1)), 13, 24, "wx-clear", "Clear", 10),
+            new(DateOnly.FromDateTime(DateTime.Today.AddDays(2)), 11, 21, "wx-partly", "Clouds", 25),
+            new(DateOnly.FromDateTime(DateTime.Today.AddDays(3)), 9, 18, "wx-rain", "Rain", 70),
+        },
+        AirQuality: new WeatherAirQuality(1, 6.2));
 
     private sealed class SampleWeatherData(TelemetrySampleSource owner) : IWeatherRenderData
     {
@@ -111,7 +131,13 @@ public sealed class TelemetrySampleSource : IRenderData
     private WeatherReading CurrentSampleWeather()
     {
         string? cond = SampleConditionSource?.Invoke();
-        return string.IsNullOrWhiteSpace(cond) ? SampleWeather : SampleWeather with { Text = cond };
+        var r = string.IsNullOrWhiteSpace(cond) ? SampleWeather : SampleWeather with { Text = cond };
+        if (_overrides.TryGetValue("weather.temp", out var t)) r = r with { Temp = t };
+        if (_overrides.TryGetValue("weather.humidity", out var h)) r = r with { Humidity = (int)Math.Round(h) };
+        if (_overrides.TryGetValue("weather.pressure", out var p)) r = r with { PressureHpa = (int)Math.Round(p) };
+        if (_overrides.TryGetValue("weather.clouds", out var c)) r = r with { CloudsPct = (int)Math.Round(c) };
+        if (_overrides.TryGetValue("weather.aqi", out var a)) r = r with { AirQuality = new WeatherAirQuality(Math.Clamp((int)Math.Round(a), 1, 5), r.AirQuality?.Pm25 ?? 6.2) };
+        return r;
     }
 
     public string DefaultWeatherText()

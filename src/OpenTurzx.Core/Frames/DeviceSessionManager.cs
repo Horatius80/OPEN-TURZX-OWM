@@ -39,6 +39,9 @@ public sealed class DeviceSessionManager : IDisposable
         public int PeriodMs { get; set; }
         public int Flip;
         public long FramesSent;
+        public long StartedAtMs;
+        public volatile bool LiveFrameSent;
+        public volatile bool StartupStopDone = true;
         public long LastCounterLogMs;
         // T100 device video start: one in-flight chain per session, newest generation wins.
         public int VideoGen;
@@ -106,6 +109,9 @@ public sealed class DeviceSessionManager : IDisposable
     private readonly HashSet<string> _stopped = new();
     private readonly Dictionary<string, Task> _videoStops = new(); // T966: a new session's video chain starts behind these
     private readonly Action<IReadOnlyCollection<TelemetryBinding>>? _demandSink;
+    private readonly Func<bool>? _isTelemetryReady;
+    private readonly Func<OpenThemeDocument, Bgra32Image>? _loadingFrameFactory;
+    private int? _globalRefreshMs;
     private bool _disposed;
     private readonly OpenTurzx.Core.Logging.RollingLog? _log;
 
@@ -118,9 +124,13 @@ public sealed class DeviceSessionManager : IDisposable
         Func<TimeSpan>? localTime = null,
         Action<IReadOnlyCollection<TelemetryBinding>>? demandSink = null,
         OpenTurzx.Core.Logging.RollingLog? log = null,
-        Func<OpenThemeDocument, (string Name, byte[] Data)?>? videoResolver = null)
+        Func<OpenThemeDocument, (string Name, byte[] Data)?>? videoResolver = null,
+        Func<bool>? isTelemetryReady = null,
+        Func<OpenThemeDocument, Bgra32Image>? loadingFrameFactory = null)
     {
         _videoResolver = videoResolver;
+        _isTelemetryReady = isTelemetryReady;
+        _loadingFrameFactory = loadingFrameFactory;
         _log = log;
         _runtime = runtime;
         _config = config;
@@ -140,6 +150,12 @@ public sealed class DeviceSessionManager : IDisposable
     public int ActiveSessionCount
     {
         get { lock (_gate) return _sessions.Count; }
+    }
+
+    // True when every active session has sent at least one live theme frame to its panel (or no sessions are active).
+    public bool AllSessionsSentFirstFrame
+    {
+        get { lock (_gate) return _sessions.Values.All(s => _loadingFrameFactory is not null ? s.LiveFrameSent : Volatile.Read(ref s.FramesSent) >= 1); }
     }
 
     public bool IsRunning(string deviceId) { lock (_gate) return _sessions.ContainsKey(deviceId); }
@@ -268,13 +284,54 @@ public sealed class DeviceSessionManager : IDisposable
         }
     }
 
+    private sealed class LoadingGateSource : IFrameSource
+    {
+        private const long MaxWaitMs = 10000;
+        private readonly IFrameSource _inner;
+        private readonly Func<bool> _isReady;
+        private readonly Func<Bgra32Image> _makeLoading;
+        private readonly ITimeSource _clock;
+        private readonly long _startedAt;
+        private readonly Action _onLive;
+        private Bgra32Image? _loading;
+        private bool _released;
+
+        public LoadingGateSource(IFrameSource inner, Func<bool> isReady, Func<Bgra32Image> makeLoading, ITimeSource clock, long startedAt, Action onLive)
+        {
+            _inner = inner;
+            _isReady = isReady;
+            _makeLoading = makeLoading;
+            _clock = clock;
+            _startedAt = startedAt;
+            _onLive = onLive;
+        }
+
+        public Bgra32Image RenderNext()
+        {
+            if (!_released)
+            {
+                if (!_isReady() && _clock.MonotonicMs - _startedAt < MaxWaitMs)
+                    return _loading ??= _makeLoading();
+                _released = true;
+            }
+            Bgra32Image img = _inner.RenderNext();
+            _onLive();
+            return img;
+        }
+    }
+
     // T101: one place for every theme (re)build: video flag -> controller, inner source overlay mode, guard wrap.
-    private IFrameSource BuildSource(string id, FramePipelineController controller, OpenThemeDocument theme, FrameRenderOptions options)
+    private IFrameSource BuildSource(string id, FramePipelineController controller, OpenThemeDocument theme, FrameRenderOptions options, Session? loadingSession = null)
     {
         controller.SetThemeHasVideo(theme.Elements.Any(e => e is OpenVideoElement && e.Visible));
         IFrameSource inner = _sourceFactory(theme, options);
         if (inner is ThemeFrameSource tfs) tfs.OverlayMode = () => controller.ThemeHasVideo;
-        return WrapSource(id, inner, theme);
+        IFrameSource wrapped = WrapSource(id, inner, theme);
+        if (loadingSession is not null && _isTelemetryReady is not null && _loadingFrameFactory is not null)
+        {
+            return new LoadingGateSource(wrapped, () => loadingSession.StartupStopDone && _isTelemetryReady(), () => _loadingFrameFactory(theme), _clock, loadingSession.StartedAtMs, () => loadingSession.LiveFrameSent = true);
+        }
+        return wrapped;
     }
 
     private IFrameSource WrapSource(string id, IFrameSource inner, OpenThemeDocument theme) =>
@@ -332,6 +389,31 @@ public sealed class DeviceSessionManager : IDisposable
             s.Flip = flip & 3;
         }
     }
+
+    // Global display refresh cadence (1000 ms = 1 FPS, 250 ms = 4 FPS); clamped per device to link.MinPeriodMs.
+    public void ApplyGlobalRefreshMs(int refreshMs)
+    {
+        int clamped = Math.Max(250, refreshMs);
+        lock (_gate)
+        {
+            _globalRefreshMs = clamped;
+            if (_disposed) return;
+            foreach (Session s in _sessions.Values)
+            {
+                int p = Math.Max(clamped, s.Link.MinPeriodMs);
+                s.Controller.SetRefreshMs(p);
+                if (p != s.PeriodMs)
+                {
+                    s.Timer?.Dispose();
+                    s.PeriodMs = p;
+                    s.Timer = _scheduler.Every(TimeSpan.FromMilliseconds(p), () => TickSession(s));
+                }
+            }
+        }
+    }
+
+    private int ResolvePeriodMs(OpenThemeDocument? theme, IDeviceLink link) =>
+        _globalRefreshMs is int g ? Math.Max(g, link.MinPeriodMs) : SessionPacing.IntervalMs(theme, link);
 
     // S08 SCOPE3: global units change reaches running sessions; new source from the next frame, no reconnect, no link op.
     public void ApplyGlobalUnits(bool imperial)
@@ -399,9 +481,11 @@ public sealed class DeviceSessionManager : IDisposable
             }
         };
         var counting = new CountingLink(link, m => Log(Info, m + " " + rid), m => WarnLimited(id, m + " " + rid), replayVideo, replayVideo);
+        int initialPeriod = ResolvePeriodMs(cfg.Theme, link);
         var controller = new FramePipelineController(_clock, _localTime, counting, cfg.Settings,
+            pacing: new FramePacingOptions(RefreshMs: initialPeriod),
             tickLog: m => Log(OpenTurzx.Core.Logging.LogLevel.Debug, m + " " + rid));
-        var s = new Session(link, controller, cfg) { Theme = cfg.Theme, Flip = cfg.Flip & 3, LastCounterLogMs = _clock.MonotonicMs };
+        var s = new Session(link, controller, cfg) { Theme = cfg.Theme, Flip = cfg.Flip & 3, StartedAtMs = _clock.MonotonicMs, LastCounterLogMs = _clock.MonotonicMs };
         if (_videoStops.TryGetValue(id, out Task? pendingStop)) s.VideoTask = pendingStop;
         sess = s;
         counting.Owner = s;
@@ -409,10 +493,10 @@ public sealed class DeviceSessionManager : IDisposable
         Log(Info, $"session start {rid} theme={cfg.Theme?.Name ?? "none"}");
         _sessions[id] = s;
         if (cfg.Schedule is { Count: > 0 }) controller.SetSchedule(cfg.Schedule);
-        controller.Start(cfg.Theme is null ? null : BuildSource(id, controller, cfg.Theme, cfg.RenderOptions ?? new FrameRenderOptions()), cfg.RotationDegrees);
+        controller.Start(cfg.Theme is null ? null : BuildSource(id, controller, cfg.Theme, cfg.RenderOptions ?? new FrameRenderOptions(), loadingSession: s), cfg.RotationDegrees);
         if (cfg.Theme is { } startTheme) StartThemeVideoAsync(id, s, startTheme);
         if (cfg.Brightness != 100) controller.SetBrightness(cfg.Brightness);
-        s.PeriodMs = SessionPacing.IntervalMs(cfg.Theme, link);
+        s.PeriodMs = initialPeriod;
         s.Timer = _scheduler.Every(TimeSpan.FromMilliseconds(s.PeriodMs), () => TickSession(s));
     }
 
@@ -438,6 +522,10 @@ public sealed class DeviceSessionManager : IDisposable
         lock (_gate)
         {
             if (_disposed || s.Timer is null || !_sessions.ContainsValue(s)) return;
+            // When no loading screen factory is provided, hold Frame #1 briefly until telemetry is ready.
+            if (_loadingFrameFactory is null && Volatile.Read(ref s.FramesSent) == 0 && _isTelemetryReady is not null
+                && _clock.MonotonicMs - s.StartedAtMs < 5000 && !_isTelemetryReady())
+                return;
             s.Controller.Tick();
             long now = _clock.MonotonicMs;
             if (now - s.LastCounterLogMs >= 60000)
@@ -476,6 +564,7 @@ public sealed class DeviceSessionManager : IDisposable
         }
         s.VideoTheme = name is null ? null : theme;
         s.StopSent = name is null;
+        if (name is null && !s.LiveFrameSent) s.StartupStopDone = false;
         bool wide = SerialPanelTable.ByName(LinkSeams.Find<IDeviceIdentity>(s.Link)?.PanelName ?? "")?.WideGate == true;
         int gen = Interlocked.Increment(ref s.VideoGen);
         Task prev = s.VideoTask;
@@ -486,9 +575,20 @@ public sealed class DeviceSessionManager : IDisposable
             {
                 try { await prev.ConfigureAwait(false); } catch (OperationCanceledException) { }
                 if (gen != Volatile.Read(ref s.VideoGen) || ct.IsCancellationRequested) return;
-                if (name is null) { await file.StopAsync(ct).ConfigureAwait(false); RequestFull(); return; }
-                // The device blends the overlay on a running video: wait (bounded) for the first frame of this session.
-                for (int i = 0; i < 500 && Volatile.Read(ref s.FramesSent) < 1; i++) await Task.Delay(10, ct).ConfigureAwait(false);
+                if (name is null)
+                {
+                    // Run StopAsync while the LOADING screen is on the panel (after Frame #1), so the live theme never freezes after switching.
+                    for (int i = 0; i < 200 && Volatile.Read(ref s.FramesSent) < 1; i++)
+                        await Task.Delay(10, ct).ConfigureAwait(false);
+                    if (gen != Volatile.Read(ref s.VideoGen) || ct.IsCancellationRequested) return;
+                    try { await file.StopAsync(ct).ConfigureAwait(false); }
+                    finally { s.StartupStopDone = true; }
+                    if (s.LiveFrameSent || _loadingFrameFactory is null) RequestFull();
+                    return;
+                }
+                // The device blends the overlay on a running video: wait (bounded) for the first live frame of this session.
+                for (int i = 0; i < 400 && !(_loadingFrameFactory is not null ? s.LiveFrameSent : Volatile.Read(ref s.FramesSent) >= 1); i++)
+                    await Task.Delay(25, ct).ConfigureAwait(false);
                 if (gen != Volatile.Read(ref s.VideoGen)) return;
                 StorageInfo? st = await file.ReadStorageAsync(ct).ConfigureAwait(false);
                 bool sd = st is { SdTotal: > 1024 };
@@ -524,8 +624,8 @@ public sealed class DeviceSessionManager : IDisposable
                 await Task.Delay(100, ct).ConfigureAwait(false);
                 RequestFull();
             }
-            catch (OperationCanceledException) { }
-            catch (Exception e) { VideoFailed("video start failed: " + e.GetType().Name); }
+            catch (OperationCanceledException) { s.StartupStopDone = true; }
+            catch (Exception e) { s.StartupStopDone = true; VideoFailed("video start failed: " + e.GetType().Name); }
         });
 
         void RequestFull()
@@ -585,7 +685,8 @@ public sealed class DeviceSessionManager : IDisposable
             s.Config = s.Config with { RenderOptions = resetOpts };
             s.Controller.ApplyTheme(BuildSource(deviceId, s.Controller, theme, resetOpts), s.Config.RotationDegrees);
             StartThemeVideoAsync(deviceId, s, theme);
-            int p = SessionPacing.IntervalMs(theme, s.Link);
+            int p = ResolvePeriodMs(theme, s.Link);
+            s.Controller.SetRefreshMs(p);
             if (p != s.PeriodMs)
             {
                 s.Timer?.Dispose();

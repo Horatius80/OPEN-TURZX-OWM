@@ -1,0 +1,6777 @@
+{
+  "schemaVersion": "1.0",
+  "name": "2Future_HUD",
+  "author": "",
+  "canvas": {
+    "width": 1920,
+    "height": 480
+  },
+  "background": "#000000",
+  "refreshMs": 250,
+  "videoFrameRate": 0,
+  "preview": "assets/2e1312e5440e8e5707945b35fb082c63.png",
+  "layers": [
+    {
+      "id": "bg",
+      "name": "Pozadí",
+      "visible": true,
+      "isBackground": true
+    },
+    {
+      "id": "layer-1",
+      "name": "Grafika",
+      "visible": true,
+      "collapsed": true
+    },
+    {
+      "id": "layer-2",
+      "name": "Texty a data",
+      "visible": true,
+      "collapsed": true
+    }
+  ],
+  "elements": [
+    {
+      "kind": "video",
+      "id": "e001",
+      "title": "Animation_",
+      "x": 0,
+      "y": 0,
+      "visible": true,
+      "layerId": "bg",
+      "rotation": 0,
+      "alpha": 255,
+      "still": "assets/d57f896b569f339f5033ac1187c80dde.png",
+      "externalPath": null,
+      "fit": "cover",
+      "cropX": 0,
+      "cropY": 0,
+      "cropW": 0,
+      "cropH": 0,
+      "turn": 0,
+      "portraitMode": true,
+      "legacy": {
+        "class": "GraphAnimation",
+        "typeName": "Animation",
+        "members": {
+          "hide": false,
+          "enabled": false,
+          "useGradient": false,
+          "revert": false,
+          "fahrenheit": false,
+          "SubTypeName": null,
+          "FilePath": "G:\\系统测试\\88inch\\video\\2.mp4",
+          "direction": 0,
+          "ration": 1,
+          "midLevel": 56,
+          "SWith": 0,
+          "SHeight": 0,
+          "step": 0.02,
+          "zoom_rate": 1,
+          "videoName": null,
+          "crop": {
+            "ret": 0,
+            "rotate": 0
+          }
+        },
+        "assets": {
+          "S_bitmap": "assets/f7963a24b3fa353a55a0ba59a5694bdb.png",
+          "O_bitmap": "assets/f7963a24b3fa353a55a0ba59a5694bdb.png"
+        }
+      },
+      "source": "assets/2Future_HUD.mp4"
+    },
+    {
+      "kind": "bar",
+      "id": "e003",
+      "title": "Status Bar--DriveUsage_C",
+      "x": 680,
+      "y": 19,
+      "visible": true,
+      "layerId": "layer-1",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "DRVLOAD",
+        "sub": "C",
+        "min": 0,
+        "max": 100,
+        "invert": false,
+        "showUnit": true,
+        "fahrenheit": false,
+        "history": 10
+      },
+      "direction": "ltr",
+      "length": 114,
+      "thickness": 5,
+      "cornerRadius": 2,
+      "borderWidth": 1,
+      "trackVisible": false,
+      "trackFilled": false,
+      "fillColor": "#80FFFF",
+      "trackColor": "#80FFFF",
+      "fillAlpha": 255,
+      "trackAlpha": 255,
+      "legacy": {
+        "class": "GraphStatuBar",
+        "typeName": "StatuBar",
+        "members": {
+          "hide": false,
+          "enabled": false,
+          "useGradient": false,
+          "revert": false,
+          "fahrenheit": false,
+          "SubTypeName": null,
+          "direction": 0,
+          "width": 114,
+          "height": 5,
+          "ownUseGradient": false,
+          "useSubsection": false,
+          "SplitBlockWidth": 0,
+          "SplitBlankWidth": 0
+        },
+        "mdata": {
+          "content": null,
+          "queueLen": 10,
+          "SubName": "C",
+          "Rate": 0.39,
+          "Sanma_Eng_Name": "DriveUsage",
+          "b_DataName": null,
+          "DisplayName": "DriveUsage",
+          "ValueWithUnit": "88%",
+          "_Value": "88",
+          "_IsEnabled": true,
+          "AcceptDataList": [
+            "CPUTEMP",
+            "CPUCLOCK",
+            "CPULOAD",
+            "CPUPWR",
+            "GPUTEMP",
+            "GPURAMLOAD",
+            "GPULOAD",
+            "GPUCLOCK",
+            "GPUPWR",
+            "CPUFAN",
+            "GPUFAN",
+            "RAMVALID",
+            "RAMLOAD",
+            "DRVLOAD",
+            "HDDTEMP",
+            "HDDUSED",
+            "WATERPUMP",
+            "CASEFAN1",
+            "CASEFAN2",
+            "Volume"
+          ],
+          "DataName": "DRVLOAD",
+          "ShowUnit": true,
+          "DataQueue": []
+        },
+        "colors": {
+          "FrontColor": {
+            "name": null,
+            "value": 4286644223,
+            "knownColor": 0,
+            "state": 2
+          },
+          "BackColor": {
+            "name": null,
+            "value": 4286644223,
+            "knownColor": 0,
+            "state": 2
+          },
+          "GradientColor": {
+            "name": null,
+            "value": 0,
+            "knownColor": 66,
+            "state": 1
+          }
+        }
+      }
+    },
+    {
+      "kind": "bar",
+      "id": "e005",
+      "title": "Status Bar--DriveUsage_D",
+      "x": 1125,
+      "y": 19,
+      "visible": true,
+      "layerId": "layer-1",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "DRVLOAD",
+        "sub": "D",
+        "min": 0,
+        "max": 100,
+        "invert": false,
+        "showUnit": true,
+        "fahrenheit": false,
+        "history": 10
+      },
+      "direction": "rtl",
+      "length": 114,
+      "thickness": 5,
+      "cornerRadius": 2,
+      "borderWidth": 1,
+      "trackVisible": false,
+      "trackFilled": false,
+      "fillColor": "#80FFFF",
+      "trackColor": "#80FFFF",
+      "fillAlpha": 255,
+      "trackAlpha": 255,
+      "legacy": {
+        "class": "GraphStatuBar",
+        "typeName": "StatuBar",
+        "members": {
+          "hide": false,
+          "enabled": false,
+          "useGradient": false,
+          "revert": false,
+          "fahrenheit": false,
+          "SubTypeName": null,
+          "direction": 1,
+          "width": 114,
+          "height": 5,
+          "ownUseGradient": false,
+          "useSubsection": false,
+          "SplitBlockWidth": 0,
+          "SplitBlankWidth": 0
+        },
+        "mdata": {
+          "content": null,
+          "queueLen": 10,
+          "SubName": "D",
+          "Rate": 0.72,
+          "Sanma_Eng_Name": "DriveUsage",
+          "b_DataName": null,
+          "DisplayName": "DriveUsage",
+          "ValueWithUnit": "88%",
+          "_Value": "88",
+          "_IsEnabled": true,
+          "AcceptDataList": [
+            "CPUTEMP",
+            "CPUCLOCK",
+            "CPULOAD",
+            "CPUPWR",
+            "GPUTEMP",
+            "GPURAMLOAD",
+            "GPULOAD",
+            "GPUCLOCK",
+            "GPUPWR",
+            "CPUFAN",
+            "GPUFAN",
+            "RAMVALID",
+            "RAMLOAD",
+            "DRVLOAD",
+            "HDDTEMP",
+            "HDDUSED",
+            "WATERPUMP",
+            "CASEFAN1",
+            "CASEFAN2",
+            "Volume"
+          ],
+          "DataName": "DRVLOAD",
+          "ShowUnit": true,
+          "DataQueue": []
+        },
+        "colors": {
+          "FrontColor": {
+            "name": null,
+            "value": 4286644223,
+            "knownColor": 0,
+            "state": 2
+          },
+          "BackColor": {
+            "name": null,
+            "value": 4286644223,
+            "knownColor": 0,
+            "state": 2
+          },
+          "GradientColor": {
+            "name": null,
+            "value": 0,
+            "knownColor": 66,
+            "state": 1
+          }
+        }
+      }
+    },
+    {
+      "kind": "bar",
+      "id": "e007",
+      "title": "Status Bar--DriveUsage_E",
+      "x": 16,
+      "y": 455,
+      "visible": true,
+      "layerId": "layer-1",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "DRVLOAD",
+        "sub": "E",
+        "min": 0,
+        "max": 100,
+        "invert": false,
+        "showUnit": true,
+        "fahrenheit": false,
+        "history": 10
+      },
+      "direction": "rtl",
+      "length": 114,
+      "thickness": 5,
+      "cornerRadius": 2,
+      "borderWidth": 1,
+      "trackVisible": false,
+      "trackFilled": false,
+      "fillColor": "#80FFFF",
+      "trackColor": "#80FFFF",
+      "fillAlpha": 255,
+      "trackAlpha": 255,
+      "legacy": {
+        "class": "GraphStatuBar",
+        "typeName": "StatuBar",
+        "members": {
+          "hide": false,
+          "enabled": false,
+          "useGradient": false,
+          "revert": false,
+          "fahrenheit": false,
+          "SubTypeName": null,
+          "direction": 1,
+          "width": 114,
+          "height": 5,
+          "ownUseGradient": false,
+          "useSubsection": false,
+          "SplitBlockWidth": 0,
+          "SplitBlankWidth": 0
+        },
+        "mdata": {
+          "content": null,
+          "queueLen": 10,
+          "SubName": "E",
+          "Rate": 0,
+          "Sanma_Eng_Name": "DriveUsage",
+          "b_DataName": null,
+          "DisplayName": "DriveUsage",
+          "ValueWithUnit": "88%",
+          "_Value": "88",
+          "_IsEnabled": true,
+          "AcceptDataList": [
+            "CPUTEMP",
+            "CPUCLOCK",
+            "CPULOAD",
+            "CPUPWR",
+            "GPUTEMP",
+            "GPURAMLOAD",
+            "GPULOAD",
+            "GPUCLOCK",
+            "GPUPWR",
+            "CPUFAN",
+            "GPUFAN",
+            "RAMVALID",
+            "RAMLOAD",
+            "DRVLOAD",
+            "HDDTEMP",
+            "HDDUSED",
+            "WATERPUMP",
+            "CASEFAN1",
+            "CASEFAN2",
+            "Volume"
+          ],
+          "DataName": "DRVLOAD",
+          "ShowUnit": true,
+          "DataQueue": []
+        },
+        "colors": {
+          "FrontColor": {
+            "name": null,
+            "value": 4286644223,
+            "knownColor": 0,
+            "state": 2
+          },
+          "BackColor": {
+            "name": null,
+            "value": 4286644223,
+            "knownColor": 0,
+            "state": 2
+          },
+          "GradientColor": {
+            "name": null,
+            "value": 0,
+            "knownColor": 66,
+            "state": 1
+          }
+        }
+      }
+    },
+    {
+      "kind": "bar",
+      "id": "e009",
+      "title": "Status Bar--DriveUsage_F",
+      "x": 332,
+      "y": 455,
+      "visible": true,
+      "layerId": "layer-1",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "DRVLOAD",
+        "sub": "F",
+        "min": 0,
+        "max": 100,
+        "invert": false,
+        "showUnit": true,
+        "fahrenheit": false,
+        "history": 10
+      },
+      "direction": "ltr",
+      "length": 114,
+      "thickness": 5,
+      "cornerRadius": 2,
+      "borderWidth": 1,
+      "trackVisible": false,
+      "trackFilled": false,
+      "fillColor": "#80FFFF",
+      "trackColor": "#80FFFF",
+      "fillAlpha": 255,
+      "trackAlpha": 255,
+      "legacy": {
+        "class": "GraphStatuBar",
+        "typeName": "StatuBar",
+        "members": {
+          "hide": false,
+          "enabled": false,
+          "useGradient": false,
+          "revert": false,
+          "fahrenheit": false,
+          "SubTypeName": null,
+          "direction": 0,
+          "width": 114,
+          "height": 5,
+          "ownUseGradient": false,
+          "useSubsection": false,
+          "SplitBlockWidth": 0,
+          "SplitBlankWidth": 0
+        },
+        "mdata": {
+          "content": null,
+          "queueLen": 10,
+          "SubName": "F",
+          "Rate": 0,
+          "Sanma_Eng_Name": "DriveUsage",
+          "b_DataName": null,
+          "DisplayName": "DriveUsage",
+          "ValueWithUnit": "88%",
+          "_Value": "88",
+          "_IsEnabled": true,
+          "AcceptDataList": [
+            "CPUTEMP",
+            "CPUCLOCK",
+            "CPULOAD",
+            "CPUPWR",
+            "GPUTEMP",
+            "GPURAMLOAD",
+            "GPULOAD",
+            "GPUCLOCK",
+            "GPUPWR",
+            "CPUFAN",
+            "GPUFAN",
+            "RAMVALID",
+            "RAMLOAD",
+            "DRVLOAD",
+            "HDDTEMP",
+            "HDDUSED",
+            "WATERPUMP",
+            "CASEFAN1",
+            "CASEFAN2",
+            "Volume"
+          ],
+          "DataName": "DRVLOAD",
+          "ShowUnit": true,
+          "DataQueue": []
+        },
+        "colors": {
+          "FrontColor": {
+            "name": null,
+            "value": 4286644223,
+            "knownColor": 0,
+            "state": 2
+          },
+          "BackColor": {
+            "name": null,
+            "value": 4286644223,
+            "knownColor": 0,
+            "state": 2
+          },
+          "GradientColor": {
+            "name": null,
+            "value": 0,
+            "knownColor": 66,
+            "state": 1
+          }
+        }
+      }
+    },
+    {
+      "kind": "bar",
+      "id": "e011",
+      "title": "Status Bar--DriveUsage_G",
+      "x": 1475,
+      "y": 454,
+      "visible": true,
+      "layerId": "layer-1",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "DRVLOAD",
+        "sub": "G",
+        "min": 0,
+        "max": 100,
+        "invert": false,
+        "showUnit": true,
+        "fahrenheit": false,
+        "history": 10
+      },
+      "direction": "rtl",
+      "length": 114,
+      "thickness": 5,
+      "cornerRadius": 2,
+      "borderWidth": 1,
+      "trackVisible": false,
+      "trackFilled": false,
+      "fillColor": "#80FFFF",
+      "trackColor": "#80FFFF",
+      "fillAlpha": 255,
+      "trackAlpha": 255,
+      "legacy": {
+        "class": "GraphStatuBar",
+        "typeName": "StatuBar",
+        "members": {
+          "hide": false,
+          "enabled": false,
+          "useGradient": false,
+          "revert": false,
+          "fahrenheit": false,
+          "SubTypeName": null,
+          "direction": 1,
+          "width": 114,
+          "height": 5,
+          "ownUseGradient": false,
+          "useSubsection": false,
+          "SplitBlockWidth": 0,
+          "SplitBlankWidth": 0
+        },
+        "mdata": {
+          "content": null,
+          "queueLen": 10,
+          "SubName": "G",
+          "Rate": 0,
+          "Sanma_Eng_Name": "DriveUsage",
+          "b_DataName": null,
+          "DisplayName": "DriveUsage",
+          "ValueWithUnit": "88%",
+          "_Value": "88",
+          "_IsEnabled": true,
+          "AcceptDataList": [
+            "CPUTEMP",
+            "CPUCLOCK",
+            "CPULOAD",
+            "CPUPWR",
+            "GPUTEMP",
+            "GPURAMLOAD",
+            "GPULOAD",
+            "GPUCLOCK",
+            "GPUPWR",
+            "CPUFAN",
+            "GPUFAN",
+            "RAMVALID",
+            "RAMLOAD",
+            "DRVLOAD",
+            "HDDTEMP",
+            "HDDUSED",
+            "WATERPUMP",
+            "CASEFAN1",
+            "CASEFAN2",
+            "Volume"
+          ],
+          "DataName": "DRVLOAD",
+          "ShowUnit": true,
+          "DataQueue": []
+        },
+        "colors": {
+          "FrontColor": {
+            "name": null,
+            "value": 4286644223,
+            "knownColor": 0,
+            "state": 2
+          },
+          "BackColor": {
+            "name": null,
+            "value": 4286644223,
+            "knownColor": 0,
+            "state": 2
+          },
+          "GradientColor": {
+            "name": null,
+            "value": 0,
+            "knownColor": 66,
+            "state": 1
+          }
+        }
+      }
+    },
+    {
+      "kind": "bar",
+      "id": "e013",
+      "title": "Status Bar--DriveUsage_X",
+      "x": 1790,
+      "y": 455,
+      "visible": true,
+      "layerId": "layer-1",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "DRVLOAD",
+        "sub": "X",
+        "min": 0,
+        "max": 100,
+        "invert": false,
+        "showUnit": true,
+        "fahrenheit": false,
+        "history": 10
+      },
+      "direction": "ltr",
+      "length": 114,
+      "thickness": 5,
+      "cornerRadius": 2,
+      "borderWidth": 1,
+      "trackVisible": false,
+      "trackFilled": false,
+      "fillColor": "#80FFFF",
+      "trackColor": "#80FFFF",
+      "fillAlpha": 255,
+      "trackAlpha": 255,
+      "legacy": {
+        "class": "GraphStatuBar",
+        "typeName": "StatuBar",
+        "members": {
+          "hide": false,
+          "enabled": false,
+          "useGradient": false,
+          "revert": false,
+          "fahrenheit": false,
+          "SubTypeName": null,
+          "direction": 0,
+          "width": 114,
+          "height": 5,
+          "ownUseGradient": false,
+          "useSubsection": false,
+          "SplitBlockWidth": 0,
+          "SplitBlankWidth": 0
+        },
+        "mdata": {
+          "content": null,
+          "queueLen": 10,
+          "SubName": "X",
+          "Rate": 0.84,
+          "Sanma_Eng_Name": "DriveUsage",
+          "b_DataName": null,
+          "DisplayName": "DriveUsage",
+          "ValueWithUnit": "88%",
+          "_Value": "88",
+          "_IsEnabled": true,
+          "AcceptDataList": [
+            "CPUTEMP",
+            "CPUCLOCK",
+            "CPULOAD",
+            "CPUPWR",
+            "GPUTEMP",
+            "GPURAMLOAD",
+            "GPULOAD",
+            "GPUCLOCK",
+            "GPUPWR",
+            "CPUFAN",
+            "GPUFAN",
+            "RAMVALID",
+            "RAMLOAD",
+            "DRVLOAD",
+            "HDDTEMP",
+            "HDDUSED",
+            "WATERPUMP",
+            "CASEFAN1",
+            "CASEFAN2",
+            "Volume"
+          ],
+          "DataName": "DRVLOAD",
+          "ShowUnit": true,
+          "DataQueue": []
+        },
+        "colors": {
+          "FrontColor": {
+            "name": null,
+            "value": 4286644223,
+            "knownColor": 0,
+            "state": 2
+          },
+          "BackColor": {
+            "name": null,
+            "value": 4286644223,
+            "knownColor": 0,
+            "state": 2
+          },
+          "GradientColor": {
+            "name": null,
+            "value": 0,
+            "knownColor": 66,
+            "state": 1
+          }
+        }
+      }
+    },
+    {
+      "kind": "bar",
+      "id": "e019",
+      "title": "Status Bar--Volume",
+      "x": 1690,
+      "y": 24,
+      "visible": true,
+      "layerId": "layer-1",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "Volume",
+        "sub": "",
+        "min": 0,
+        "max": 100,
+        "invert": false,
+        "showUnit": true,
+        "fahrenheit": false,
+        "history": 10
+      },
+      "direction": "ltr",
+      "length": 100,
+      "thickness": 18,
+      "cornerRadius": 3,
+      "borderWidth": 1,
+      "trackVisible": true,
+      "trackFilled": false,
+      "fillColor": "#80FFFF",
+      "trackColor": "#80FFFF",
+      "fillAlpha": 255,
+      "trackAlpha": 255,
+      "segments": {
+        "length": 0,
+        "gap": 0
+      },
+      "legacy": {
+        "class": "GraphStatuBar",
+        "typeName": "StatuBar",
+        "members": {
+          "hide": false,
+          "enabled": false,
+          "useGradient": false,
+          "revert": false,
+          "fahrenheit": false,
+          "SubTypeName": null,
+          "direction": 0,
+          "width": 100,
+          "height": 18,
+          "ownUseGradient": false,
+          "useSubsection": true,
+          "SplitBlockWidth": 0,
+          "SplitBlankWidth": 0
+        },
+        "mdata": {
+          "content": null,
+          "queueLen": 10,
+          "SubName": null,
+          "Rate": 0.3,
+          "Sanma_Eng_Name": "Volume",
+          "b_DataName": null,
+          "DisplayName": "Volume",
+          "ValueWithUnit": "100%",
+          "_Value": "100",
+          "_IsEnabled": true,
+          "AcceptDataList": [
+            "CPUTEMP",
+            "CPUCLOCK",
+            "CPULOAD",
+            "CPUPWR",
+            "GPUTEMP",
+            "GPURAMLOAD",
+            "GPULOAD",
+            "GPUCLOCK",
+            "GPUPWR",
+            "CPUFAN",
+            "GPUFAN",
+            "RAMVALID",
+            "RAMLOAD",
+            "DRVLOAD",
+            "HDDTEMP",
+            "HDDUSED",
+            "WATERPUMP",
+            "CASEFAN1",
+            "CASEFAN2",
+            "Volume"
+          ],
+          "DataName": "Volume",
+          "ShowUnit": true,
+          "DataQueue": []
+        },
+        "colors": {
+          "FrontColor": {
+            "name": null,
+            "value": 4286644223,
+            "knownColor": 0,
+            "state": 2
+          },
+          "BackColor": {
+            "name": null,
+            "value": 4286644223,
+            "knownColor": 0,
+            "state": 2
+          },
+          "GradientColor": {
+            "name": null,
+            "value": 0,
+            "knownColor": 66,
+            "state": 1
+          }
+        }
+      }
+    },
+    {
+      "kind": "bar",
+      "id": "e023",
+      "title": "Status Bar--Cpu Power",
+      "x": 460,
+      "y": 94,
+      "visible": true,
+      "layerId": "layer-1",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "CPUPWR",
+        "sub": "",
+        "min": 0,
+        "max": 500,
+        "invert": false,
+        "showUnit": true,
+        "fahrenheit": false,
+        "history": 10
+      },
+      "direction": "rtl",
+      "length": 100,
+      "thickness": 25,
+      "cornerRadius": 0,
+      "borderWidth": 0,
+      "trackVisible": false,
+      "trackFilled": false,
+      "fillColor": "#80FFFF",
+      "trackColor": "#000000",
+      "fillAlpha": 255,
+      "trackAlpha": 255,
+      "segments": {
+        "length": 0,
+        "gap": 0
+      },
+      "legacy": {
+        "class": "GraphStatuBar",
+        "typeName": "StatuBar",
+        "members": {
+          "hide": false,
+          "enabled": false,
+          "useGradient": false,
+          "revert": false,
+          "fahrenheit": false,
+          "SubTypeName": null,
+          "direction": 1,
+          "width": 100,
+          "height": 25,
+          "ownUseGradient": false,
+          "useSubsection": true,
+          "SplitBlockWidth": 0,
+          "SplitBlankWidth": 0
+        },
+        "mdata": {
+          "content": null,
+          "queueLen": 10,
+          "SubName": null,
+          "Rate": 0.096,
+          "Sanma_Eng_Name": "Cpu Power",
+          "b_DataName": null,
+          "DisplayName": "Cpu Power",
+          "ValueWithUnit": "200W",
+          "_Value": "200",
+          "_IsEnabled": true,
+          "AcceptDataList": [
+            "CPUTEMP",
+            "CPUCLOCK",
+            "CPULOAD",
+            "CPUPWR",
+            "GPUTEMP",
+            "GPURAMLOAD",
+            "GPULOAD",
+            "GPUCLOCK",
+            "GPUPWR",
+            "CPUFAN",
+            "GPUFAN",
+            "RAMVALID",
+            "RAMLOAD",
+            "DRVLOAD",
+            "HDDTEMP",
+            "HDDUSED",
+            "WATERPUMP",
+            "CASEFAN1",
+            "CASEFAN2",
+            "Volume"
+          ],
+          "DataName": "CPUPWR",
+          "ShowUnit": true,
+          "DataQueue": []
+        },
+        "colors": {
+          "FrontColor": {
+            "name": null,
+            "value": 4286644223,
+            "knownColor": 0,
+            "state": 2
+          },
+          "BackColor": {
+            "name": null,
+            "value": 0,
+            "knownColor": 35,
+            "state": 1
+          },
+          "GradientColor": {
+            "name": null,
+            "value": 4286644223,
+            "knownColor": 0,
+            "state": 2
+          }
+        }
+      }
+    },
+    {
+      "kind": "bar",
+      "id": "e027",
+      "title": "Status Bar--GPU POWER",
+      "x": 1360,
+      "y": 94,
+      "visible": true,
+      "layerId": "layer-1",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "GPUPWR",
+        "sub": "",
+        "min": 0,
+        "max": 500,
+        "invert": false,
+        "showUnit": true,
+        "fahrenheit": false,
+        "history": 10
+      },
+      "direction": "ltr",
+      "length": 100,
+      "thickness": 25,
+      "cornerRadius": 0,
+      "borderWidth": 1,
+      "trackVisible": false,
+      "trackFilled": false,
+      "fillColor": "#80FFFF",
+      "trackColor": "#000000",
+      "fillAlpha": 255,
+      "trackAlpha": 255,
+      "segments": {
+        "length": 0,
+        "gap": 0
+      },
+      "legacy": {
+        "class": "GraphStatuBar",
+        "typeName": "StatuBar",
+        "members": {
+          "hide": false,
+          "enabled": false,
+          "useGradient": false,
+          "revert": false,
+          "fahrenheit": false,
+          "SubTypeName": null,
+          "direction": 0,
+          "width": 100,
+          "height": 25,
+          "ownUseGradient": false,
+          "useSubsection": true,
+          "SplitBlockWidth": 0,
+          "SplitBlankWidth": 0
+        },
+        "mdata": {
+          "content": null,
+          "queueLen": 10,
+          "SubName": null,
+          "Rate": 0.102,
+          "Sanma_Eng_Name": "GPU POWER",
+          "b_DataName": null,
+          "DisplayName": "GPU POWER",
+          "ValueWithUnit": "200W",
+          "_Value": "200",
+          "_IsEnabled": true,
+          "AcceptDataList": [
+            "CPUTEMP",
+            "CPUCLOCK",
+            "CPULOAD",
+            "CPUPWR",
+            "GPUTEMP",
+            "GPURAMLOAD",
+            "GPULOAD",
+            "GPUCLOCK",
+            "GPUPWR",
+            "CPUFAN",
+            "GPUFAN",
+            "RAMVALID",
+            "RAMLOAD",
+            "DRVLOAD",
+            "HDDTEMP",
+            "HDDUSED",
+            "WATERPUMP",
+            "CASEFAN1",
+            "CASEFAN2",
+            "Volume"
+          ],
+          "DataName": "GPUPWR",
+          "ShowUnit": true,
+          "DataQueue": []
+        },
+        "colors": {
+          "FrontColor": {
+            "name": null,
+            "value": 4286644223,
+            "knownColor": 0,
+            "state": 2
+          },
+          "BackColor": {
+            "name": null,
+            "value": 0,
+            "knownColor": 35,
+            "state": 1
+          },
+          "GradientColor": {
+            "name": null,
+            "value": 4286644223,
+            "knownColor": 0,
+            "state": 2
+          }
+        }
+      }
+    },
+    {
+      "kind": "ring",
+      "id": "e032",
+      "title": "Curved Bar--Cpu Usage",
+      "x": 757,
+      "y": 37,
+      "visible": true,
+      "layerId": "layer-1",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "CPULOAD",
+        "sub": "",
+        "min": 0,
+        "max": 100,
+        "invert": false,
+        "showUnit": true,
+        "fahrenheit": false,
+        "history": 10
+      },
+      "diameter": 405,
+      "thickness": 10,
+      "startAngle": 180,
+      "sweep": 360,
+      "reverse": false,
+      "roundCaps": false,
+      "trackVisible": false,
+      "fillColor": "#80F2FF",
+      "trackColor": "#D3D3D3",
+      "fillAlpha": 255,
+      "trackAlpha": 255,
+      "border": false,
+      "legacy": {
+        "class": "GraphArchBar",
+        "typeName": "ArchBar",
+        "members": {
+          "hide": false,
+          "enabled": false,
+          "useGradient": false,
+          "revert": false,
+          "fahrenheit": false,
+          "SubTypeName": null,
+          "height": 30,
+          "lineWidth": 1,
+          "fillBack": false,
+          "startPer": 50,
+          "diameter": 405,
+          "splitBlock": 0,
+          "splitBlank": 0
+        },
+        "mdata": {
+          "content": null,
+          "queueLen": 10,
+          "SubName": null,
+          "Rate": 0.03,
+          "Sanma_Eng_Name": "Cpu Usage",
+          "b_DataName": null,
+          "DisplayName": "Cpu Usage",
+          "ValueWithUnit": "88%",
+          "_Value": "88",
+          "_IsEnabled": true,
+          "AcceptDataList": [
+            "CPUTEMP",
+            "CPUCLOCK",
+            "CPULOAD",
+            "CPUPWR",
+            "GPUTEMP",
+            "GPURAMLOAD",
+            "GPULOAD",
+            "GPUCLOCK",
+            "GPUPWR",
+            "CPUFAN",
+            "GPUFAN",
+            "RAMVALID",
+            "RAMLOAD",
+            "DRVLOAD",
+            "HDDTEMP",
+            "HDDUSED",
+            "WATERPUMP",
+            "CASEFAN1",
+            "CASEFAN2",
+            "Volume"
+          ],
+          "DataName": "CPULOAD",
+          "ShowUnit": true,
+          "DataQueue": []
+        },
+        "colors": {
+          "FrontColor": {
+            "name": null,
+            "value": 4286640895,
+            "knownColor": 0,
+            "state": 2
+          },
+          "BackColor": {
+            "name": null,
+            "value": 0,
+            "knownColor": 95,
+            "state": 1
+          },
+          "GradientColor": {
+            "name": null,
+            "value": 0,
+            "knownColor": 164,
+            "state": 1
+          }
+        }
+      }
+    },
+    {
+      "kind": "ring",
+      "id": "e036",
+      "title": "Curved Bar--Cpu Temp",
+      "x": 507,
+      "y": 155,
+      "visible": true,
+      "layerId": "layer-1",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "CPUTEMP",
+        "sub": "",
+        "min": 0,
+        "max": 100,
+        "invert": false,
+        "showUnit": true,
+        "fahrenheit": false,
+        "history": 10
+      },
+      "diameter": 168,
+      "thickness": 5,
+      "startAngle": 180,
+      "sweep": 360,
+      "reverse": false,
+      "roundCaps": false,
+      "trackVisible": false,
+      "fillColor": "#80F2FF",
+      "trackColor": "#D3D3D3",
+      "fillAlpha": 255,
+      "trackAlpha": 255,
+      "border": false,
+      "legacy": {
+        "class": "GraphArchBar",
+        "typeName": "ArchBar",
+        "members": {
+          "hide": false,
+          "enabled": false,
+          "useGradient": false,
+          "revert": false,
+          "fahrenheit": false,
+          "SubTypeName": null,
+          "height": 30,
+          "lineWidth": 1,
+          "fillBack": false,
+          "startPer": 50,
+          "diameter": 168,
+          "splitBlock": 0,
+          "splitBlank": 0
+        },
+        "mdata": {
+          "content": null,
+          "queueLen": 10,
+          "SubName": null,
+          "Rate": 0.46,
+          "Sanma_Eng_Name": "Cpu Temp",
+          "b_DataName": null,
+          "DisplayName": "Cpu Temp",
+          "ValueWithUnit": "88°",
+          "_Value": "88",
+          "_IsEnabled": true,
+          "AcceptDataList": [
+            "CPUTEMP",
+            "CPUCLOCK",
+            "CPULOAD",
+            "CPUPWR",
+            "GPUTEMP",
+            "GPURAMLOAD",
+            "GPULOAD",
+            "GPUCLOCK",
+            "GPUPWR",
+            "CPUFAN",
+            "GPUFAN",
+            "RAMVALID",
+            "RAMLOAD",
+            "DRVLOAD",
+            "HDDTEMP",
+            "HDDUSED",
+            "WATERPUMP",
+            "CASEFAN1",
+            "CASEFAN2",
+            "Volume"
+          ],
+          "DataName": "CPUTEMP",
+          "ShowUnit": true,
+          "DataQueue": []
+        },
+        "colors": {
+          "FrontColor": {
+            "name": null,
+            "value": 4286640895,
+            "knownColor": 0,
+            "state": 2
+          },
+          "BackColor": {
+            "name": null,
+            "value": 0,
+            "knownColor": 95,
+            "state": 1
+          },
+          "GradientColor": {
+            "name": null,
+            "value": 0,
+            "knownColor": 66,
+            "state": 1
+          }
+        }
+      }
+    },
+    {
+      "kind": "ring",
+      "id": "e039",
+      "title": "Curved Bar--Cpu Fan",
+      "x": 277,
+      "y": 157,
+      "visible": true,
+      "layerId": "layer-1",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "CPUFAN",
+        "sub": "",
+        "min": 0,
+        "max": 8000,
+        "invert": false,
+        "showUnit": true,
+        "fahrenheit": false,
+        "history": 10
+      },
+      "diameter": 168,
+      "thickness": 5,
+      "startAngle": 180,
+      "sweep": 360,
+      "reverse": false,
+      "roundCaps": false,
+      "trackVisible": false,
+      "fillColor": "#80F2FF",
+      "trackColor": "#D3D3D3",
+      "fillAlpha": 255,
+      "trackAlpha": 255,
+      "border": false,
+      "legacy": {
+        "class": "GraphArchBar",
+        "typeName": "ArchBar",
+        "members": {
+          "hide": false,
+          "enabled": false,
+          "useGradient": false,
+          "revert": false,
+          "fahrenheit": false,
+          "SubTypeName": null,
+          "height": 30,
+          "lineWidth": 1,
+          "fillBack": false,
+          "startPer": 50,
+          "diameter": 168,
+          "splitBlock": 0,
+          "splitBlank": 0
+        },
+        "mdata": {
+          "content": null,
+          "queueLen": 10,
+          "SubName": null,
+          "Rate": 0.139875,
+          "Sanma_Eng_Name": "Cpu Fan",
+          "b_DataName": null,
+          "DisplayName": "Cpu Fan",
+          "ValueWithUnit": "1888R",
+          "_Value": "1888",
+          "_IsEnabled": true,
+          "AcceptDataList": [
+            "CPUTEMP",
+            "CPUCLOCK",
+            "CPULOAD",
+            "CPUPWR",
+            "GPUTEMP",
+            "GPURAMLOAD",
+            "GPULOAD",
+            "GPUCLOCK",
+            "GPUPWR",
+            "CPUFAN",
+            "GPUFAN",
+            "RAMVALID",
+            "RAMLOAD",
+            "DRVLOAD",
+            "HDDTEMP",
+            "HDDUSED",
+            "WATERPUMP",
+            "CASEFAN1",
+            "CASEFAN2",
+            "Volume"
+          ],
+          "DataName": "CPUFAN",
+          "ShowUnit": true,
+          "DataQueue": []
+        },
+        "colors": {
+          "FrontColor": {
+            "name": null,
+            "value": 4286640895,
+            "knownColor": 0,
+            "state": 2
+          },
+          "BackColor": {
+            "name": null,
+            "value": 0,
+            "knownColor": 95,
+            "state": 1
+          },
+          "GradientColor": {
+            "name": null,
+            "value": 0,
+            "knownColor": 66,
+            "state": 1
+          }
+        }
+      }
+    },
+    {
+      "kind": "ring",
+      "id": "e043",
+      "title": "Curved Bar--Gpu Temp",
+      "x": 1245,
+      "y": 155,
+      "visible": true,
+      "layerId": "layer-1",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "GPUTEMP",
+        "sub": "",
+        "min": 0,
+        "max": 100,
+        "invert": false,
+        "showUnit": true,
+        "fahrenheit": false,
+        "history": 10
+      },
+      "diameter": 168,
+      "thickness": 5,
+      "startAngle": 180,
+      "sweep": 360,
+      "reverse": false,
+      "roundCaps": false,
+      "trackVisible": false,
+      "fillColor": "#80F2FF",
+      "trackColor": "#D3D3D3",
+      "fillAlpha": 255,
+      "trackAlpha": 255,
+      "border": false,
+      "legacy": {
+        "class": "GraphArchBar",
+        "typeName": "ArchBar",
+        "members": {
+          "hide": false,
+          "enabled": false,
+          "useGradient": false,
+          "revert": false,
+          "fahrenheit": false,
+          "SubTypeName": null,
+          "height": 30,
+          "lineWidth": 1,
+          "fillBack": false,
+          "startPer": 50,
+          "diameter": 168,
+          "splitBlock": 0,
+          "splitBlank": 0
+        },
+        "mdata": {
+          "content": null,
+          "queueLen": 10,
+          "SubName": null,
+          "Rate": 0.35,
+          "Sanma_Eng_Name": "Gpu Temp",
+          "b_DataName": null,
+          "DisplayName": "Gpu Temp",
+          "ValueWithUnit": "88°",
+          "_Value": "88",
+          "_IsEnabled": true,
+          "AcceptDataList": [
+            "CPUTEMP",
+            "CPUCLOCK",
+            "CPULOAD",
+            "CPUPWR",
+            "GPUTEMP",
+            "GPURAMLOAD",
+            "GPULOAD",
+            "GPUCLOCK",
+            "GPUPWR",
+            "CPUFAN",
+            "GPUFAN",
+            "RAMVALID",
+            "RAMLOAD",
+            "DRVLOAD",
+            "HDDTEMP",
+            "HDDUSED",
+            "WATERPUMP",
+            "CASEFAN1",
+            "CASEFAN2",
+            "Volume"
+          ],
+          "DataName": "GPUTEMP",
+          "ShowUnit": true,
+          "DataQueue": []
+        },
+        "colors": {
+          "FrontColor": {
+            "name": null,
+            "value": 4286640895,
+            "knownColor": 0,
+            "state": 2
+          },
+          "BackColor": {
+            "name": null,
+            "value": 0,
+            "knownColor": 95,
+            "state": 1
+          },
+          "GradientColor": {
+            "name": null,
+            "value": 0,
+            "knownColor": 66,
+            "state": 1
+          }
+        }
+      }
+    },
+    {
+      "kind": "ring",
+      "id": "e046",
+      "title": "Curved Bar--Gpu Fan",
+      "x": 1473,
+      "y": 157,
+      "visible": true,
+      "layerId": "layer-1",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "GPUFAN",
+        "sub": "",
+        "min": 0,
+        "max": 8000,
+        "invert": false,
+        "showUnit": true,
+        "fahrenheit": false,
+        "history": 10
+      },
+      "diameter": 168,
+      "thickness": 5,
+      "startAngle": 180,
+      "sweep": 360,
+      "reverse": false,
+      "roundCaps": false,
+      "trackVisible": false,
+      "fillColor": "#80F2FF",
+      "trackColor": "#D3D3D3",
+      "fillAlpha": 255,
+      "trackAlpha": 255,
+      "border": false,
+      "legacy": {
+        "class": "GraphArchBar",
+        "typeName": "ArchBar",
+        "members": {
+          "hide": false,
+          "enabled": false,
+          "useGradient": false,
+          "revert": false,
+          "fahrenheit": false,
+          "SubTypeName": null,
+          "height": 30,
+          "lineWidth": 1,
+          "fillBack": false,
+          "startPer": 50,
+          "diameter": 168,
+          "splitBlock": 0,
+          "splitBlank": 0
+        },
+        "mdata": {
+          "content": null,
+          "queueLen": 10,
+          "SubName": null,
+          "Rate": 0,
+          "Sanma_Eng_Name": "Gpu Fan",
+          "b_DataName": null,
+          "DisplayName": "Gpu Fan",
+          "ValueWithUnit": "1888R",
+          "_Value": "1888",
+          "_IsEnabled": true,
+          "AcceptDataList": [
+            "CPUTEMP",
+            "CPUCLOCK",
+            "CPULOAD",
+            "CPUPWR",
+            "GPUTEMP",
+            "GPURAMLOAD",
+            "GPULOAD",
+            "GPUCLOCK",
+            "GPUPWR",
+            "CPUFAN",
+            "GPUFAN",
+            "RAMVALID",
+            "RAMLOAD",
+            "DRVLOAD",
+            "HDDTEMP",
+            "HDDUSED",
+            "WATERPUMP",
+            "CASEFAN1",
+            "CASEFAN2",
+            "Volume"
+          ],
+          "DataName": "GPUFAN",
+          "ShowUnit": true,
+          "DataQueue": []
+        },
+        "colors": {
+          "FrontColor": {
+            "name": null,
+            "value": 4286640895,
+            "knownColor": 0,
+            "state": 2
+          },
+          "BackColor": {
+            "name": null,
+            "value": 0,
+            "knownColor": 95,
+            "state": 1
+          },
+          "GradientColor": {
+            "name": null,
+            "value": 0,
+            "knownColor": 66,
+            "state": 1
+          }
+        }
+      }
+    },
+    {
+      "kind": "ring",
+      "id": "e049",
+      "title": "Curved Bar--Case Fan1",
+      "x": 51,
+      "y": 156,
+      "visible": true,
+      "layerId": "layer-1",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "CASEFAN1",
+        "sub": "",
+        "min": 0,
+        "max": 8000,
+        "invert": false,
+        "showUnit": true,
+        "fahrenheit": false,
+        "history": 10
+      },
+      "diameter": 168,
+      "thickness": 5,
+      "startAngle": 180,
+      "sweep": 360,
+      "reverse": false,
+      "roundCaps": false,
+      "trackVisible": false,
+      "fillColor": "#80F2FF",
+      "trackColor": "#D3D3D3",
+      "fillAlpha": 255,
+      "trackAlpha": 255,
+      "border": false,
+      "legacy": {
+        "class": "GraphArchBar",
+        "typeName": "ArchBar",
+        "members": {
+          "hide": false,
+          "enabled": false,
+          "useGradient": false,
+          "revert": false,
+          "fahrenheit": false,
+          "SubTypeName": null,
+          "height": 30,
+          "lineWidth": 1,
+          "fillBack": false,
+          "startPer": 50,
+          "diameter": 168,
+          "splitBlock": 0,
+          "splitBlank": 0
+        },
+        "mdata": {
+          "content": null,
+          "queueLen": 10,
+          "SubName": null,
+          "Rate": 0.063,
+          "Sanma_Eng_Name": "Case Fan1",
+          "b_DataName": null,
+          "DisplayName": "Case Fan1",
+          "ValueWithUnit": "1888R",
+          "_Value": "1888",
+          "_IsEnabled": true,
+          "AcceptDataList": [
+            "CPUTEMP",
+            "CPUCLOCK",
+            "CPULOAD",
+            "CPUPWR",
+            "GPUTEMP",
+            "GPURAMLOAD",
+            "GPULOAD",
+            "GPUCLOCK",
+            "GPUPWR",
+            "CPUFAN",
+            "GPUFAN",
+            "RAMVALID",
+            "RAMLOAD",
+            "DRVLOAD",
+            "HDDTEMP",
+            "HDDUSED",
+            "WATERPUMP",
+            "CASEFAN1",
+            "CASEFAN2",
+            "Volume"
+          ],
+          "DataName": "CASEFAN1",
+          "ShowUnit": true,
+          "DataQueue": []
+        },
+        "colors": {
+          "FrontColor": {
+            "name": null,
+            "value": 4286640895,
+            "knownColor": 0,
+            "state": 2
+          },
+          "BackColor": {
+            "name": null,
+            "value": 0,
+            "knownColor": 95,
+            "state": 1
+          },
+          "GradientColor": {
+            "name": null,
+            "value": 0,
+            "knownColor": 66,
+            "state": 1
+          }
+        }
+      }
+    },
+    {
+      "kind": "ring",
+      "id": "e052",
+      "title": "Curved Bar--Case Fan2",
+      "x": 1700,
+      "y": 155,
+      "visible": true,
+      "layerId": "layer-1",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "CASEFAN2",
+        "sub": "",
+        "min": 0,
+        "max": 8000,
+        "invert": false,
+        "showUnit": true,
+        "fahrenheit": false,
+        "history": 10
+      },
+      "diameter": 168,
+      "thickness": 5,
+      "startAngle": 180,
+      "sweep": 360,
+      "reverse": false,
+      "roundCaps": false,
+      "trackVisible": false,
+      "fillColor": "#80FFFF",
+      "trackColor": "#D3D3D3",
+      "fillAlpha": 255,
+      "trackAlpha": 255,
+      "border": false,
+      "legacy": {
+        "class": "GraphArchBar",
+        "typeName": "ArchBar",
+        "members": {
+          "hide": false,
+          "enabled": false,
+          "useGradient": false,
+          "revert": false,
+          "fahrenheit": false,
+          "SubTypeName": null,
+          "height": 30,
+          "lineWidth": 1,
+          "fillBack": false,
+          "startPer": 50,
+          "diameter": 168,
+          "splitBlock": 0,
+          "splitBlank": 0
+        },
+        "mdata": {
+          "content": null,
+          "queueLen": 10,
+          "SubName": null,
+          "Rate": 0.082375,
+          "Sanma_Eng_Name": "Case Fan2",
+          "b_DataName": null,
+          "DisplayName": "Case Fan2",
+          "ValueWithUnit": "1888R",
+          "_Value": "1888",
+          "_IsEnabled": true,
+          "AcceptDataList": [
+            "CPUTEMP",
+            "CPUCLOCK",
+            "CPULOAD",
+            "CPUPWR",
+            "GPUTEMP",
+            "GPURAMLOAD",
+            "GPULOAD",
+            "GPUCLOCK",
+            "GPUPWR",
+            "CPUFAN",
+            "GPUFAN",
+            "RAMVALID",
+            "RAMLOAD",
+            "DRVLOAD",
+            "HDDTEMP",
+            "HDDUSED",
+            "WATERPUMP",
+            "CASEFAN1",
+            "CASEFAN2",
+            "Volume"
+          ],
+          "DataName": "CASEFAN2",
+          "ShowUnit": true,
+          "DataQueue": []
+        },
+        "colors": {
+          "FrontColor": {
+            "name": null,
+            "value": 4286644223,
+            "knownColor": 0,
+            "state": 2
+          },
+          "BackColor": {
+            "name": null,
+            "value": 0,
+            "knownColor": 95,
+            "state": 1
+          },
+          "GradientColor": {
+            "name": null,
+            "value": 0,
+            "knownColor": 66,
+            "state": 1
+          }
+        }
+      }
+    },
+    {
+      "kind": "chart",
+      "id": "e063",
+      "title": "Chart--UpLoadSpeed",
+      "x": 480,
+      "y": 431,
+      "visible": true,
+      "layerId": "layer-1",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "UPSPEED",
+        "sub": "",
+        "min": 0,
+        "max": 100,
+        "invert": false,
+        "showUnit": true,
+        "fahrenheit": false,
+        "history": 48
+      },
+      "width": 240,
+      "height": 32,
+      "columnWidth": 5,
+      "scale": 0.32,
+      "newestSide": "right",
+      "lineColor": "#00FFFF",
+      "fillColor": "#7F00D2D2",
+      "borderColor": "#87CEEB",
+      "lineWidth": 1,
+      "borderWidth": 0,
+      "legacy": {
+        "class": "GraphLine",
+        "typeName": "Chart",
+        "members": {
+          "hide": false,
+          "enabled": false,
+          "useGradient": false,
+          "revert": false,
+          "fahrenheit": false,
+          "SubTypeName": null,
+          "maxValue": 100,
+          "columnWidth": 5,
+          "coefficient": 0.32
+        },
+        "mdata": {
+          "content": null,
+          "queueLen": 48,
+          "SubName": null,
+          "Rate": 0,
+          "Sanma_Eng_Name": "UpLoadSpeed",
+          "b_DataName": null,
+          "DisplayName": "UpLoadSpeed",
+          "ValueWithUnit": "888KB/s",
+          "_Value": "888",
+          "_IsEnabled": true,
+          "AcceptDataList": [
+            "CPUTEMP",
+            "CPUCLOCK",
+            "CPULOAD",
+            "CPUPWR",
+            "CPUFAN",
+            "CPUVOLTAGE",
+            "CPUMODEL",
+            "GPUTEMP",
+            "GPUCLOCK",
+            "GPURAMLOAD",
+            "GPURAM",
+            "GPULOAD",
+            "GPUPWR",
+            "GPUVALIDRAM",
+            "GPUFAN",
+            "GPUVOLTAGE",
+            "GPUMODEL",
+            "RAMLOAD",
+            "RAM",
+            "RAMVALID",
+            "RAMMODEL",
+            "RAMTOTAL",
+            "RAM_GB",
+            "RAMVALID_GB",
+            "RAMTOTAL_GB",
+            "WATERPUMP",
+            "CASEFAN1",
+            "CASEFAN2",
+            "DRVLOAD",
+            "HDDTEMP",
+            "HDDUSED",
+            "UPSPEED",
+            "DOWNDSPEED",
+            "Volume",
+            "FPS"
+          ],
+          "DataName": "UPSPEED",
+          "ShowUnit": true,
+          "DataQueue": []
+        },
+        "colors": {
+          "LineColor": {
+            "name": null,
+            "value": 0,
+            "knownColor": 30,
+            "state": 1
+          },
+          "FillColor": {
+            "name": null,
+            "value": 2130760402,
+            "knownColor": 0,
+            "state": 2
+          },
+          "BorderColor": {
+            "name": null,
+            "value": 0,
+            "knownColor": 151,
+            "state": 1
+          }
+        }
+      }
+    },
+    {
+      "kind": "chart",
+      "id": "e066",
+      "title": "Chart--DownLoadSpeed",
+      "x": 1200,
+      "y": 431,
+      "visible": true,
+      "layerId": "layer-1",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "DOWNDSPEED",
+        "sub": "",
+        "min": 0,
+        "max": 100,
+        "invert": false,
+        "showUnit": true,
+        "fahrenheit": false,
+        "history": 48
+      },
+      "width": 240,
+      "height": 32,
+      "columnWidth": 5,
+      "scale": 0.32,
+      "newestSide": "left",
+      "lineColor": "#00FFFF",
+      "fillColor": "#7F00D2D2",
+      "borderColor": "#87CEEB",
+      "lineWidth": 1,
+      "borderWidth": 0,
+      "legacy": {
+        "class": "GraphLine",
+        "typeName": "Chart",
+        "members": {
+          "hide": false,
+          "enabled": false,
+          "useGradient": false,
+          "revert": false,
+          "fahrenheit": false,
+          "SubTypeName": null,
+          "maxValue": 100,
+          "columnWidth": 5,
+          "coefficient": 0.32
+        },
+        "mdata": {
+          "content": null,
+          "queueLen": 48,
+          "SubName": null,
+          "Rate": 0,
+          "Sanma_Eng_Name": "DownLoadSpeed",
+          "b_DataName": null,
+          "DisplayName": "DownLoadSpeed",
+          "ValueWithUnit": "888KB/s",
+          "_Value": "888",
+          "_IsEnabled": true,
+          "AcceptDataList": [
+            "CPUTEMP",
+            "CPUCLOCK",
+            "CPULOAD",
+            "CPUPWR",
+            "CPUFAN",
+            "CPUVOLTAGE",
+            "CPUMODEL",
+            "GPUTEMP",
+            "GPUCLOCK",
+            "GPURAMLOAD",
+            "GPURAM",
+            "GPULOAD",
+            "GPUPWR",
+            "GPUVALIDRAM",
+            "GPUFAN",
+            "GPUVOLTAGE",
+            "GPUMODEL",
+            "RAMLOAD",
+            "RAM",
+            "RAMVALID",
+            "RAMMODEL",
+            "RAMTOTAL",
+            "RAM_GB",
+            "RAMVALID_GB",
+            "RAMTOTAL_GB",
+            "WATERPUMP",
+            "CASEFAN1",
+            "CASEFAN2",
+            "DRVLOAD",
+            "HDDTEMP",
+            "HDDUSED",
+            "UPSPEED",
+            "DOWNDSPEED",
+            "Volume",
+            "FPS"
+          ],
+          "DataName": "DOWNDSPEED",
+          "ShowUnit": true,
+          "DataQueue": []
+        },
+        "colors": {
+          "LineColor": {
+            "name": null,
+            "value": 0,
+            "knownColor": 30,
+            "state": 1
+          },
+          "FillColor": {
+            "name": null,
+            "value": 2130760402,
+            "knownColor": 0,
+            "state": 2
+          },
+          "BorderColor": {
+            "name": null,
+            "value": 0,
+            "knownColor": 151,
+            "state": 1
+          }
+        }
+      }
+    },
+    {
+      "kind": "label",
+      "id": "e002",
+      "title": "Text--C:\\",
+      "x": 642,
+      "y": 9,
+      "visible": true,
+      "layerId": "layer-2",
+      "rotation": 0,
+      "alpha": 255,
+      "text": "C:\\",
+      "font": {
+        "family": "Ubuntu Condensed",
+        "fallback": [],
+        "size": 21,
+        "bold": false,
+        "letterSpacing": 0,
+        "align": "left",
+        "color": "#80FFFF"
+      },
+      "width": 0,
+      "legacy": {
+        "class": "GraphItem",
+        "typeName": "Text",
+        "members": {
+          "hide": false,
+          "enabled": false,
+          "useGradient": false,
+          "revert": false,
+          "fahrenheit": false,
+          "SubTypeName": null,
+          "GrDirection": 0
+        },
+        "mdata": {
+          "content": null,
+          "queueLen": 10,
+          "SubName": null,
+          "Rate": 0.5,
+          "Sanma_Eng_Name": "StaticText",
+          "b_DataName": null,
+          "DisplayName": "StaticText",
+          "ValueWithUnit": "C:\\",
+          "_Value": "C:\\",
+          "_IsEnabled": true,
+          "AcceptDataList": [
+            "StaticText"
+          ],
+          "DataName": "StaticText",
+          "ShowUnit": true,
+          "DataQueue": []
+        },
+        "colors": {
+          "color": {
+            "name": null,
+            "value": 4286644223,
+            "knownColor": 0,
+            "state": 2
+          },
+          "GrColor": {
+            "name": null,
+            "value": 0,
+            "knownColor": 141,
+            "state": 1
+          }
+        },
+        "fontSize": {
+          "orig": 16,
+          "unitFactor": 1.3333333333333333
+        },
+        "alignName": "Left",
+        "alignIndex": 0
+      }
+    },
+    {
+      "kind": "label",
+      "id": "e004",
+      "title": "Text--D:\\",
+      "x": 1249,
+      "y": 9,
+      "visible": true,
+      "layerId": "layer-2",
+      "rotation": 0,
+      "alpha": 255,
+      "text": "D:\\",
+      "font": {
+        "family": "Ubuntu Condensed",
+        "fallback": [],
+        "size": 21,
+        "bold": false,
+        "letterSpacing": 0,
+        "align": "left",
+        "color": "#80FFFF"
+      },
+      "width": 0,
+      "legacy": {
+        "class": "GraphItem",
+        "typeName": "Text",
+        "members": {
+          "hide": false,
+          "enabled": false,
+          "useGradient": false,
+          "revert": false,
+          "fahrenheit": false,
+          "SubTypeName": null,
+          "GrDirection": 0
+        },
+        "mdata": {
+          "content": null,
+          "queueLen": 10,
+          "SubName": null,
+          "Rate": 0.5,
+          "Sanma_Eng_Name": "StaticText",
+          "b_DataName": null,
+          "DisplayName": "StaticText",
+          "ValueWithUnit": "D:\\",
+          "_Value": "D:\\",
+          "_IsEnabled": true,
+          "AcceptDataList": [
+            "StaticText"
+          ],
+          "DataName": "StaticText",
+          "ShowUnit": true,
+          "DataQueue": []
+        },
+        "colors": {
+          "color": {
+            "name": null,
+            "value": 4286644223,
+            "knownColor": 0,
+            "state": 2
+          },
+          "GrColor": {
+            "name": null,
+            "value": 0,
+            "knownColor": 141,
+            "state": 1
+          }
+        },
+        "fontSize": {
+          "orig": 16,
+          "unitFactor": 1.3333333333333333
+        },
+        "alignName": "左",
+        "alignIndex": 0
+      }
+    },
+    {
+      "kind": "label",
+      "id": "e006",
+      "title": "Text--E:\\",
+      "x": 139,
+      "y": 446,
+      "visible": true,
+      "layerId": "layer-2",
+      "rotation": 0,
+      "alpha": 255,
+      "text": "E:\\",
+      "font": {
+        "family": "Ubuntu Condensed",
+        "fallback": [],
+        "size": 21,
+        "bold": false,
+        "letterSpacing": 0,
+        "align": "left",
+        "color": "#80FFFF"
+      },
+      "width": 0,
+      "legacy": {
+        "class": "GraphItem",
+        "typeName": "Text",
+        "members": {
+          "hide": false,
+          "enabled": false,
+          "useGradient": false,
+          "revert": false,
+          "fahrenheit": false,
+          "SubTypeName": null,
+          "GrDirection": 0
+        },
+        "mdata": {
+          "content": null,
+          "queueLen": 10,
+          "SubName": null,
+          "Rate": 0.5,
+          "Sanma_Eng_Name": "StaticText",
+          "b_DataName": null,
+          "DisplayName": "StaticText",
+          "ValueWithUnit": "E:\\",
+          "_Value": "E:\\",
+          "_IsEnabled": true,
+          "AcceptDataList": [
+            "StaticText"
+          ],
+          "DataName": "StaticText",
+          "ShowUnit": true,
+          "DataQueue": []
+        },
+        "colors": {
+          "color": {
+            "name": null,
+            "value": 4286644223,
+            "knownColor": 0,
+            "state": 2
+          },
+          "GrColor": {
+            "name": null,
+            "value": 0,
+            "knownColor": 141,
+            "state": 1
+          }
+        },
+        "fontSize": {
+          "orig": 16,
+          "unitFactor": 1.3333333333333333
+        },
+        "alignName": "左",
+        "alignIndex": 0
+      }
+    },
+    {
+      "kind": "label",
+      "id": "e008",
+      "title": "Text--F:\\",
+      "x": 296,
+      "y": 446,
+      "visible": true,
+      "layerId": "layer-2",
+      "rotation": 0,
+      "alpha": 255,
+      "text": "F:\\",
+      "font": {
+        "family": "Ubuntu Condensed",
+        "fallback": [],
+        "size": 21,
+        "bold": false,
+        "letterSpacing": 0,
+        "align": "left",
+        "color": "#80FFFF"
+      },
+      "width": 0,
+      "legacy": {
+        "class": "GraphItem",
+        "typeName": "Text",
+        "members": {
+          "hide": false,
+          "enabled": false,
+          "useGradient": false,
+          "revert": false,
+          "fahrenheit": false,
+          "SubTypeName": null,
+          "GrDirection": 0
+        },
+        "mdata": {
+          "content": null,
+          "queueLen": 10,
+          "SubName": null,
+          "Rate": 0.5,
+          "Sanma_Eng_Name": "StaticText",
+          "b_DataName": null,
+          "DisplayName": "StaticText",
+          "ValueWithUnit": "F:\\",
+          "_Value": "F:\\",
+          "_IsEnabled": true,
+          "AcceptDataList": [
+            "StaticText"
+          ],
+          "DataName": "StaticText",
+          "ShowUnit": true,
+          "DataQueue": []
+        },
+        "colors": {
+          "color": {
+            "name": null,
+            "value": 4286644223,
+            "knownColor": 0,
+            "state": 2
+          },
+          "GrColor": {
+            "name": null,
+            "value": 0,
+            "knownColor": 141,
+            "state": 1
+          }
+        },
+        "fontSize": {
+          "orig": 16,
+          "unitFactor": 1.3333333333333333
+        },
+        "alignName": "左",
+        "alignIndex": 0
+      }
+    },
+    {
+      "kind": "label",
+      "id": "e010",
+      "title": "Text--G:\\",
+      "x": 1598,
+      "y": 446,
+      "visible": true,
+      "layerId": "layer-2",
+      "rotation": 0,
+      "alpha": 255,
+      "text": "G:\\",
+      "font": {
+        "family": "Ubuntu Condensed",
+        "fallback": [],
+        "size": 21,
+        "bold": false,
+        "letterSpacing": 0,
+        "align": "left",
+        "color": "#80FFFF"
+      },
+      "width": 0,
+      "legacy": {
+        "class": "GraphItem",
+        "typeName": "Text",
+        "members": {
+          "hide": false,
+          "enabled": false,
+          "useGradient": false,
+          "revert": false,
+          "fahrenheit": false,
+          "SubTypeName": null,
+          "GrDirection": 0
+        },
+        "mdata": {
+          "content": null,
+          "queueLen": 10,
+          "SubName": null,
+          "Rate": 0.5,
+          "Sanma_Eng_Name": "StaticText",
+          "b_DataName": null,
+          "DisplayName": "StaticText",
+          "ValueWithUnit": "G:\\",
+          "_Value": "G:\\",
+          "_IsEnabled": true,
+          "AcceptDataList": [
+            "StaticText"
+          ],
+          "DataName": "StaticText",
+          "ShowUnit": true,
+          "DataQueue": []
+        },
+        "colors": {
+          "color": {
+            "name": null,
+            "value": 4286644223,
+            "knownColor": 0,
+            "state": 2
+          },
+          "GrColor": {
+            "name": null,
+            "value": 0,
+            "knownColor": 141,
+            "state": 1
+          }
+        },
+        "fontSize": {
+          "orig": 16,
+          "unitFactor": 1.3333333333333333
+        },
+        "alignName": "左",
+        "alignIndex": 0
+      }
+    },
+    {
+      "kind": "label",
+      "id": "e012",
+      "title": "Text--X:\\",
+      "x": 1753,
+      "y": 446,
+      "visible": true,
+      "layerId": "layer-2",
+      "rotation": 0,
+      "alpha": 255,
+      "text": "X:\\",
+      "font": {
+        "family": "Ubuntu Condensed",
+        "fallback": [],
+        "size": 21,
+        "bold": false,
+        "letterSpacing": 0,
+        "align": "left",
+        "color": "#80FFFF"
+      },
+      "width": 0,
+      "legacy": {
+        "class": "GraphItem",
+        "typeName": "Text",
+        "members": {
+          "hide": false,
+          "enabled": false,
+          "useGradient": false,
+          "revert": false,
+          "fahrenheit": false,
+          "SubTypeName": null,
+          "GrDirection": 0
+        },
+        "mdata": {
+          "content": null,
+          "queueLen": 10,
+          "SubName": null,
+          "Rate": 0.5,
+          "Sanma_Eng_Name": "StaticText",
+          "b_DataName": null,
+          "DisplayName": "StaticText",
+          "ValueWithUnit": "X:\\",
+          "_Value": "X:\\",
+          "_IsEnabled": true,
+          "AcceptDataList": [
+            "StaticText"
+          ],
+          "DataName": "StaticText",
+          "ShowUnit": true,
+          "DataQueue": []
+        },
+        "colors": {
+          "color": {
+            "name": null,
+            "value": 4286644223,
+            "knownColor": 0,
+            "state": 2
+          },
+          "GrColor": {
+            "name": null,
+            "value": 0,
+            "knownColor": 141,
+            "state": 1
+          }
+        },
+        "fontSize": {
+          "orig": 16,
+          "unitFactor": 1.3333333333333333
+        },
+        "alignName": "Left",
+        "alignIndex": 0
+      }
+    },
+    {
+      "kind": "datetime",
+      "id": "e014",
+      "title": "Data--Date_Y-M-D",
+      "x": 364,
+      "y": 4,
+      "visible": true,
+      "layerId": "layer-2",
+      "rotation": 0,
+      "alpha": 255,
+      "pattern": "dd.MM.yyyy",
+      "font": {
+        "family": "Ubuntu Condensed",
+        "fallback": [],
+        "size": 29,
+        "bold": true,
+        "letterSpacing": 0,
+        "align": "left",
+        "color": "#80FFFF"
+      },
+      "width": 0,
+      "legacy": {
+        "class": "GraphItem",
+        "typeName": "Data",
+        "members": {
+          "hide": false,
+          "enabled": false,
+          "useGradient": false,
+          "revert": false,
+          "fahrenheit": false,
+          "SubTypeName": null,
+          "GrDirection": 0
+        },
+        "mdata": {
+          "content": null,
+          "queueLen": 10,
+          "SubName": "Y-M-D",
+          "Rate": 0.5,
+          "Sanma_Eng_Name": "Date",
+          "b_DataName": null,
+          "DisplayName": "Date",
+          "ValueWithUnit": "2020-12-31",
+          "_Value": "2020-12-31",
+          "_IsEnabled": true,
+          "AcceptDataList": [
+            "CPUTEMP",
+            "CPUCLOCK",
+            "CPULOAD",
+            "CPUPWR",
+            "CPUFAN",
+            "CPUVOLTAGE",
+            "CPUMODEL",
+            "GPUTEMP",
+            "GPUCLOCK",
+            "GPURAMLOAD",
+            "GPURAM",
+            "GPULOAD",
+            "GPUPWR",
+            "GPUVALIDRAM",
+            "GPUFAN",
+            "GPUVOLTAGE",
+            "GPUMODEL",
+            "RAMLOAD",
+            "RAM",
+            "RAMVALID",
+            "RAMMODEL",
+            "RAMTOTAL",
+            "RAM_GB",
+            "RAMVALID_GB",
+            "RAMTOTAL_GB",
+            "WATERPUMP",
+            "CASEFAN1",
+            "CASEFAN2",
+            "DRVLOAD",
+            "HDDTEMP",
+            "HDDUSED",
+            "UPSPEED",
+            "DOWNDSPEED",
+            "TIME",
+            "DATE",
+            "DAY",
+            "APM",
+            "Weather",
+            "Volume",
+            "FPS"
+          ],
+          "DataName": "DATE",
+          "ShowUnit": true,
+          "DataQueue": []
+        },
+        "colors": {
+          "color": {
+            "name": null,
+            "value": 4286644223,
+            "knownColor": 0,
+            "state": 2
+          },
+          "GrColor": {
+            "name": null,
+            "value": 4286644223,
+            "knownColor": 0,
+            "state": 2
+          }
+        },
+        "fontSize": {
+          "orig": 22,
+          "unitFactor": 1.3333333333333333
+        },
+        "alignName": "Left",
+        "alignIndex": 0
+      }
+    },
+    {
+      "kind": "datetime",
+      "id": "e015",
+      "title": "Data--Time_h:m:s",
+      "x": 1560,
+      "y": 4,
+      "visible": true,
+      "layerId": "layer-2",
+      "rotation": 0,
+      "alpha": 255,
+      "pattern": "HH:mm:ss",
+      "font": {
+        "family": "Ubuntu Condensed",
+        "fallback": [],
+        "size": 29,
+        "bold": true,
+        "letterSpacing": 0,
+        "align": "right",
+        "color": "#80FFFF"
+      },
+      "width": 0,
+      "legacy": {
+        "class": "GraphItem",
+        "typeName": "Data",
+        "members": {
+          "hide": false,
+          "enabled": false,
+          "useGradient": false,
+          "revert": false,
+          "fahrenheit": false,
+          "SubTypeName": null,
+          "GrDirection": 0
+        },
+        "mdata": {
+          "content": null,
+          "queueLen": 10,
+          "SubName": "h:m:s",
+          "Rate": 0.5,
+          "Sanma_Eng_Name": "Time",
+          "b_DataName": null,
+          "DisplayName": "Time",
+          "ValueWithUnit": "12:00:00",
+          "_Value": "12:00:00",
+          "_IsEnabled": true,
+          "AcceptDataList": [
+            "CPUTEMP",
+            "CPUCLOCK",
+            "CPULOAD",
+            "CPUPWR",
+            "CPUFAN",
+            "CPUVOLTAGE",
+            "CPUMODEL",
+            "GPUTEMP",
+            "GPUCLOCK",
+            "GPURAMLOAD",
+            "GPURAM",
+            "GPULOAD",
+            "GPUPWR",
+            "GPUVALIDRAM",
+            "GPUFAN",
+            "GPUVOLTAGE",
+            "GPUMODEL",
+            "RAMLOAD",
+            "RAM",
+            "RAMVALID",
+            "RAMMODEL",
+            "RAMTOTAL",
+            "RAM_GB",
+            "RAMVALID_GB",
+            "RAMTOTAL_GB",
+            "WATERPUMP",
+            "CASEFAN1",
+            "CASEFAN2",
+            "DRVLOAD",
+            "HDDTEMP",
+            "HDDUSED",
+            "UPSPEED",
+            "DOWNDSPEED",
+            "TIME",
+            "DATE",
+            "DAY",
+            "APM",
+            "Weather",
+            "Volume",
+            "FPS"
+          ],
+          "DataName": "TIME",
+          "ShowUnit": true,
+          "DataQueue": []
+        },
+        "colors": {
+          "color": {
+            "name": null,
+            "value": 4286644223,
+            "knownColor": 0,
+            "state": 2
+          },
+          "GrColor": {
+            "name": null,
+            "value": 4286644223,
+            "knownColor": 0,
+            "state": 2
+          }
+        },
+        "fontSize": {
+          "orig": 22,
+          "unitFactor": 1.3333333333333333
+        },
+        "alignName": "Right",
+        "alignIndex": 2
+      }
+    },
+    {
+      "kind": "datetime",
+      "id": "e016",
+      "title": "Data--Day_Day_en",
+      "x": 1452,
+      "y": 4,
+      "visible": true,
+      "layerId": "layer-2",
+      "rotation": 0,
+      "alpha": 255,
+      "pattern": "ddd",
+      "font": {
+        "family": "Ubuntu Condensed",
+        "fallback": [],
+        "size": 29,
+        "bold": false,
+        "letterSpacing": 0,
+        "align": "right",
+        "color": "#80FFFF"
+      },
+      "width": 0,
+      "legacy": {
+        "class": "GraphItem",
+        "typeName": "Data",
+        "members": {
+          "hide": false,
+          "enabled": false,
+          "useGradient": false,
+          "revert": false,
+          "fahrenheit": false,
+          "SubTypeName": null,
+          "GrDirection": 0
+        },
+        "mdata": {
+          "content": null,
+          "queueLen": 10,
+          "SubName": "Day_en",
+          "Rate": 0.5,
+          "Sanma_Eng_Name": "Day",
+          "b_DataName": null,
+          "DisplayName": "Day",
+          "ValueWithUnit": "Sat",
+          "_Value": "Sat",
+          "_IsEnabled": true,
+          "AcceptDataList": [
+            "CPUTEMP",
+            "CPUCLOCK",
+            "CPULOAD",
+            "CPUPWR",
+            "CPUFAN",
+            "CPUVOLTAGE",
+            "CPUMODEL",
+            "GPUTEMP",
+            "GPUCLOCK",
+            "GPURAMLOAD",
+            "GPURAM",
+            "GPULOAD",
+            "GPUPWR",
+            "GPUVALIDRAM",
+            "GPUFAN",
+            "GPUVOLTAGE",
+            "GPUMODEL",
+            "RAMLOAD",
+            "RAM",
+            "RAMVALID",
+            "RAMMODEL",
+            "RAMTOTAL",
+            "RAM_GB",
+            "RAMVALID_GB",
+            "RAMTOTAL_GB",
+            "WATERPUMP",
+            "CASEFAN1",
+            "CASEFAN2",
+            "DRVLOAD",
+            "HDDTEMP",
+            "HDDUSED",
+            "UPSPEED",
+            "DOWNDSPEED",
+            "TIME",
+            "DATE",
+            "DAY",
+            "APM",
+            "Weather",
+            "Volume",
+            "FPS"
+          ],
+          "DataName": "DAY",
+          "ShowUnit": true,
+          "DataQueue": []
+        },
+        "colors": {
+          "color": {
+            "name": null,
+            "value": 4286644223,
+            "knownColor": 0,
+            "state": 2
+          },
+          "GrColor": {
+            "name": null,
+            "value": 4286644223,
+            "knownColor": 0,
+            "state": 2
+          }
+        },
+        "fontSize": {
+          "orig": 22,
+          "unitFactor": 1.3333333333333333
+        },
+        "alignName": "Right",
+        "alignIndex": 2
+      }
+    },
+    {
+      "kind": "weather",
+      "id": "e017",
+      "title": "Data--Weather",
+      "x": 338,
+      "y": 17,
+      "visible": true,
+      "layerId": "layer-2",
+      "rotation": 0,
+      "alpha": 255,
+      "field": "text",
+      "unit": "",
+      "fahrenheit": false,
+      "displayMode": "both",
+      "iconSet": "colorFilled",
+      "iconSize": 64,
+      "iconPosition": "left",
+      "iconTextAlign": "start",
+      "iconGap": 10,
+      "iconColor": "#80FFFF",
+      "font": {
+        "family": "Ubuntu Condensed",
+        "fallback": [],
+        "size": 26,
+        "bold": false,
+        "letterSpacing": 0,
+        "align": "right",
+        "color": "#80FFFF"
+      },
+      "width": 0,
+      "legacy": {
+        "class": "GraphItem",
+        "typeName": "Data",
+        "members": {
+          "hide": false,
+          "enabled": false,
+          "useGradient": false,
+          "revert": false,
+          "fahrenheit": false,
+          "SubTypeName": null,
+          "GrDirection": 0
+        },
+        "mdata": {
+          "content": null,
+          "queueLen": 10,
+          "SubName": null,
+          "Rate": 0.5,
+          "Sanma_Eng_Name": "Weather",
+          "b_DataName": null,
+          "DisplayName": "Weather",
+          "ValueWithUnit": "Sunny 20° Northeasterly",
+          "_Value": "Sunny 20° Northeasterly",
+          "_IsEnabled": true,
+          "AcceptDataList": [
+            "CPUTEMP",
+            "CPUCLOCK",
+            "CPULOAD",
+            "CPUPWR",
+            "CPUFAN",
+            "CPUVOLTAGE",
+            "CPUMODEL",
+            "GPUTEMP",
+            "GPUCLOCK",
+            "GPURAMLOAD",
+            "GPURAM",
+            "GPULOAD",
+            "GPUPWR",
+            "GPUVALIDRAM",
+            "GPUFAN",
+            "GPUVOLTAGE",
+            "GPUMODEL",
+            "RAMLOAD",
+            "RAM",
+            "RAMVALID",
+            "RAMMODEL",
+            "RAMTOTAL",
+            "RAM_GB",
+            "RAMVALID_GB",
+            "RAMTOTAL_GB",
+            "WATERPUMP",
+            "CASEFAN1",
+            "CASEFAN2",
+            "DRVLOAD",
+            "HDDTEMP",
+            "HDDUSED",
+            "UPSPEED",
+            "DOWNDSPEED",
+            "TIME",
+            "DATE",
+            "DAY",
+            "APM",
+            "Weather",
+            "Volume",
+            "FPS"
+          ],
+          "DataName": "Weather",
+          "ShowUnit": true,
+          "DataQueue": []
+        },
+        "colors": {
+          "color": {
+            "name": null,
+            "value": 4286644223,
+            "knownColor": 0,
+            "state": 2
+          },
+          "GrColor": {
+            "name": null,
+            "value": 0,
+            "knownColor": 141,
+            "state": 1
+          }
+        },
+        "fontSize": {
+          "orig": 18,
+          "unitFactor": 1.3333333333333333
+        },
+        "alignName": "Middle",
+        "alignIndex": 1
+      }
+    },
+    {
+      "kind": "label",
+      "id": "e018",
+      "title": "Text--VOLUME",
+      "x": 1590,
+      "y": 20,
+      "visible": true,
+      "layerId": "layer-2",
+      "rotation": 0,
+      "alpha": 255,
+      "text": "VOLUME",
+      "font": {
+        "family": "Ubuntu Condensed",
+        "fallback": [],
+        "size": 24,
+        "bold": false,
+        "letterSpacing": 0,
+        "align": "left",
+        "color": "#80FFFF"
+      },
+      "width": 0,
+      "legacy": {
+        "class": "GraphItem",
+        "typeName": "Text",
+        "members": {
+          "hide": false,
+          "enabled": false,
+          "useGradient": false,
+          "revert": false,
+          "fahrenheit": false,
+          "SubTypeName": null,
+          "GrDirection": 0
+        },
+        "mdata": {
+          "content": null,
+          "queueLen": 10,
+          "SubName": null,
+          "Rate": 0.5,
+          "Sanma_Eng_Name": "StaticText",
+          "b_DataName": null,
+          "DisplayName": "StaticText",
+          "ValueWithUnit": "VOLUME",
+          "_Value": "VOLUME",
+          "_IsEnabled": true,
+          "AcceptDataList": [
+            "StaticText"
+          ],
+          "DataName": "StaticText",
+          "ShowUnit": true,
+          "DataQueue": []
+        },
+        "colors": {
+          "color": {
+            "name": null,
+            "value": 4286644223,
+            "knownColor": 0,
+            "state": 2
+          },
+          "GrColor": {
+            "name": null,
+            "value": 0,
+            "knownColor": 141,
+            "state": 1
+          }
+        },
+        "fontSize": {
+          "orig": 18,
+          "unitFactor": 1.3333333333333333
+        },
+        "alignName": "Left",
+        "alignIndex": 0
+      }
+    },
+    {
+      "kind": "label",
+      "id": "e020",
+      "title": "Data--Volume",
+      "x": 1850,
+      "y": 20,
+      "visible": true,
+      "layerId": "layer-2",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "Volume",
+        "sub": "",
+        "min": 0,
+        "max": 100,
+        "invert": false,
+        "showUnit": true,
+        "fahrenheit": false,
+        "history": 10
+      },
+      "text": "",
+      "font": {
+        "family": "Ubuntu Condensed",
+        "fallback": [],
+        "size": 24,
+        "bold": false,
+        "letterSpacing": 0,
+        "align": "right",
+        "color": "#80FFFF"
+      },
+      "width": 0,
+      "legacy": {
+        "class": "GraphItem",
+        "typeName": "Data",
+        "members": {
+          "hide": false,
+          "enabled": false,
+          "useGradient": false,
+          "revert": false,
+          "fahrenheit": false,
+          "SubTypeName": null,
+          "GrDirection": 0
+        },
+        "mdata": {
+          "content": null,
+          "queueLen": 10,
+          "SubName": null,
+          "Rate": 0.3,
+          "Sanma_Eng_Name": "Volume",
+          "b_DataName": null,
+          "DisplayName": "Volume",
+          "ValueWithUnit": "100%",
+          "_Value": "100",
+          "_IsEnabled": true,
+          "AcceptDataList": [
+            "CPUTEMP",
+            "CPUCLOCK",
+            "CPULOAD",
+            "CPUPWR",
+            "CPUFAN",
+            "CPUVOLTAGE",
+            "CPUMODEL",
+            "GPUTEMP",
+            "GPUCLOCK",
+            "GPURAMLOAD",
+            "GPURAM",
+            "GPULOAD",
+            "GPUPWR",
+            "GPUVALIDRAM",
+            "GPUFAN",
+            "GPUVOLTAGE",
+            "GPUMODEL",
+            "RAMLOAD",
+            "RAM",
+            "RAMVALID",
+            "RAMMODEL",
+            "RAMTOTAL",
+            "RAM_GB",
+            "RAMVALID_GB",
+            "RAMTOTAL_GB",
+            "WATERPUMP",
+            "CASEFAN1",
+            "CASEFAN2",
+            "DRVLOAD",
+            "HDDTEMP",
+            "HDDUSED",
+            "UPSPEED",
+            "DOWNDSPEED",
+            "TIME",
+            "DATE",
+            "DAY",
+            "APM",
+            "Weather",
+            "Volume",
+            "FPS"
+          ],
+          "DataName": "Volume",
+          "ShowUnit": true,
+          "DataQueue": []
+        },
+        "colors": {
+          "color": {
+            "name": null,
+            "value": 4286644223,
+            "knownColor": 0,
+            "state": 2
+          },
+          "GrColor": {
+            "name": null,
+            "value": 0,
+            "knownColor": 141,
+            "state": 1
+          }
+        },
+        "fontSize": {
+          "orig": 18,
+          "unitFactor": 1.3333333333333333
+        },
+        "alignName": "Right",
+        "alignIndex": 2
+      }
+    },
+    {
+      "kind": "label",
+      "id": "e021",
+      "title": "Text--CPU PW",
+      "x": 260,
+      "y": 92,
+      "visible": true,
+      "layerId": "layer-2",
+      "rotation": 0,
+      "alpha": 255,
+      "text": "CPU PW",
+      "font": {
+        "family": "Ubuntu Condensed",
+        "fallback": [],
+        "size": 29,
+        "bold": false,
+        "letterSpacing": 0,
+        "align": "right",
+        "color": "#80FFFF"
+      },
+      "width": 0,
+      "legacy": {
+        "class": "GraphItem",
+        "typeName": "Text",
+        "members": {
+          "hide": false,
+          "enabled": false,
+          "useGradient": false,
+          "revert": false,
+          "fahrenheit": false,
+          "SubTypeName": null,
+          "GrDirection": 0
+        },
+        "mdata": {
+          "content": null,
+          "queueLen": 10,
+          "SubName": null,
+          "Rate": 0.5,
+          "Sanma_Eng_Name": "StaticText",
+          "b_DataName": null,
+          "DisplayName": "StaticText",
+          "ValueWithUnit": "CPU PW",
+          "_Value": "CPU PW",
+          "_IsEnabled": true,
+          "AcceptDataList": [
+            "StaticText"
+          ],
+          "DataName": "StaticText",
+          "ShowUnit": true,
+          "DataQueue": []
+        },
+        "colors": {
+          "color": {
+            "name": null,
+            "value": 4286644223,
+            "knownColor": 0,
+            "state": 2
+          },
+          "GrColor": {
+            "name": null,
+            "value": 4286644223,
+            "knownColor": 0,
+            "state": 2
+          }
+        },
+        "fontSize": {
+          "orig": 22,
+          "unitFactor": 1.3333333333333333
+        },
+        "alignName": "Right",
+        "alignIndex": 2
+      }
+    },
+    {
+      "kind": "label",
+      "id": "e022",
+      "title": "Data--Cpu Power",
+      "x": 370,
+      "y": 96,
+      "visible": true,
+      "layerId": "layer-2",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "CPUPWR",
+        "sub": "",
+        "min": 0,
+        "max": 500,
+        "invert": false,
+        "showUnit": true,
+        "fahrenheit": false,
+        "history": 10
+      },
+      "text": "",
+      "font": {
+        "family": "Alien Encounters",
+        "fallback": [],
+        "size": 32,
+        "bold": false,
+        "letterSpacing": 0,
+        "align": "center",
+        "color": "#80FFFF"
+      },
+      "width": 0,
+      "legacy": {
+        "class": "GraphItem",
+        "typeName": "Data",
+        "members": {
+          "hide": false,
+          "enabled": false,
+          "useGradient": false,
+          "revert": false,
+          "fahrenheit": false,
+          "SubTypeName": null,
+          "GrDirection": 0
+        },
+        "mdata": {
+          "content": null,
+          "queueLen": 10,
+          "SubName": null,
+          "Rate": 0.096,
+          "Sanma_Eng_Name": "Cpu Power",
+          "b_DataName": null,
+          "DisplayName": "Cpu Power",
+          "ValueWithUnit": "200W",
+          "_Value": "200",
+          "_IsEnabled": true,
+          "AcceptDataList": [
+            "CPUTEMP",
+            "CPUCLOCK",
+            "CPULOAD",
+            "CPUPWR",
+            "CPUFAN",
+            "CPUVOLTAGE",
+            "CPUMODEL",
+            "GPUTEMP",
+            "GPUCLOCK",
+            "GPURAMLOAD",
+            "GPURAM",
+            "GPULOAD",
+            "GPUPWR",
+            "GPUVALIDRAM",
+            "GPUFAN",
+            "GPUVOLTAGE",
+            "GPUMODEL",
+            "RAMLOAD",
+            "RAM",
+            "RAMVALID",
+            "RAMMODEL",
+            "RAMTOTAL",
+            "RAM_GB",
+            "RAMVALID_GB",
+            "RAMTOTAL_GB",
+            "WATERPUMP",
+            "CASEFAN1",
+            "CASEFAN2",
+            "DRVLOAD",
+            "HDDTEMP",
+            "HDDUSED",
+            "UPSPEED",
+            "DOWNDSPEED",
+            "TIME",
+            "DATE",
+            "DAY",
+            "APM",
+            "Weather",
+            "Volume",
+            "FPS"
+          ],
+          "DataName": "CPUPWR",
+          "ShowUnit": true,
+          "DataQueue": []
+        },
+        "colors": {
+          "color": {
+            "name": null,
+            "value": 4286644223,
+            "knownColor": 0,
+            "state": 2
+          },
+          "GrColor": {
+            "name": null,
+            "value": 4286644223,
+            "knownColor": 0,
+            "state": 2
+          }
+        },
+        "fontSize": {
+          "orig": 24,
+          "unitFactor": 1.3333333333333333
+        },
+        "alignName": "Middle",
+        "alignIndex": 1
+      }
+    },
+    {
+      "kind": "label",
+      "id": "e024",
+      "title": "Data--CPU MODEL",
+      "x": 366,
+      "y": 62,
+      "visible": true,
+      "layerId": "layer-2",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "CPUMODEL",
+        "sub": "",
+        "min": 0,
+        "max": 100,
+        "invert": false,
+        "showUnit": true,
+        "fahrenheit": false,
+        "history": 10
+      },
+      "text": "",
+      "font": {
+        "family": "Alien Encounters",
+        "fallback": [],
+        "size": 32,
+        "bold": true,
+        "letterSpacing": 0,
+        "align": "center",
+        "color": "#FFFFFF"
+      },
+      "width": 0,
+      "legacy": {
+        "class": "GraphItem",
+        "typeName": "Data",
+        "members": {
+          "hide": false,
+          "enabled": false,
+          "useGradient": false,
+          "revert": false,
+          "fahrenheit": false,
+          "SubTypeName": null,
+          "GrDirection": 0
+        },
+        "mdata": {
+          "content": null,
+          "queueLen": 10,
+          "SubName": null,
+          "Rate": 0.5,
+          "Sanma_Eng_Name": "CPU MODEL",
+          "b_DataName": null,
+          "DisplayName": "CPU MODEL",
+          "ValueWithUnit": "I9 10900K",
+          "_Value": "I9 10900K",
+          "_IsEnabled": true,
+          "AcceptDataList": [
+            "CPUTEMP",
+            "CPUCLOCK",
+            "CPULOAD",
+            "CPUPWR",
+            "CPUFAN",
+            "CPUVOLTAGE",
+            "CPUMODEL",
+            "GPUTEMP",
+            "GPUCLOCK",
+            "GPURAMLOAD",
+            "GPURAM",
+            "GPULOAD",
+            "GPUPWR",
+            "GPUVALIDRAM",
+            "GPUFAN",
+            "GPUVOLTAGE",
+            "GPUMODEL",
+            "RAMLOAD",
+            "RAM",
+            "RAMVALID",
+            "RAMMODEL",
+            "RAMTOTAL",
+            "RAM_GB",
+            "RAMVALID_GB",
+            "RAMTOTAL_GB",
+            "WATERPUMP",
+            "CASEFAN1",
+            "CASEFAN2",
+            "DRVLOAD",
+            "HDDTEMP",
+            "HDDUSED",
+            "UPSPEED",
+            "DOWNDSPEED",
+            "TIME",
+            "DATE",
+            "DAY",
+            "APM",
+            "Weather",
+            "Volume",
+            "FPS"
+          ],
+          "DataName": "CPUMODEL",
+          "ShowUnit": true,
+          "DataQueue": []
+        },
+        "colors": {
+          "color": {
+            "name": null,
+            "value": 0,
+            "knownColor": 164,
+            "state": 1
+          },
+          "GrColor": {
+            "name": null,
+            "value": 4286578752,
+            "knownColor": 0,
+            "state": 2
+          }
+        },
+        "fontSize": {
+          "orig": 24,
+          "unitFactor": 1.3333333333333333
+        },
+        "alignName": "Middle",
+        "alignIndex": 1
+      }
+    },
+    {
+      "kind": "label",
+      "id": "e025",
+      "title": "Text--GPU PW",
+      "x": 1664,
+      "y": 92,
+      "visible": true,
+      "layerId": "layer-2",
+      "rotation": 0,
+      "alpha": 255,
+      "text": "GPU PW",
+      "font": {
+        "family": "Ubuntu Condensed",
+        "fallback": [],
+        "size": 29,
+        "bold": false,
+        "letterSpacing": 0,
+        "align": "left",
+        "color": "#80FFFF"
+      },
+      "width": 0,
+      "legacy": {
+        "class": "GraphItem",
+        "typeName": "Text",
+        "members": {
+          "hide": false,
+          "enabled": false,
+          "useGradient": false,
+          "revert": false,
+          "fahrenheit": false,
+          "SubTypeName": null,
+          "GrDirection": 0
+        },
+        "mdata": {
+          "content": null,
+          "queueLen": 10,
+          "SubName": null,
+          "Rate": 0.5,
+          "Sanma_Eng_Name": "StaticText",
+          "b_DataName": null,
+          "DisplayName": "StaticText",
+          "ValueWithUnit": "GPU PW",
+          "_Value": "GPU PW",
+          "_IsEnabled": true,
+          "AcceptDataList": [
+            "StaticText"
+          ],
+          "DataName": "StaticText",
+          "ShowUnit": true,
+          "DataQueue": []
+        },
+        "colors": {
+          "color": {
+            "name": null,
+            "value": 4286644223,
+            "knownColor": 0,
+            "state": 2
+          },
+          "GrColor": {
+            "name": null,
+            "value": 4286644223,
+            "knownColor": 0,
+            "state": 2
+          }
+        },
+        "fontSize": {
+          "orig": 22,
+          "unitFactor": 1.3333333333333333
+        },
+        "alignName": "Left",
+        "alignIndex": 0
+      }
+    },
+    {
+      "kind": "label",
+      "id": "e026",
+      "title": "Data--GPU POWER",
+      "x": 1564,
+      "y": 96,
+      "visible": true,
+      "layerId": "layer-2",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "GPUPWR",
+        "sub": "",
+        "min": 0,
+        "max": 500,
+        "invert": false,
+        "showUnit": true,
+        "fahrenheit": false,
+        "history": 10
+      },
+      "text": "",
+      "font": {
+        "family": "Alien Encounters",
+        "fallback": [],
+        "size": 32,
+        "bold": false,
+        "letterSpacing": 0,
+        "align": "center",
+        "color": "#80FFFF"
+      },
+      "width": 0,
+      "legacy": {
+        "class": "GraphItem",
+        "typeName": "Data",
+        "members": {
+          "hide": false,
+          "enabled": false,
+          "useGradient": false,
+          "revert": false,
+          "fahrenheit": false,
+          "SubTypeName": null,
+          "GrDirection": 0
+        },
+        "mdata": {
+          "content": null,
+          "queueLen": 10,
+          "SubName": null,
+          "Rate": 0.102,
+          "Sanma_Eng_Name": "GPU POWER",
+          "b_DataName": null,
+          "DisplayName": "GPU POWER",
+          "ValueWithUnit": "200W",
+          "_Value": "200",
+          "_IsEnabled": true,
+          "AcceptDataList": [
+            "CPUTEMP",
+            "CPUCLOCK",
+            "CPULOAD",
+            "CPUPWR",
+            "CPUFAN",
+            "CPUVOLTAGE",
+            "CPUMODEL",
+            "GPUTEMP",
+            "GPUCLOCK",
+            "GPURAMLOAD",
+            "GPURAM",
+            "GPULOAD",
+            "GPUPWR",
+            "GPUVALIDRAM",
+            "GPUFAN",
+            "GPUVOLTAGE",
+            "GPUMODEL",
+            "RAMLOAD",
+            "RAM",
+            "RAMVALID",
+            "RAMMODEL",
+            "RAMTOTAL",
+            "RAM_GB",
+            "RAMVALID_GB",
+            "RAMTOTAL_GB",
+            "WATERPUMP",
+            "CASEFAN1",
+            "CASEFAN2",
+            "DRVLOAD",
+            "HDDTEMP",
+            "HDDUSED",
+            "UPSPEED",
+            "DOWNDSPEED",
+            "TIME",
+            "DATE",
+            "DAY",
+            "APM",
+            "Weather",
+            "Volume",
+            "FPS"
+          ],
+          "DataName": "GPUPWR",
+          "ShowUnit": true,
+          "DataQueue": []
+        },
+        "colors": {
+          "color": {
+            "name": null,
+            "value": 4286644223,
+            "knownColor": 0,
+            "state": 2
+          },
+          "GrColor": {
+            "name": null,
+            "value": 4286644223,
+            "knownColor": 0,
+            "state": 2
+          }
+        },
+        "fontSize": {
+          "orig": 24,
+          "unitFactor": 1.3333333333333333
+        },
+        "alignName": "Middle",
+        "alignIndex": 1
+      }
+    },
+    {
+      "kind": "label",
+      "id": "e028",
+      "title": "Data--GPU MODEL",
+      "x": 1560,
+      "y": 62,
+      "visible": true,
+      "layerId": "layer-2",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "GPUMODEL",
+        "sub": "",
+        "min": 0,
+        "max": 100,
+        "invert": false,
+        "showUnit": true,
+        "fahrenheit": false,
+        "history": 10
+      },
+      "text": "",
+      "font": {
+        "family": "Alien Encounters",
+        "fallback": [],
+        "size": 32,
+        "bold": true,
+        "letterSpacing": 0,
+        "align": "center",
+        "color": "#FFFFFF"
+      },
+      "width": 0,
+      "legacy": {
+        "class": "GraphItem",
+        "typeName": "Data",
+        "members": {
+          "hide": false,
+          "enabled": false,
+          "useGradient": false,
+          "revert": false,
+          "fahrenheit": false,
+          "SubTypeName": null,
+          "GrDirection": 0
+        },
+        "mdata": {
+          "content": null,
+          "queueLen": 10,
+          "SubName": null,
+          "Rate": 0.5,
+          "Sanma_Eng_Name": "GPU MODEL",
+          "b_DataName": null,
+          "DisplayName": "GPU MODEL",
+          "ValueWithUnit": "RTX3080TI",
+          "_Value": "RTX3080TI",
+          "_IsEnabled": true,
+          "AcceptDataList": [
+            "CPUTEMP",
+            "CPUCLOCK",
+            "CPULOAD",
+            "CPUPWR",
+            "CPUFAN",
+            "CPUVOLTAGE",
+            "CPUMODEL",
+            "GPUTEMP",
+            "GPUCLOCK",
+            "GPURAMLOAD",
+            "GPURAM",
+            "GPULOAD",
+            "GPUPWR",
+            "GPUVALIDRAM",
+            "GPUFAN",
+            "GPUVOLTAGE",
+            "GPUMODEL",
+            "RAMLOAD",
+            "RAM",
+            "RAMVALID",
+            "RAMMODEL",
+            "RAMTOTAL",
+            "RAM_GB",
+            "RAMVALID_GB",
+            "RAMTOTAL_GB",
+            "WATERPUMP",
+            "CASEFAN1",
+            "CASEFAN2",
+            "DRVLOAD",
+            "HDDTEMP",
+            "HDDUSED",
+            "UPSPEED",
+            "DOWNDSPEED",
+            "TIME",
+            "DATE",
+            "DAY",
+            "APM",
+            "Weather",
+            "Volume",
+            "FPS"
+          ],
+          "DataName": "GPUMODEL",
+          "ShowUnit": true,
+          "DataQueue": []
+        },
+        "colors": {
+          "color": {
+            "name": null,
+            "value": 0,
+            "knownColor": 164,
+            "state": 1
+          },
+          "GrColor": {
+            "name": null,
+            "value": 0,
+            "knownColor": 141,
+            "state": 1
+          }
+        },
+        "fontSize": {
+          "orig": 24,
+          "unitFactor": 1.3333333333333333
+        },
+        "alignName": "Middle",
+        "alignIndex": 1
+      }
+    },
+    {
+      "kind": "label",
+      "id": "e029",
+      "title": "Data--FPS",
+      "x": 965,
+      "y": 80,
+      "visible": true,
+      "layerId": "layer-2",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "FPS",
+        "sub": "",
+        "min": 0,
+        "max": 100,
+        "invert": false,
+        "showUnit": true,
+        "fahrenheit": false,
+        "history": 10
+      },
+      "text": "",
+      "font": {
+        "family": "Agency FB",
+        "fallback": [],
+        "size": 40,
+        "bold": true,
+        "letterSpacing": 0,
+        "align": "center",
+        "color": "#80FFFF"
+      },
+      "width": 0,
+      "legacy": {
+        "class": "GraphItem",
+        "typeName": "Data",
+        "members": {
+          "hide": false,
+          "enabled": false,
+          "useGradient": false,
+          "revert": false,
+          "fahrenheit": false,
+          "SubTypeName": null,
+          "GrDirection": 0
+        },
+        "mdata": {
+          "content": null,
+          "queueLen": 10,
+          "SubName": null,
+          "Rate": 0.59,
+          "Sanma_Eng_Name": "FPS",
+          "b_DataName": null,
+          "DisplayName": "FPS",
+          "ValueWithUnit": "800FPS",
+          "_Value": "800",
+          "_IsEnabled": true,
+          "AcceptDataList": [
+            "CPUTEMP",
+            "CPUCLOCK",
+            "CPULOAD",
+            "CPUPWR",
+            "CPUFAN",
+            "CPUVOLTAGE",
+            "CPUMODEL",
+            "GPUTEMP",
+            "GPUCLOCK",
+            "GPURAMLOAD",
+            "GPURAM",
+            "GPULOAD",
+            "GPUPWR",
+            "GPUVALIDRAM",
+            "GPUFAN",
+            "GPUVOLTAGE",
+            "GPUMODEL",
+            "RAMLOAD",
+            "RAM",
+            "RAMVALID",
+            "RAMMODEL",
+            "RAMTOTAL",
+            "RAM_GB",
+            "RAMVALID_GB",
+            "RAMTOTAL_GB",
+            "WATERPUMP",
+            "CASEFAN1",
+            "CASEFAN2",
+            "DRVLOAD",
+            "HDDTEMP",
+            "HDDUSED",
+            "UPSPEED",
+            "DOWNDSPEED",
+            "TIME",
+            "DATE",
+            "DAY",
+            "APM",
+            "Weather",
+            "Volume",
+            "FPS"
+          ],
+          "DataName": "FPS",
+          "ShowUnit": true,
+          "DataQueue": []
+        },
+        "colors": {
+          "color": {
+            "name": null,
+            "value": 4286644223,
+            "knownColor": 0,
+            "state": 2
+          },
+          "GrColor": {
+            "name": null,
+            "value": 4286644223,
+            "knownColor": 0,
+            "state": 2
+          }
+        },
+        "fontSize": {
+          "orig": 30,
+          "unitFactor": 1.3333333333333333
+        },
+        "alignName": "Middle",
+        "alignIndex": 1
+      }
+    },
+    {
+      "kind": "label",
+      "id": "e030",
+      "title": "Data--Cpu Usage",
+      "x": 964,
+      "y": 204,
+      "visible": true,
+      "layerId": "layer-2",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "CPULOAD",
+        "sub": "",
+        "min": 0,
+        "max": 100,
+        "invert": false,
+        "showUnit": true,
+        "fahrenheit": false,
+        "history": 10
+      },
+      "text": "",
+      "font": {
+        "family": "Bahnschrift Condensed",
+        "fallback": [],
+        "size": 85,
+        "bold": true,
+        "letterSpacing": 0,
+        "align": "center",
+        "color": "#80FFFF"
+      },
+      "width": 0,
+      "legacy": {
+        "class": "GraphItem",
+        "typeName": "Data",
+        "members": {
+          "hide": false,
+          "enabled": false,
+          "useGradient": false,
+          "revert": false,
+          "fahrenheit": false,
+          "SubTypeName": null,
+          "GrDirection": 0
+        },
+        "mdata": {
+          "content": null,
+          "queueLen": 10,
+          "SubName": null,
+          "Rate": 0.03,
+          "Sanma_Eng_Name": "Cpu Usage",
+          "b_DataName": null,
+          "DisplayName": "Cpu Usage",
+          "ValueWithUnit": "88%",
+          "_Value": "88",
+          "_IsEnabled": true,
+          "AcceptDataList": [
+            "CPUTEMP",
+            "CPUCLOCK",
+            "CPULOAD",
+            "CPUPWR",
+            "CPUFAN",
+            "CPUVOLTAGE",
+            "CPUMODEL",
+            "GPUTEMP",
+            "GPUCLOCK",
+            "GPURAMLOAD",
+            "GPURAM",
+            "GPULOAD",
+            "GPUPWR",
+            "GPUVALIDRAM",
+            "GPUFAN",
+            "GPUVOLTAGE",
+            "GPUMODEL",
+            "RAMLOAD",
+            "RAM",
+            "RAMVALID",
+            "RAMMODEL",
+            "RAMTOTAL",
+            "RAM_GB",
+            "RAMVALID_GB",
+            "RAMTOTAL_GB",
+            "WATERPUMP",
+            "CASEFAN1",
+            "CASEFAN2",
+            "DRVLOAD",
+            "HDDTEMP",
+            "HDDUSED",
+            "UPSPEED",
+            "DOWNDSPEED",
+            "TIME",
+            "DATE",
+            "DAY",
+            "APM",
+            "Weather",
+            "Volume",
+            "FPS"
+          ],
+          "DataName": "CPULOAD",
+          "ShowUnit": true,
+          "DataQueue": []
+        },
+        "colors": {
+          "color": {
+            "name": null,
+            "value": 4286644223,
+            "knownColor": 0,
+            "state": 2
+          },
+          "GrColor": {
+            "name": null,
+            "value": 4286644223,
+            "knownColor": 0,
+            "state": 2
+          }
+        },
+        "fontSize": {
+          "orig": 64,
+          "unitFactor": 1.3333333333333333
+        },
+        "alignName": "Middle",
+        "alignIndex": 1
+      }
+    },
+    {
+      "kind": "label",
+      "id": "e031",
+      "title": "Data--Cpu Freq",
+      "x": 960,
+      "y": 367,
+      "visible": true,
+      "layerId": "layer-2",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "CPUCLOCK",
+        "sub": "",
+        "min": 0,
+        "max": 6000,
+        "invert": false,
+        "showUnit": false,
+        "fahrenheit": false,
+        "history": 10
+      },
+      "text": "",
+      "font": {
+        "family": "Alien Encounters",
+        "fallback": [],
+        "size": 35,
+        "bold": false,
+        "letterSpacing": 0,
+        "align": "center",
+        "color": "#80FFFF"
+      },
+      "width": 0,
+      "legacy": {
+        "class": "GraphItem",
+        "typeName": "Data",
+        "members": {
+          "hide": false,
+          "enabled": false,
+          "useGradient": false,
+          "revert": false,
+          "fahrenheit": false,
+          "SubTypeName": null,
+          "GrDirection": 0
+        },
+        "mdata": {
+          "content": null,
+          "queueLen": 10,
+          "SubName": null,
+          "Rate": 0.6501666666666667,
+          "Sanma_Eng_Name": "Cpu Freq",
+          "b_DataName": null,
+          "DisplayName": "Cpu Freq",
+          "ValueWithUnit": "4800",
+          "_Value": "4800",
+          "_IsEnabled": true,
+          "AcceptDataList": [
+            "CPUTEMP",
+            "CPUCLOCK",
+            "CPULOAD",
+            "CPUPWR",
+            "CPUFAN",
+            "CPUVOLTAGE",
+            "CPUMODEL",
+            "GPUTEMP",
+            "GPUCLOCK",
+            "GPURAMLOAD",
+            "GPURAM",
+            "GPULOAD",
+            "GPUPWR",
+            "GPUVALIDRAM",
+            "GPUFAN",
+            "GPUVOLTAGE",
+            "GPUMODEL",
+            "RAMLOAD",
+            "RAM",
+            "RAMVALID",
+            "RAMMODEL",
+            "RAMTOTAL",
+            "RAM_GB",
+            "RAMVALID_GB",
+            "RAMTOTAL_GB",
+            "WATERPUMP",
+            "CASEFAN1",
+            "CASEFAN2",
+            "DRVLOAD",
+            "HDDTEMP",
+            "HDDUSED",
+            "UPSPEED",
+            "DOWNDSPEED",
+            "TIME",
+            "DATE",
+            "DAY",
+            "APM",
+            "Weather",
+            "Volume",
+            "FPS"
+          ],
+          "DataName": "CPUCLOCK",
+          "ShowUnit": false,
+          "DataQueue": []
+        },
+        "colors": {
+          "color": {
+            "name": null,
+            "value": 4286644223,
+            "knownColor": 0,
+            "state": 2
+          },
+          "GrColor": {
+            "name": null,
+            "value": 4286644223,
+            "knownColor": 0,
+            "state": 2
+          }
+        },
+        "fontSize": {
+          "orig": 26,
+          "unitFactor": 1.3333333333333333
+        },
+        "alignName": "Middle",
+        "alignIndex": 1
+      }
+    },
+    {
+      "kind": "label",
+      "id": "e033",
+      "title": "Text--CPU",
+      "x": 591,
+      "y": 191,
+      "visible": true,
+      "layerId": "layer-2",
+      "rotation": 0,
+      "alpha": 255,
+      "text": "CPU",
+      "font": {
+        "family": "Ubuntu Condensed",
+        "fallback": [],
+        "size": 19,
+        "bold": false,
+        "letterSpacing": 0,
+        "align": "center",
+        "color": "#80FFFF"
+      },
+      "width": 0,
+      "legacy": {
+        "class": "GraphItem",
+        "typeName": "Text",
+        "members": {
+          "hide": false,
+          "enabled": false,
+          "useGradient": false,
+          "revert": false,
+          "fahrenheit": false,
+          "SubTypeName": null,
+          "GrDirection": 0
+        },
+        "mdata": {
+          "content": null,
+          "queueLen": 10,
+          "SubName": null,
+          "Rate": 0.5,
+          "Sanma_Eng_Name": "StaticText",
+          "b_DataName": null,
+          "DisplayName": "StaticText",
+          "ValueWithUnit": "CPU",
+          "_Value": "CPU",
+          "_IsEnabled": true,
+          "AcceptDataList": [
+            "StaticText"
+          ],
+          "DataName": "StaticText",
+          "ShowUnit": true,
+          "DataQueue": []
+        },
+        "colors": {
+          "color": {
+            "name": null,
+            "value": 4286644223,
+            "knownColor": 0,
+            "state": 2
+          },
+          "GrColor": {
+            "name": null,
+            "value": 4286644223,
+            "knownColor": 0,
+            "state": 2
+          }
+        },
+        "fontSize": {
+          "orig": 14,
+          "unitFactor": 1.3333333333333333
+        },
+        "alignName": "Middle",
+        "alignIndex": 1
+      }
+    },
+    {
+      "kind": "label",
+      "id": "e034",
+      "title": "Data--Cpu Temp",
+      "x": 600,
+      "y": 224,
+      "visible": true,
+      "layerId": "layer-2",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "CPUTEMP",
+        "sub": "",
+        "min": 0,
+        "max": 100,
+        "invert": false,
+        "showUnit": true,
+        "fahrenheit": false,
+        "history": 10
+      },
+      "text": "",
+      "font": {
+        "family": "Alien Encounters",
+        "fallback": [],
+        "size": 53,
+        "bold": false,
+        "letterSpacing": 0,
+        "align": "center",
+        "color": "#80FFFF"
+      },
+      "width": 0,
+      "legacy": {
+        "class": "GraphItem",
+        "typeName": "Data",
+        "members": {
+          "hide": false,
+          "enabled": false,
+          "useGradient": false,
+          "revert": false,
+          "fahrenheit": false,
+          "SubTypeName": null,
+          "GrDirection": 0
+        },
+        "mdata": {
+          "content": null,
+          "queueLen": 10,
+          "SubName": null,
+          "Rate": 0.46,
+          "Sanma_Eng_Name": "Cpu Temp",
+          "b_DataName": null,
+          "DisplayName": "Cpu Temp",
+          "ValueWithUnit": "88°",
+          "_Value": "88",
+          "_IsEnabled": true,
+          "AcceptDataList": [
+            "CPUTEMP",
+            "CPUCLOCK",
+            "CPULOAD",
+            "CPUPWR",
+            "CPUFAN",
+            "CPUVOLTAGE",
+            "CPUMODEL",
+            "GPUTEMP",
+            "GPUCLOCK",
+            "GPURAMLOAD",
+            "GPURAM",
+            "GPULOAD",
+            "GPUPWR",
+            "GPUVALIDRAM",
+            "GPUFAN",
+            "GPUVOLTAGE",
+            "GPUMODEL",
+            "RAMLOAD",
+            "RAM",
+            "RAMVALID",
+            "RAMMODEL",
+            "RAMTOTAL",
+            "RAM_GB",
+            "RAMVALID_GB",
+            "RAMTOTAL_GB",
+            "WATERPUMP",
+            "CASEFAN1",
+            "CASEFAN2",
+            "DRVLOAD",
+            "HDDTEMP",
+            "HDDUSED",
+            "UPSPEED",
+            "DOWNDSPEED",
+            "TIME",
+            "DATE",
+            "DAY",
+            "APM",
+            "Weather",
+            "Volume",
+            "FPS"
+          ],
+          "DataName": "CPUTEMP",
+          "ShowUnit": true,
+          "DataQueue": []
+        },
+        "colors": {
+          "color": {
+            "name": null,
+            "value": 4286644223,
+            "knownColor": 0,
+            "state": 2
+          },
+          "GrColor": {
+            "name": null,
+            "value": 4286644223,
+            "knownColor": 0,
+            "state": 2
+          }
+        },
+        "fontSize": {
+          "orig": 40,
+          "unitFactor": 1.3333333333333333
+        },
+        "alignName": "中",
+        "alignIndex": 1
+      }
+    },
+    {
+      "kind": "label",
+      "id": "e035",
+      "title": "Data--Cpu Voltage",
+      "x": 592,
+      "y": 274,
+      "visible": true,
+      "layerId": "layer-2",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "CPUVOLTAGE",
+        "sub": "",
+        "min": 0,
+        "max": 100,
+        "invert": false,
+        "showUnit": true,
+        "fahrenheit": false,
+        "history": 10
+      },
+      "text": "",
+      "font": {
+        "family": "Ubuntu Condensed",
+        "fallback": [],
+        "size": 19,
+        "bold": false,
+        "letterSpacing": 0,
+        "align": "center",
+        "color": "#80FFFF"
+      },
+      "width": 0,
+      "legacy": {
+        "class": "GraphItem",
+        "typeName": "Data",
+        "members": {
+          "hide": false,
+          "enabled": false,
+          "useGradient": false,
+          "revert": false,
+          "fahrenheit": false,
+          "SubTypeName": null,
+          "GrDirection": 0
+        },
+        "mdata": {
+          "content": null,
+          "queueLen": 10,
+          "SubName": null,
+          "Rate": 0.0128,
+          "Sanma_Eng_Name": "Cpu Voltage",
+          "b_DataName": null,
+          "DisplayName": "Cpu Voltage",
+          "ValueWithUnit": "1.8V",
+          "_Value": "1.8",
+          "_IsEnabled": true,
+          "AcceptDataList": [
+            "CPUTEMP",
+            "CPUCLOCK",
+            "CPULOAD",
+            "CPUPWR",
+            "CPUFAN",
+            "CPUVOLTAGE",
+            "CPUMODEL",
+            "GPUTEMP",
+            "GPUCLOCK",
+            "GPURAMLOAD",
+            "GPURAM",
+            "GPULOAD",
+            "GPUPWR",
+            "GPUVALIDRAM",
+            "GPUFAN",
+            "GPUVOLTAGE",
+            "GPUMODEL",
+            "RAMLOAD",
+            "RAM",
+            "RAMVALID",
+            "RAMMODEL",
+            "RAMTOTAL",
+            "RAM_GB",
+            "RAMVALID_GB",
+            "RAMTOTAL_GB",
+            "WATERPUMP",
+            "CASEFAN1",
+            "CASEFAN2",
+            "DRVLOAD",
+            "HDDTEMP",
+            "HDDUSED",
+            "UPSPEED",
+            "DOWNDSPEED",
+            "TIME",
+            "DATE",
+            "DAY",
+            "APM",
+            "Weather",
+            "Volume",
+            "FPS"
+          ],
+          "DataName": "CPUVOLTAGE",
+          "ShowUnit": true,
+          "DataQueue": []
+        },
+        "colors": {
+          "color": {
+            "name": null,
+            "value": 4286644223,
+            "knownColor": 0,
+            "state": 2
+          },
+          "GrColor": {
+            "name": null,
+            "value": 0,
+            "knownColor": 141,
+            "state": 1
+          }
+        },
+        "fontSize": {
+          "orig": 14,
+          "unitFactor": 1.3333333333333333
+        },
+        "alignName": "Middle",
+        "alignIndex": 1
+      }
+    },
+    {
+      "kind": "label",
+      "id": "e037",
+      "title": "Text--CPU FAN",
+      "x": 364,
+      "y": 191,
+      "visible": true,
+      "layerId": "layer-2",
+      "rotation": 0,
+      "alpha": 255,
+      "text": "CPU FAN",
+      "font": {
+        "family": "Ubuntu Condensed",
+        "fallback": [],
+        "size": 19,
+        "bold": false,
+        "letterSpacing": 0,
+        "align": "center",
+        "color": "#80FFFF"
+      },
+      "width": 0,
+      "legacy": {
+        "class": "GraphItem",
+        "typeName": "Text",
+        "members": {
+          "hide": false,
+          "enabled": false,
+          "useGradient": false,
+          "revert": false,
+          "fahrenheit": false,
+          "SubTypeName": null,
+          "GrDirection": 0
+        },
+        "mdata": {
+          "content": null,
+          "queueLen": 10,
+          "SubName": null,
+          "Rate": 0.5,
+          "Sanma_Eng_Name": "StaticText",
+          "b_DataName": null,
+          "DisplayName": "StaticText",
+          "ValueWithUnit": "CPU FAN",
+          "_Value": "CPU FAN",
+          "_IsEnabled": true,
+          "AcceptDataList": [
+            "StaticText"
+          ],
+          "DataName": "StaticText",
+          "ShowUnit": true,
+          "DataQueue": []
+        },
+        "colors": {
+          "color": {
+            "name": null,
+            "value": 4286644223,
+            "knownColor": 0,
+            "state": 2
+          },
+          "GrColor": {
+            "name": null,
+            "value": 4286644223,
+            "knownColor": 0,
+            "state": 2
+          }
+        },
+        "fontSize": {
+          "orig": 14,
+          "unitFactor": 1.3333333333333333
+        },
+        "alignName": "Middle",
+        "alignIndex": 1
+      }
+    },
+    {
+      "kind": "label",
+      "id": "e038",
+      "title": "Data--Cpu Fan",
+      "x": 363,
+      "y": 217,
+      "visible": true,
+      "layerId": "layer-2",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "CPUFAN",
+        "sub": "",
+        "min": 0,
+        "max": 8000,
+        "invert": false,
+        "showUnit": true,
+        "fahrenheit": false,
+        "history": 10
+      },
+      "text": "",
+      "font": {
+        "family": "Agency FB",
+        "fallback": [],
+        "size": 48,
+        "bold": false,
+        "letterSpacing": 0,
+        "align": "center",
+        "color": "#80FFFF"
+      },
+      "width": 0,
+      "legacy": {
+        "class": "GraphItem",
+        "typeName": "Data",
+        "members": {
+          "hide": false,
+          "enabled": false,
+          "useGradient": false,
+          "revert": false,
+          "fahrenheit": false,
+          "SubTypeName": null,
+          "GrDirection": 0
+        },
+        "mdata": {
+          "content": null,
+          "queueLen": 10,
+          "SubName": null,
+          "Rate": 0.139875,
+          "Sanma_Eng_Name": "Cpu Fan",
+          "b_DataName": null,
+          "DisplayName": "Cpu Fan",
+          "ValueWithUnit": "1888R",
+          "_Value": "1888",
+          "_IsEnabled": true,
+          "AcceptDataList": [
+            "CPUTEMP",
+            "CPUCLOCK",
+            "CPULOAD",
+            "CPUPWR",
+            "CPUFAN",
+            "CPUVOLTAGE",
+            "CPUMODEL",
+            "GPUTEMP",
+            "GPUCLOCK",
+            "GPURAMLOAD",
+            "GPURAM",
+            "GPULOAD",
+            "GPUPWR",
+            "GPUVALIDRAM",
+            "GPUFAN",
+            "GPUVOLTAGE",
+            "GPUMODEL",
+            "RAMLOAD",
+            "RAM",
+            "RAMVALID",
+            "RAMMODEL",
+            "RAMTOTAL",
+            "RAM_GB",
+            "RAMVALID_GB",
+            "RAMTOTAL_GB",
+            "WATERPUMP",
+            "CASEFAN1",
+            "CASEFAN2",
+            "DRVLOAD",
+            "HDDTEMP",
+            "HDDUSED",
+            "UPSPEED",
+            "DOWNDSPEED",
+            "TIME",
+            "DATE",
+            "DAY",
+            "APM",
+            "Weather",
+            "Volume",
+            "FPS"
+          ],
+          "DataName": "CPUFAN",
+          "ShowUnit": true,
+          "DataQueue": []
+        },
+        "colors": {
+          "color": {
+            "name": null,
+            "value": 4286644223,
+            "knownColor": 0,
+            "state": 2
+          },
+          "GrColor": {
+            "name": null,
+            "value": 4286644223,
+            "knownColor": 0,
+            "state": 2
+          }
+        },
+        "fontSize": {
+          "orig": 36,
+          "unitFactor": 1.3333333333333333
+        },
+        "alignName": "Middle",
+        "alignIndex": 1
+      }
+    },
+    {
+      "kind": "label",
+      "id": "e040",
+      "title": "Text--GPU",
+      "x": 1330,
+      "y": 191,
+      "visible": true,
+      "layerId": "layer-2",
+      "rotation": 0,
+      "alpha": 255,
+      "text": "GPU",
+      "font": {
+        "family": "Ubuntu Condensed",
+        "fallback": [],
+        "size": 19,
+        "bold": false,
+        "letterSpacing": 0,
+        "align": "center",
+        "color": "#80FFFF"
+      },
+      "width": 0,
+      "legacy": {
+        "class": "GraphItem",
+        "typeName": "Text",
+        "members": {
+          "hide": false,
+          "enabled": false,
+          "useGradient": false,
+          "revert": false,
+          "fahrenheit": false,
+          "SubTypeName": null,
+          "GrDirection": 0
+        },
+        "mdata": {
+          "content": null,
+          "queueLen": 10,
+          "SubName": null,
+          "Rate": 0.5,
+          "Sanma_Eng_Name": "StaticText",
+          "b_DataName": null,
+          "DisplayName": "StaticText",
+          "ValueWithUnit": "GPU",
+          "_Value": "GPU",
+          "_IsEnabled": true,
+          "AcceptDataList": [
+            "StaticText"
+          ],
+          "DataName": "StaticText",
+          "ShowUnit": true,
+          "DataQueue": []
+        },
+        "colors": {
+          "color": {
+            "name": null,
+            "value": 4286644223,
+            "knownColor": 0,
+            "state": 2
+          },
+          "GrColor": {
+            "name": null,
+            "value": 4286644223,
+            "knownColor": 0,
+            "state": 2
+          }
+        },
+        "fontSize": {
+          "orig": 14,
+          "unitFactor": 1.3333333333333333
+        },
+        "alignName": "Middle",
+        "alignIndex": 1
+      }
+    },
+    {
+      "kind": "label",
+      "id": "e041",
+      "title": "Data--Gpu Temp",
+      "x": 1340,
+      "y": 223,
+      "visible": true,
+      "layerId": "layer-2",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "GPUTEMP",
+        "sub": "",
+        "min": 0,
+        "max": 100,
+        "invert": false,
+        "showUnit": true,
+        "fahrenheit": false,
+        "history": 10
+      },
+      "text": "",
+      "font": {
+        "family": "Alien Encounters",
+        "fallback": [],
+        "size": 53,
+        "bold": false,
+        "letterSpacing": 0,
+        "align": "center",
+        "color": "#80FFFF"
+      },
+      "width": 0,
+      "legacy": {
+        "class": "GraphItem",
+        "typeName": "Data",
+        "members": {
+          "hide": false,
+          "enabled": false,
+          "useGradient": false,
+          "revert": false,
+          "fahrenheit": false,
+          "SubTypeName": null,
+          "GrDirection": 0
+        },
+        "mdata": {
+          "content": null,
+          "queueLen": 10,
+          "SubName": null,
+          "Rate": 0.35,
+          "Sanma_Eng_Name": "Gpu Temp",
+          "b_DataName": null,
+          "DisplayName": "Gpu Temp",
+          "ValueWithUnit": "88°",
+          "_Value": "88",
+          "_IsEnabled": true,
+          "AcceptDataList": [
+            "CPUTEMP",
+            "CPUCLOCK",
+            "CPULOAD",
+            "CPUPWR",
+            "CPUFAN",
+            "CPUVOLTAGE",
+            "CPUMODEL",
+            "GPUTEMP",
+            "GPUCLOCK",
+            "GPURAMLOAD",
+            "GPURAM",
+            "GPULOAD",
+            "GPUPWR",
+            "GPUVALIDRAM",
+            "GPUFAN",
+            "GPUVOLTAGE",
+            "GPUMODEL",
+            "RAMLOAD",
+            "RAM",
+            "RAMVALID",
+            "RAMMODEL",
+            "RAMTOTAL",
+            "RAM_GB",
+            "RAMVALID_GB",
+            "RAMTOTAL_GB",
+            "WATERPUMP",
+            "CASEFAN1",
+            "CASEFAN2",
+            "DRVLOAD",
+            "HDDTEMP",
+            "HDDUSED",
+            "UPSPEED",
+            "DOWNDSPEED",
+            "TIME",
+            "DATE",
+            "DAY",
+            "APM",
+            "Weather",
+            "Volume",
+            "FPS"
+          ],
+          "DataName": "GPUTEMP",
+          "ShowUnit": true,
+          "DataQueue": []
+        },
+        "colors": {
+          "color": {
+            "name": null,
+            "value": 4286644223,
+            "knownColor": 0,
+            "state": 2
+          },
+          "GrColor": {
+            "name": null,
+            "value": 0,
+            "knownColor": 141,
+            "state": 1
+          }
+        },
+        "fontSize": {
+          "orig": 40,
+          "unitFactor": 1.3333333333333333
+        },
+        "alignName": "Middle",
+        "alignIndex": 1
+      }
+    },
+    {
+      "kind": "label",
+      "id": "e042",
+      "title": "Data--Gpu Voltage",
+      "x": 1331,
+      "y": 274,
+      "visible": true,
+      "layerId": "layer-2",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "GPUVOLTAGE",
+        "sub": "",
+        "min": 0,
+        "max": 100,
+        "invert": false,
+        "showUnit": true,
+        "fahrenheit": false,
+        "history": 10
+      },
+      "text": "",
+      "font": {
+        "family": "Ubuntu Condensed",
+        "fallback": [],
+        "size": 19,
+        "bold": false,
+        "letterSpacing": 0,
+        "align": "center",
+        "color": "#80FFFF"
+      },
+      "width": 0,
+      "legacy": {
+        "class": "GraphItem",
+        "typeName": "Data",
+        "members": {
+          "hide": false,
+          "enabled": false,
+          "useGradient": false,
+          "revert": false,
+          "fahrenheit": false,
+          "SubTypeName": null,
+          "GrDirection": 0
+        },
+        "mdata": {
+          "content": null,
+          "queueLen": 10,
+          "SubName": null,
+          "Rate": 0.0092,
+          "Sanma_Eng_Name": "Gpu Voltage",
+          "b_DataName": null,
+          "DisplayName": "Gpu Voltage",
+          "ValueWithUnit": "1.8V",
+          "_Value": "1.8",
+          "_IsEnabled": true,
+          "AcceptDataList": [
+            "CPUTEMP",
+            "CPUCLOCK",
+            "CPULOAD",
+            "CPUPWR",
+            "CPUFAN",
+            "CPUVOLTAGE",
+            "CPUMODEL",
+            "GPUTEMP",
+            "GPUCLOCK",
+            "GPURAMLOAD",
+            "GPURAM",
+            "GPULOAD",
+            "GPUPWR",
+            "GPUVALIDRAM",
+            "GPUFAN",
+            "GPUVOLTAGE",
+            "GPUMODEL",
+            "RAMLOAD",
+            "RAM",
+            "RAMVALID",
+            "RAMMODEL",
+            "RAMTOTAL",
+            "RAM_GB",
+            "RAMVALID_GB",
+            "RAMTOTAL_GB",
+            "WATERPUMP",
+            "CASEFAN1",
+            "CASEFAN2",
+            "DRVLOAD",
+            "HDDTEMP",
+            "HDDUSED",
+            "UPSPEED",
+            "DOWNDSPEED",
+            "TIME",
+            "DATE",
+            "DAY",
+            "APM",
+            "Weather",
+            "Volume",
+            "FPS"
+          ],
+          "DataName": "GPUVOLTAGE",
+          "ShowUnit": true,
+          "DataQueue": []
+        },
+        "colors": {
+          "color": {
+            "name": null,
+            "value": 4286644223,
+            "knownColor": 0,
+            "state": 2
+          },
+          "GrColor": {
+            "name": null,
+            "value": 4286611584,
+            "knownColor": 0,
+            "state": 2
+          }
+        },
+        "fontSize": {
+          "orig": 14,
+          "unitFactor": 1.3333333333333333
+        },
+        "alignName": "Middle",
+        "alignIndex": 1
+      }
+    },
+    {
+      "kind": "label",
+      "id": "e044",
+      "title": "Text--GPU FAN",
+      "x": 1562,
+      "y": 191,
+      "visible": true,
+      "layerId": "layer-2",
+      "rotation": 0,
+      "alpha": 255,
+      "text": "GPU FAN",
+      "font": {
+        "family": "Ubuntu Condensed",
+        "fallback": [],
+        "size": 19,
+        "bold": false,
+        "letterSpacing": 0,
+        "align": "center",
+        "color": "#80FFFF"
+      },
+      "width": 0,
+      "legacy": {
+        "class": "GraphItem",
+        "typeName": "Text",
+        "members": {
+          "hide": false,
+          "enabled": false,
+          "useGradient": false,
+          "revert": false,
+          "fahrenheit": false,
+          "SubTypeName": null,
+          "GrDirection": 0
+        },
+        "mdata": {
+          "content": null,
+          "queueLen": 10,
+          "SubName": null,
+          "Rate": 0.5,
+          "Sanma_Eng_Name": "StaticText",
+          "b_DataName": null,
+          "DisplayName": "StaticText",
+          "ValueWithUnit": "GPU FAN",
+          "_Value": "GPU FAN",
+          "_IsEnabled": true,
+          "AcceptDataList": [
+            "StaticText"
+          ],
+          "DataName": "StaticText",
+          "ShowUnit": true,
+          "DataQueue": []
+        },
+        "colors": {
+          "color": {
+            "name": null,
+            "value": 4286644223,
+            "knownColor": 0,
+            "state": 2
+          },
+          "GrColor": {
+            "name": null,
+            "value": 4286644223,
+            "knownColor": 0,
+            "state": 2
+          }
+        },
+        "fontSize": {
+          "orig": 14,
+          "unitFactor": 1.3333333333333333
+        },
+        "alignName": "中",
+        "alignIndex": 1
+      }
+    },
+    {
+      "kind": "label",
+      "id": "e045",
+      "title": "Data--Gpu Fan",
+      "x": 1561,
+      "y": 215,
+      "visible": true,
+      "layerId": "layer-2",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "GPUFAN",
+        "sub": "",
+        "min": 0,
+        "max": 8000,
+        "invert": false,
+        "showUnit": true,
+        "fahrenheit": false,
+        "history": 10
+      },
+      "text": "",
+      "font": {
+        "family": "Agency FB",
+        "fallback": [],
+        "size": 48,
+        "bold": false,
+        "letterSpacing": 0,
+        "align": "center",
+        "color": "#80FFFF"
+      },
+      "width": 0,
+      "legacy": {
+        "class": "GraphItem",
+        "typeName": "Data",
+        "members": {
+          "hide": false,
+          "enabled": false,
+          "useGradient": false,
+          "revert": false,
+          "fahrenheit": false,
+          "SubTypeName": null,
+          "GrDirection": 0
+        },
+        "mdata": {
+          "content": null,
+          "queueLen": 10,
+          "SubName": null,
+          "Rate": 0,
+          "Sanma_Eng_Name": "Gpu Fan",
+          "b_DataName": null,
+          "DisplayName": "Gpu Fan",
+          "ValueWithUnit": "1888R",
+          "_Value": "1888",
+          "_IsEnabled": true,
+          "AcceptDataList": [
+            "CPUTEMP",
+            "CPUCLOCK",
+            "CPULOAD",
+            "CPUPWR",
+            "CPUFAN",
+            "CPUVOLTAGE",
+            "CPUMODEL",
+            "GPUTEMP",
+            "GPUCLOCK",
+            "GPURAMLOAD",
+            "GPURAM",
+            "GPULOAD",
+            "GPUPWR",
+            "GPUVALIDRAM",
+            "GPUFAN",
+            "GPUVOLTAGE",
+            "GPUMODEL",
+            "RAMLOAD",
+            "RAM",
+            "RAMVALID",
+            "RAMMODEL",
+            "RAMTOTAL",
+            "RAM_GB",
+            "RAMVALID_GB",
+            "RAMTOTAL_GB",
+            "WATERPUMP",
+            "CASEFAN1",
+            "CASEFAN2",
+            "DRVLOAD",
+            "HDDTEMP",
+            "HDDUSED",
+            "UPSPEED",
+            "DOWNDSPEED",
+            "TIME",
+            "DATE",
+            "DAY",
+            "APM",
+            "Weather",
+            "Volume",
+            "FPS"
+          ],
+          "DataName": "GPUFAN",
+          "ShowUnit": true,
+          "DataQueue": []
+        },
+        "colors": {
+          "color": {
+            "name": null,
+            "value": 4286644223,
+            "knownColor": 0,
+            "state": 2
+          },
+          "GrColor": {
+            "name": null,
+            "value": 4286644223,
+            "knownColor": 0,
+            "state": 2
+          }
+        },
+        "fontSize": {
+          "orig": 36,
+          "unitFactor": 1.3333333333333333
+        },
+        "alignName": "Middle",
+        "alignIndex": 1
+      }
+    },
+    {
+      "kind": "label",
+      "id": "e047",
+      "title": "Text--CHA FAN 1",
+      "x": 136,
+      "y": 191,
+      "visible": true,
+      "layerId": "layer-2",
+      "rotation": 0,
+      "alpha": 255,
+      "text": "CHA FAN 1",
+      "font": {
+        "family": "Ubuntu Condensed",
+        "fallback": [],
+        "size": 19,
+        "bold": false,
+        "letterSpacing": 0,
+        "align": "center",
+        "color": "#80FFFF"
+      },
+      "width": 0,
+      "legacy": {
+        "class": "GraphItem",
+        "typeName": "Text",
+        "members": {
+          "hide": false,
+          "enabled": false,
+          "useGradient": false,
+          "revert": false,
+          "fahrenheit": false,
+          "SubTypeName": null,
+          "GrDirection": 0
+        },
+        "mdata": {
+          "content": null,
+          "queueLen": 10,
+          "SubName": null,
+          "Rate": 0.5,
+          "Sanma_Eng_Name": "StaticText",
+          "b_DataName": null,
+          "DisplayName": "StaticText",
+          "ValueWithUnit": "CHA FAN 1",
+          "_Value": "CHA FAN 1",
+          "_IsEnabled": true,
+          "AcceptDataList": [
+            "StaticText"
+          ],
+          "DataName": "StaticText",
+          "ShowUnit": true,
+          "DataQueue": []
+        },
+        "colors": {
+          "color": {
+            "name": null,
+            "value": 4286644223,
+            "knownColor": 0,
+            "state": 2
+          },
+          "GrColor": {
+            "name": null,
+            "value": 4286644223,
+            "knownColor": 0,
+            "state": 2
+          }
+        },
+        "fontSize": {
+          "orig": 14,
+          "unitFactor": 1.3333333333333333
+        },
+        "alignName": "Middle",
+        "alignIndex": 1
+      }
+    },
+    {
+      "kind": "label",
+      "id": "e048",
+      "title": "Data--Case Fan1",
+      "x": 136,
+      "y": 215,
+      "visible": true,
+      "layerId": "layer-2",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "CASEFAN1",
+        "sub": "",
+        "min": 0,
+        "max": 8000,
+        "invert": false,
+        "showUnit": true,
+        "fahrenheit": false,
+        "history": 10
+      },
+      "text": "",
+      "font": {
+        "family": "Agency FB",
+        "fallback": [],
+        "size": 48,
+        "bold": false,
+        "letterSpacing": 0,
+        "align": "center",
+        "color": "#80FFFF"
+      },
+      "width": 0,
+      "legacy": {
+        "class": "GraphItem",
+        "typeName": "Data",
+        "members": {
+          "hide": false,
+          "enabled": false,
+          "useGradient": false,
+          "revert": false,
+          "fahrenheit": false,
+          "SubTypeName": null,
+          "GrDirection": 0
+        },
+        "mdata": {
+          "content": null,
+          "queueLen": 10,
+          "SubName": null,
+          "Rate": 0.063,
+          "Sanma_Eng_Name": "Case Fan1",
+          "b_DataName": null,
+          "DisplayName": "Case Fan1",
+          "ValueWithUnit": "1888R",
+          "_Value": "1888",
+          "_IsEnabled": true,
+          "AcceptDataList": [
+            "CPUTEMP",
+            "CPUCLOCK",
+            "CPULOAD",
+            "CPUPWR",
+            "CPUFAN",
+            "CPUVOLTAGE",
+            "CPUMODEL",
+            "GPUTEMP",
+            "GPUCLOCK",
+            "GPURAMLOAD",
+            "GPURAM",
+            "GPULOAD",
+            "GPUPWR",
+            "GPUVALIDRAM",
+            "GPUFAN",
+            "GPUVOLTAGE",
+            "GPUMODEL",
+            "RAMLOAD",
+            "RAM",
+            "RAMVALID",
+            "RAMMODEL",
+            "RAMTOTAL",
+            "RAM_GB",
+            "RAMVALID_GB",
+            "RAMTOTAL_GB",
+            "WATERPUMP",
+            "CASEFAN1",
+            "CASEFAN2",
+            "DRVLOAD",
+            "HDDTEMP",
+            "HDDUSED",
+            "UPSPEED",
+            "DOWNDSPEED",
+            "TIME",
+            "DATE",
+            "DAY",
+            "APM",
+            "Weather",
+            "Volume",
+            "FPS"
+          ],
+          "DataName": "CASEFAN1",
+          "ShowUnit": true,
+          "DataQueue": []
+        },
+        "colors": {
+          "color": {
+            "name": null,
+            "value": 4286644223,
+            "knownColor": 0,
+            "state": 2
+          },
+          "GrColor": {
+            "name": null,
+            "value": 4286644223,
+            "knownColor": 0,
+            "state": 2
+          }
+        },
+        "fontSize": {
+          "orig": 36,
+          "unitFactor": 1.3333333333333333
+        },
+        "alignName": "中",
+        "alignIndex": 1
+      }
+    },
+    {
+      "kind": "label",
+      "id": "e050",
+      "title": "Text--CHA FAN 2",
+      "x": 1786,
+      "y": 191,
+      "visible": true,
+      "layerId": "layer-2",
+      "rotation": 0,
+      "alpha": 255,
+      "text": "CHA FAN 2",
+      "font": {
+        "family": "Ubuntu Condensed",
+        "fallback": [],
+        "size": 19,
+        "bold": false,
+        "letterSpacing": 0,
+        "align": "center",
+        "color": "#80FFFF"
+      },
+      "width": 0,
+      "legacy": {
+        "class": "GraphItem",
+        "typeName": "Text",
+        "members": {
+          "hide": false,
+          "enabled": false,
+          "useGradient": false,
+          "revert": false,
+          "fahrenheit": false,
+          "SubTypeName": null,
+          "GrDirection": 0
+        },
+        "mdata": {
+          "content": null,
+          "queueLen": 10,
+          "SubName": null,
+          "Rate": 0.5,
+          "Sanma_Eng_Name": "StaticText",
+          "b_DataName": null,
+          "DisplayName": "StaticText",
+          "ValueWithUnit": "CHA FAN 2",
+          "_Value": "CHA FAN 2",
+          "_IsEnabled": true,
+          "AcceptDataList": [
+            "StaticText"
+          ],
+          "DataName": "StaticText",
+          "ShowUnit": true,
+          "DataQueue": []
+        },
+        "colors": {
+          "color": {
+            "name": null,
+            "value": 4286644223,
+            "knownColor": 0,
+            "state": 2
+          },
+          "GrColor": {
+            "name": null,
+            "value": 4286644223,
+            "knownColor": 0,
+            "state": 2
+          }
+        },
+        "fontSize": {
+          "orig": 14,
+          "unitFactor": 1.3333333333333333
+        },
+        "alignName": "中",
+        "alignIndex": 1
+      }
+    },
+    {
+      "kind": "label",
+      "id": "e051",
+      "title": "Data--Case Fan2",
+      "x": 1789,
+      "y": 214,
+      "visible": true,
+      "layerId": "layer-2",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "CASEFAN2",
+        "sub": "",
+        "min": 0,
+        "max": 8000,
+        "invert": false,
+        "showUnit": true,
+        "fahrenheit": false,
+        "history": 10
+      },
+      "text": "",
+      "font": {
+        "family": "Agency FB",
+        "fallback": [],
+        "size": 48,
+        "bold": false,
+        "letterSpacing": 0,
+        "align": "center",
+        "color": "#80FFFF"
+      },
+      "width": 0,
+      "legacy": {
+        "class": "GraphItem",
+        "typeName": "Data",
+        "members": {
+          "hide": false,
+          "enabled": false,
+          "useGradient": false,
+          "revert": false,
+          "fahrenheit": false,
+          "SubTypeName": null,
+          "GrDirection": 0
+        },
+        "mdata": {
+          "content": null,
+          "queueLen": 10,
+          "SubName": null,
+          "Rate": 0.082375,
+          "Sanma_Eng_Name": "Case Fan2",
+          "b_DataName": null,
+          "DisplayName": "Case Fan2",
+          "ValueWithUnit": "1888R",
+          "_Value": "1888",
+          "_IsEnabled": true,
+          "AcceptDataList": [
+            "CPUTEMP",
+            "CPUCLOCK",
+            "CPULOAD",
+            "CPUPWR",
+            "CPUFAN",
+            "CPUVOLTAGE",
+            "CPUMODEL",
+            "GPUTEMP",
+            "GPUCLOCK",
+            "GPURAMLOAD",
+            "GPURAM",
+            "GPULOAD",
+            "GPUPWR",
+            "GPUVALIDRAM",
+            "GPUFAN",
+            "GPUVOLTAGE",
+            "GPUMODEL",
+            "RAMLOAD",
+            "RAM",
+            "RAMVALID",
+            "RAMMODEL",
+            "RAMTOTAL",
+            "RAM_GB",
+            "RAMVALID_GB",
+            "RAMTOTAL_GB",
+            "WATERPUMP",
+            "CASEFAN1",
+            "CASEFAN2",
+            "DRVLOAD",
+            "HDDTEMP",
+            "HDDUSED",
+            "UPSPEED",
+            "DOWNDSPEED",
+            "TIME",
+            "DATE",
+            "DAY",
+            "APM",
+            "Weather",
+            "Volume",
+            "FPS"
+          ],
+          "DataName": "CASEFAN2",
+          "ShowUnit": true,
+          "DataQueue": []
+        },
+        "colors": {
+          "color": {
+            "name": null,
+            "value": 4286644223,
+            "knownColor": 0,
+            "state": 2
+          },
+          "GrColor": {
+            "name": null,
+            "value": 4286644223,
+            "knownColor": 0,
+            "state": 2
+          }
+        },
+        "fontSize": {
+          "orig": 36,
+          "unitFactor": 1.3333333333333333
+        },
+        "alignName": "Middle",
+        "alignIndex": 1
+      }
+    },
+    {
+      "kind": "label",
+      "id": "e053",
+      "title": "Text--GPU FREQUENCY",
+      "x": 1559,
+      "y": 364,
+      "visible": true,
+      "layerId": "layer-2",
+      "rotation": 0,
+      "alpha": 255,
+      "text": "GPU FREQUENCY",
+      "font": {
+        "family": "Ubuntu Condensed",
+        "fallback": [],
+        "size": 21,
+        "bold": false,
+        "letterSpacing": 0,
+        "align": "center",
+        "color": "#80FFFF"
+      },
+      "width": 0,
+      "legacy": {
+        "class": "GraphItem",
+        "typeName": "Text",
+        "members": {
+          "hide": false,
+          "enabled": false,
+          "useGradient": false,
+          "revert": false,
+          "fahrenheit": false,
+          "SubTypeName": null,
+          "GrDirection": 0
+        },
+        "mdata": {
+          "content": null,
+          "queueLen": 10,
+          "SubName": null,
+          "Rate": 0.5,
+          "Sanma_Eng_Name": "StaticText",
+          "b_DataName": null,
+          "DisplayName": "StaticText",
+          "ValueWithUnit": "GPU FREQUENCY",
+          "_Value": "GPU FREQUENCY",
+          "_IsEnabled": true,
+          "AcceptDataList": [
+            "StaticText"
+          ],
+          "DataName": "StaticText",
+          "ShowUnit": true,
+          "DataQueue": []
+        },
+        "colors": {
+          "color": {
+            "name": null,
+            "value": 4286644223,
+            "knownColor": 0,
+            "state": 2
+          },
+          "GrColor": {
+            "name": null,
+            "value": 4286644223,
+            "knownColor": 0,
+            "state": 2
+          }
+        },
+        "fontSize": {
+          "orig": 16,
+          "unitFactor": 1.3333333333333333
+        },
+        "alignName": "Middle",
+        "alignIndex": 1
+      }
+    },
+    {
+      "kind": "label",
+      "id": "e054",
+      "title": "Data--Gpu Clock",
+      "x": 1559,
+      "y": 397,
+      "visible": true,
+      "layerId": "layer-2",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "GPUCLOCK",
+        "sub": "",
+        "min": 0,
+        "max": 6000,
+        "invert": false,
+        "showUnit": true,
+        "fahrenheit": false,
+        "history": 10
+      },
+      "text": "",
+      "font": {
+        "family": "Alien Encounters",
+        "fallback": [],
+        "size": 32,
+        "bold": false,
+        "letterSpacing": 0,
+        "align": "center",
+        "color": "#80FFFF"
+      },
+      "width": 0,
+      "legacy": {
+        "class": "GraphItem",
+        "typeName": "Data",
+        "members": {
+          "hide": false,
+          "enabled": false,
+          "useGradient": false,
+          "revert": false,
+          "fahrenheit": false,
+          "SubTypeName": null,
+          "GrDirection": 0
+        },
+        "mdata": {
+          "content": null,
+          "queueLen": 10,
+          "SubName": null,
+          "Rate": 0.13,
+          "Sanma_Eng_Name": "Gpu Clock",
+          "b_DataName": null,
+          "DisplayName": "Gpu Clock",
+          "ValueWithUnit": "8888M",
+          "_Value": "8888",
+          "_IsEnabled": true,
+          "AcceptDataList": [
+            "CPUTEMP",
+            "CPUCLOCK",
+            "CPULOAD",
+            "CPUPWR",
+            "CPUFAN",
+            "CPUVOLTAGE",
+            "CPUMODEL",
+            "GPUTEMP",
+            "GPUCLOCK",
+            "GPURAMLOAD",
+            "GPURAM",
+            "GPULOAD",
+            "GPUPWR",
+            "GPUVALIDRAM",
+            "GPUFAN",
+            "GPUVOLTAGE",
+            "GPUMODEL",
+            "RAMLOAD",
+            "RAM",
+            "RAMVALID",
+            "RAMMODEL",
+            "RAMTOTAL",
+            "RAM_GB",
+            "RAMVALID_GB",
+            "RAMTOTAL_GB",
+            "WATERPUMP",
+            "CASEFAN1",
+            "CASEFAN2",
+            "DRVLOAD",
+            "HDDTEMP",
+            "HDDUSED",
+            "UPSPEED",
+            "DOWNDSPEED",
+            "TIME",
+            "DATE",
+            "DAY",
+            "APM",
+            "Weather",
+            "Volume",
+            "FPS"
+          ],
+          "DataName": "GPUCLOCK",
+          "ShowUnit": true,
+          "DataQueue": []
+        },
+        "colors": {
+          "color": {
+            "name": null,
+            "value": 4286644223,
+            "knownColor": 0,
+            "state": 2
+          },
+          "GrColor": {
+            "name": null,
+            "value": 4286644223,
+            "knownColor": 0,
+            "state": 2
+          }
+        },
+        "fontSize": {
+          "orig": 24,
+          "unitFactor": 1.3333333333333333
+        },
+        "alignName": "Middle",
+        "alignIndex": 1
+      }
+    },
+    {
+      "kind": "label",
+      "id": "e055",
+      "title": "Text--GPU RAM USED",
+      "x": 1787,
+      "y": 364,
+      "visible": true,
+      "layerId": "layer-2",
+      "rotation": 0,
+      "alpha": 255,
+      "text": "GPU RAM USED",
+      "font": {
+        "family": "Ubuntu Condensed",
+        "fallback": [],
+        "size": 21,
+        "bold": false,
+        "letterSpacing": 0,
+        "align": "center",
+        "color": "#80FFFF"
+      },
+      "width": 0,
+      "legacy": {
+        "class": "GraphItem",
+        "typeName": "Text",
+        "members": {
+          "hide": false,
+          "enabled": false,
+          "useGradient": false,
+          "revert": false,
+          "fahrenheit": false,
+          "SubTypeName": null,
+          "GrDirection": 0
+        },
+        "mdata": {
+          "content": null,
+          "queueLen": 10,
+          "SubName": null,
+          "Rate": 0.5,
+          "Sanma_Eng_Name": "StaticText",
+          "b_DataName": null,
+          "DisplayName": "StaticText",
+          "ValueWithUnit": "GPU RAM USED",
+          "_Value": "GPU RAM USED",
+          "_IsEnabled": true,
+          "AcceptDataList": [
+            "StaticText"
+          ],
+          "DataName": "StaticText",
+          "ShowUnit": true,
+          "DataQueue": []
+        },
+        "colors": {
+          "color": {
+            "name": null,
+            "value": 4286644223,
+            "knownColor": 0,
+            "state": 2
+          },
+          "GrColor": {
+            "name": null,
+            "value": 4286644223,
+            "knownColor": 0,
+            "state": 2
+          }
+        },
+        "fontSize": {
+          "orig": 16,
+          "unitFactor": 1.3333333333333333
+        },
+        "alignName": "Middle",
+        "alignIndex": 1
+      }
+    },
+    {
+      "kind": "label",
+      "id": "e056",
+      "title": "Data--GRam Used",
+      "x": 1787,
+      "y": 397,
+      "visible": true,
+      "layerId": "layer-2",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "GPURAM",
+        "sub": "",
+        "min": 0,
+        "max": 100,
+        "invert": false,
+        "showUnit": true,
+        "fahrenheit": false,
+        "history": 10
+      },
+      "text": "",
+      "font": {
+        "family": "Alien Encounters",
+        "fallback": [],
+        "size": 32,
+        "bold": false,
+        "letterSpacing": 0,
+        "align": "center",
+        "color": "#80FFFF"
+      },
+      "width": 0,
+      "legacy": {
+        "class": "GraphItem",
+        "typeName": "Data",
+        "members": {
+          "hide": false,
+          "enabled": false,
+          "useGradient": false,
+          "revert": false,
+          "fahrenheit": false,
+          "SubTypeName": null,
+          "GrDirection": 0
+        },
+        "mdata": {
+          "content": null,
+          "queueLen": 10,
+          "SubName": null,
+          "Rate": 18.27,
+          "Sanma_Eng_Name": "GRam Used",
+          "b_DataName": null,
+          "DisplayName": "GRam Used",
+          "ValueWithUnit": "8888M",
+          "_Value": "8888",
+          "_IsEnabled": true,
+          "AcceptDataList": [
+            "CPUTEMP",
+            "CPUCLOCK",
+            "CPULOAD",
+            "CPUPWR",
+            "CPUFAN",
+            "CPUVOLTAGE",
+            "CPUMODEL",
+            "GPUTEMP",
+            "GPUCLOCK",
+            "GPURAMLOAD",
+            "GPURAM",
+            "GPULOAD",
+            "GPUPWR",
+            "GPUVALIDRAM",
+            "GPUFAN",
+            "GPUVOLTAGE",
+            "GPUMODEL",
+            "RAMLOAD",
+            "RAM",
+            "RAMVALID",
+            "RAMMODEL",
+            "RAMTOTAL",
+            "RAM_GB",
+            "RAMVALID_GB",
+            "RAMTOTAL_GB",
+            "WATERPUMP",
+            "CASEFAN1",
+            "CASEFAN2",
+            "DRVLOAD",
+            "HDDTEMP",
+            "HDDUSED",
+            "UPSPEED",
+            "DOWNDSPEED",
+            "TIME",
+            "DATE",
+            "DAY",
+            "APM",
+            "Weather",
+            "Volume",
+            "FPS"
+          ],
+          "DataName": "GPURAM",
+          "ShowUnit": true,
+          "DataQueue": []
+        },
+        "colors": {
+          "color": {
+            "name": null,
+            "value": 4286644223,
+            "knownColor": 0,
+            "state": 2
+          },
+          "GrColor": {
+            "name": null,
+            "value": 4286644223,
+            "knownColor": 0,
+            "state": 2
+          }
+        },
+        "fontSize": {
+          "orig": 24,
+          "unitFactor": 1.3333333333333333
+        },
+        "alignName": "Middle",
+        "alignIndex": 1
+      }
+    },
+    {
+      "kind": "label",
+      "id": "e057",
+      "title": "Text--RAM USED",
+      "x": 363,
+      "y": 364,
+      "visible": true,
+      "layerId": "layer-2",
+      "rotation": 0,
+      "alpha": 255,
+      "text": "RAM USED",
+      "font": {
+        "family": "Ubuntu Condensed",
+        "fallback": [],
+        "size": 21,
+        "bold": false,
+        "letterSpacing": 0,
+        "align": "center",
+        "color": "#80FFFF"
+      },
+      "width": 0,
+      "legacy": {
+        "class": "GraphItem",
+        "typeName": "Text",
+        "members": {
+          "hide": false,
+          "enabled": false,
+          "useGradient": false,
+          "revert": false,
+          "fahrenheit": false,
+          "SubTypeName": null,
+          "GrDirection": 0
+        },
+        "mdata": {
+          "content": null,
+          "queueLen": 10,
+          "SubName": null,
+          "Rate": 0.5,
+          "Sanma_Eng_Name": "StaticText",
+          "b_DataName": null,
+          "DisplayName": "StaticText",
+          "ValueWithUnit": "RAM USED",
+          "_Value": "RAM USED",
+          "_IsEnabled": true,
+          "AcceptDataList": [
+            "StaticText"
+          ],
+          "DataName": "StaticText",
+          "ShowUnit": true,
+          "DataQueue": []
+        },
+        "colors": {
+          "color": {
+            "name": null,
+            "value": 4286644223,
+            "knownColor": 0,
+            "state": 2
+          },
+          "GrColor": {
+            "name": null,
+            "value": 4286644223,
+            "knownColor": 0,
+            "state": 2
+          }
+        },
+        "fontSize": {
+          "orig": 16,
+          "unitFactor": 1.3333333333333333
+        },
+        "alignName": "Middle",
+        "alignIndex": 1
+      }
+    },
+    {
+      "kind": "label",
+      "id": "e058",
+      "title": "Data--Ram Used",
+      "x": 363,
+      "y": 397,
+      "visible": true,
+      "layerId": "layer-2",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "RAM",
+        "sub": "",
+        "min": 0,
+        "max": 100,
+        "invert": false,
+        "showUnit": true,
+        "fahrenheit": false,
+        "history": 10
+      },
+      "text": "",
+      "font": {
+        "family": "Alien Encounters",
+        "fallback": [],
+        "size": 32,
+        "bold": false,
+        "letterSpacing": 0,
+        "align": "center",
+        "color": "#80FFFF"
+      },
+      "width": 0,
+      "legacy": {
+        "class": "GraphItem",
+        "typeName": "Data",
+        "members": {
+          "hide": false,
+          "enabled": false,
+          "useGradient": false,
+          "revert": false,
+          "fahrenheit": false,
+          "SubTypeName": null,
+          "GrDirection": 0
+        },
+        "mdata": {
+          "content": null,
+          "queueLen": 10,
+          "SubName": null,
+          "Rate": 100,
+          "Sanma_Eng_Name": "Ram Used",
+          "b_DataName": null,
+          "DisplayName": "Ram Used",
+          "ValueWithUnit": "8888M",
+          "_Value": "8888",
+          "_IsEnabled": true,
+          "AcceptDataList": [
+            "CPUTEMP",
+            "CPUCLOCK",
+            "CPULOAD",
+            "CPUPWR",
+            "CPUFAN",
+            "CPUVOLTAGE",
+            "CPUMODEL",
+            "GPUTEMP",
+            "GPUCLOCK",
+            "GPURAMLOAD",
+            "GPURAM",
+            "GPULOAD",
+            "GPUPWR",
+            "GPUVALIDRAM",
+            "GPUFAN",
+            "GPUVOLTAGE",
+            "GPUMODEL",
+            "RAMLOAD",
+            "RAM",
+            "RAMVALID",
+            "RAMMODEL",
+            "RAMTOTAL",
+            "RAM_GB",
+            "RAMVALID_GB",
+            "RAMTOTAL_GB",
+            "WATERPUMP",
+            "CASEFAN1",
+            "CASEFAN2",
+            "DRVLOAD",
+            "HDDTEMP",
+            "HDDUSED",
+            "UPSPEED",
+            "DOWNDSPEED",
+            "TIME",
+            "DATE",
+            "DAY",
+            "APM",
+            "Weather",
+            "Volume",
+            "FPS"
+          ],
+          "DataName": "RAM",
+          "ShowUnit": true,
+          "DataQueue": []
+        },
+        "colors": {
+          "color": {
+            "name": null,
+            "value": 4286644223,
+            "knownColor": 0,
+            "state": 2
+          },
+          "GrColor": {
+            "name": null,
+            "value": 4286644223,
+            "knownColor": 0,
+            "state": 2
+          }
+        },
+        "fontSize": {
+          "orig": 24,
+          "unitFactor": 1.3333333333333333
+        },
+        "alignName": "Middle",
+        "alignIndex": 1
+      }
+    },
+    {
+      "kind": "label",
+      "id": "e059",
+      "title": "Text--DISK TEMP",
+      "x": 136,
+      "y": 364,
+      "visible": true,
+      "layerId": "layer-2",
+      "rotation": 0,
+      "alpha": 255,
+      "text": "DISK TEMP",
+      "font": {
+        "family": "Ubuntu Condensed",
+        "fallback": [],
+        "size": 21,
+        "bold": false,
+        "letterSpacing": 0,
+        "align": "center",
+        "color": "#80FFFF"
+      },
+      "width": 0,
+      "legacy": {
+        "class": "GraphItem",
+        "typeName": "Text",
+        "members": {
+          "hide": false,
+          "enabled": false,
+          "useGradient": false,
+          "revert": false,
+          "fahrenheit": false,
+          "SubTypeName": null,
+          "GrDirection": 0
+        },
+        "mdata": {
+          "content": null,
+          "queueLen": 10,
+          "SubName": null,
+          "Rate": 0.5,
+          "Sanma_Eng_Name": "StaticText",
+          "b_DataName": null,
+          "DisplayName": "StaticText",
+          "ValueWithUnit": "DISK TEMP",
+          "_Value": "DISK TEMP",
+          "_IsEnabled": true,
+          "AcceptDataList": [
+            "StaticText"
+          ],
+          "DataName": "StaticText",
+          "ShowUnit": true,
+          "DataQueue": []
+        },
+        "colors": {
+          "color": {
+            "name": null,
+            "value": 4286644223,
+            "knownColor": 0,
+            "state": 2
+          },
+          "GrColor": {
+            "name": null,
+            "value": 4286644223,
+            "knownColor": 0,
+            "state": 2
+          }
+        },
+        "fontSize": {
+          "orig": 16,
+          "unitFactor": 1.3333333333333333
+        },
+        "alignName": "Middle",
+        "alignIndex": 1
+      }
+    },
+    {
+      "kind": "label",
+      "id": "e060",
+      "title": "Data--HDDTemp_3",
+      "x": 136,
+      "y": 397,
+      "visible": true,
+      "layerId": "layer-2",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "HDDTEMP",
+        "sub": "3",
+        "min": 0,
+        "max": 100,
+        "invert": false,
+        "showUnit": true,
+        "fahrenheit": false,
+        "history": 10
+      },
+      "text": "",
+      "font": {
+        "family": "Alien Encounters",
+        "fallback": [],
+        "size": 32,
+        "bold": false,
+        "letterSpacing": 0,
+        "align": "center",
+        "color": "#80FFFF"
+      },
+      "width": 0,
+      "legacy": {
+        "class": "GraphItem",
+        "typeName": "Data",
+        "members": {
+          "hide": false,
+          "enabled": false,
+          "useGradient": false,
+          "revert": false,
+          "fahrenheit": false,
+          "SubTypeName": null,
+          "GrDirection": 0
+        },
+        "mdata": {
+          "content": null,
+          "queueLen": 10,
+          "SubName": "3",
+          "Rate": 0.38,
+          "Sanma_Eng_Name": "HDDTemp",
+          "b_DataName": null,
+          "DisplayName": "HDDTemp",
+          "ValueWithUnit": "88°",
+          "_Value": "88",
+          "_IsEnabled": true,
+          "AcceptDataList": [
+            "CPUTEMP",
+            "CPUCLOCK",
+            "CPULOAD",
+            "CPUPWR",
+            "CPUFAN",
+            "CPUVOLTAGE",
+            "CPUMODEL",
+            "GPUTEMP",
+            "GPUCLOCK",
+            "GPURAMLOAD",
+            "GPURAM",
+            "GPULOAD",
+            "GPUPWR",
+            "GPUVALIDRAM",
+            "GPUFAN",
+            "GPUVOLTAGE",
+            "GPUMODEL",
+            "RAMLOAD",
+            "RAM",
+            "RAMVALID",
+            "RAMMODEL",
+            "RAMTOTAL",
+            "RAM_GB",
+            "RAMVALID_GB",
+            "RAMTOTAL_GB",
+            "WATERPUMP",
+            "CASEFAN1",
+            "CASEFAN2",
+            "DRVLOAD",
+            "HDDTEMP",
+            "HDDUSED",
+            "UPSPEED",
+            "DOWNDSPEED",
+            "TIME",
+            "DATE",
+            "DAY",
+            "APM",
+            "Weather",
+            "Volume",
+            "FPS"
+          ],
+          "DataName": "HDDTEMP",
+          "ShowUnit": true,
+          "DataQueue": []
+        },
+        "colors": {
+          "color": {
+            "name": null,
+            "value": 4286644223,
+            "knownColor": 0,
+            "state": 2
+          },
+          "GrColor": {
+            "name": null,
+            "value": 0,
+            "knownColor": 141,
+            "state": 1
+          }
+        },
+        "fontSize": {
+          "orig": 24,
+          "unitFactor": 1.3333333333333333
+        },
+        "alignName": "Middle",
+        "alignIndex": 1
+      }
+    },
+    {
+      "kind": "label",
+      "id": "e061",
+      "title": "Text--UPLOAD",
+      "x": 592,
+      "y": 364,
+      "visible": true,
+      "layerId": "layer-2",
+      "rotation": 0,
+      "alpha": 255,
+      "text": "UPLOAD",
+      "font": {
+        "family": "Ubuntu Condensed",
+        "fallback": [],
+        "size": 21,
+        "bold": false,
+        "letterSpacing": 0,
+        "align": "center",
+        "color": "#80FFFF"
+      },
+      "width": 0,
+      "legacy": {
+        "class": "GraphItem",
+        "typeName": "Text",
+        "members": {
+          "hide": false,
+          "enabled": false,
+          "useGradient": false,
+          "revert": false,
+          "fahrenheit": false,
+          "SubTypeName": null,
+          "GrDirection": 0
+        },
+        "mdata": {
+          "content": null,
+          "queueLen": 10,
+          "SubName": null,
+          "Rate": 0.5,
+          "Sanma_Eng_Name": "StaticText",
+          "b_DataName": null,
+          "DisplayName": "StaticText",
+          "ValueWithUnit": "UPLOAD",
+          "_Value": "UPLOAD",
+          "_IsEnabled": true,
+          "AcceptDataList": [
+            "StaticText"
+          ],
+          "DataName": "StaticText",
+          "ShowUnit": true,
+          "DataQueue": []
+        },
+        "colors": {
+          "color": {
+            "name": null,
+            "value": 4286644223,
+            "knownColor": 0,
+            "state": 2
+          },
+          "GrColor": {
+            "name": null,
+            "value": 4286644223,
+            "knownColor": 0,
+            "state": 2
+          }
+        },
+        "fontSize": {
+          "orig": 16,
+          "unitFactor": 1.3333333333333333
+        },
+        "alignName": "Middle",
+        "alignIndex": 1
+      }
+    },
+    {
+      "kind": "label",
+      "id": "e062",
+      "title": "Data--UpLoadSpeed",
+      "x": 592,
+      "y": 397,
+      "visible": true,
+      "layerId": "layer-2",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "UPSPEED",
+        "sub": "",
+        "min": 0,
+        "max": 100,
+        "invert": false,
+        "showUnit": true,
+        "fahrenheit": false,
+        "history": 10
+      },
+      "text": "",
+      "font": {
+        "family": "Alien Encounters",
+        "fallback": [],
+        "size": 32,
+        "bold": false,
+        "letterSpacing": 0,
+        "align": "center",
+        "color": "#80FFFF"
+      },
+      "width": 0,
+      "legacy": {
+        "class": "GraphItem",
+        "typeName": "Data",
+        "members": {
+          "hide": false,
+          "enabled": false,
+          "useGradient": false,
+          "revert": false,
+          "fahrenheit": false,
+          "SubTypeName": null,
+          "GrDirection": 0
+        },
+        "mdata": {
+          "content": null,
+          "queueLen": 10,
+          "SubName": null,
+          "Rate": 0,
+          "Sanma_Eng_Name": "UpLoadSpeed",
+          "b_DataName": null,
+          "DisplayName": "UpLoadSpeed",
+          "ValueWithUnit": "888KB/s",
+          "_Value": "888",
+          "_IsEnabled": true,
+          "AcceptDataList": [
+            "CPUTEMP",
+            "CPUCLOCK",
+            "CPULOAD",
+            "CPUPWR",
+            "CPUFAN",
+            "CPUVOLTAGE",
+            "CPUMODEL",
+            "GPUTEMP",
+            "GPUCLOCK",
+            "GPURAMLOAD",
+            "GPURAM",
+            "GPULOAD",
+            "GPUPWR",
+            "GPUVALIDRAM",
+            "GPUFAN",
+            "GPUVOLTAGE",
+            "GPUMODEL",
+            "RAMLOAD",
+            "RAM",
+            "RAMVALID",
+            "RAMMODEL",
+            "RAMTOTAL",
+            "RAM_GB",
+            "RAMVALID_GB",
+            "RAMTOTAL_GB",
+            "WATERPUMP",
+            "CASEFAN1",
+            "CASEFAN2",
+            "DRVLOAD",
+            "HDDTEMP",
+            "HDDUSED",
+            "UPSPEED",
+            "DOWNDSPEED",
+            "TIME",
+            "DATE",
+            "DAY",
+            "APM",
+            "Weather",
+            "Volume",
+            "FPS"
+          ],
+          "DataName": "UPSPEED",
+          "ShowUnit": true,
+          "DataQueue": []
+        },
+        "colors": {
+          "color": {
+            "name": null,
+            "value": 4286644223,
+            "knownColor": 0,
+            "state": 2
+          },
+          "GrColor": {
+            "name": null,
+            "value": 4286644223,
+            "knownColor": 0,
+            "state": 2
+          }
+        },
+        "fontSize": {
+          "orig": 24,
+          "unitFactor": 1.3333333333333333
+        },
+        "alignName": "Middle",
+        "alignIndex": 1
+      }
+    },
+    {
+      "kind": "label",
+      "id": "e064",
+      "title": "Text--DOWNLOAD",
+      "x": 1331,
+      "y": 364,
+      "visible": true,
+      "layerId": "layer-2",
+      "rotation": 0,
+      "alpha": 255,
+      "text": "DOWNLOAD",
+      "font": {
+        "family": "Ubuntu Condensed",
+        "fallback": [],
+        "size": 21,
+        "bold": false,
+        "letterSpacing": 0,
+        "align": "center",
+        "color": "#80FFFF"
+      },
+      "width": 0,
+      "legacy": {
+        "class": "GraphItem",
+        "typeName": "Text",
+        "members": {
+          "hide": false,
+          "enabled": false,
+          "useGradient": false,
+          "revert": false,
+          "fahrenheit": false,
+          "SubTypeName": null,
+          "GrDirection": 0
+        },
+        "mdata": {
+          "content": null,
+          "queueLen": 10,
+          "SubName": null,
+          "Rate": 0.5,
+          "Sanma_Eng_Name": "StaticText",
+          "b_DataName": null,
+          "DisplayName": "StaticText",
+          "ValueWithUnit": "DOWNLOAD",
+          "_Value": "DOWNLOAD",
+          "_IsEnabled": true,
+          "AcceptDataList": [
+            "StaticText"
+          ],
+          "DataName": "StaticText",
+          "ShowUnit": true,
+          "DataQueue": []
+        },
+        "colors": {
+          "color": {
+            "name": null,
+            "value": 4286644223,
+            "knownColor": 0,
+            "state": 2
+          },
+          "GrColor": {
+            "name": null,
+            "value": 4286644223,
+            "knownColor": 0,
+            "state": 2
+          }
+        },
+        "fontSize": {
+          "orig": 16,
+          "unitFactor": 1.3333333333333333
+        },
+        "alignName": "Middle",
+        "alignIndex": 1
+      }
+    },
+    {
+      "kind": "label",
+      "id": "e065",
+      "title": "Data--DownLoadSpeed",
+      "x": 1328,
+      "y": 397,
+      "visible": true,
+      "layerId": "layer-2",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "DOWNDSPEED",
+        "sub": "",
+        "min": 0,
+        "max": 100,
+        "invert": false,
+        "showUnit": true,
+        "fahrenheit": false,
+        "history": 10
+      },
+      "text": "",
+      "font": {
+        "family": "Alien Encounters",
+        "fallback": [],
+        "size": 32,
+        "bold": false,
+        "letterSpacing": 0,
+        "align": "center",
+        "color": "#80FFFF"
+      },
+      "width": 0,
+      "legacy": {
+        "class": "GraphItem",
+        "typeName": "Data",
+        "members": {
+          "hide": false,
+          "enabled": false,
+          "useGradient": false,
+          "revert": false,
+          "fahrenheit": false,
+          "SubTypeName": null,
+          "GrDirection": 0
+        },
+        "mdata": {
+          "content": null,
+          "queueLen": 10,
+          "SubName": null,
+          "Rate": 0,
+          "Sanma_Eng_Name": "DownLoadSpeed",
+          "b_DataName": null,
+          "DisplayName": "DownLoadSpeed",
+          "ValueWithUnit": "888KB/s",
+          "_Value": "888",
+          "_IsEnabled": true,
+          "AcceptDataList": [
+            "CPUTEMP",
+            "CPUCLOCK",
+            "CPULOAD",
+            "CPUPWR",
+            "CPUFAN",
+            "CPUVOLTAGE",
+            "CPUMODEL",
+            "GPUTEMP",
+            "GPUCLOCK",
+            "GPURAMLOAD",
+            "GPURAM",
+            "GPULOAD",
+            "GPUPWR",
+            "GPUVALIDRAM",
+            "GPUFAN",
+            "GPUVOLTAGE",
+            "GPUMODEL",
+            "RAMLOAD",
+            "RAM",
+            "RAMVALID",
+            "RAMMODEL",
+            "RAMTOTAL",
+            "RAM_GB",
+            "RAMVALID_GB",
+            "RAMTOTAL_GB",
+            "WATERPUMP",
+            "CASEFAN1",
+            "CASEFAN2",
+            "DRVLOAD",
+            "HDDTEMP",
+            "HDDUSED",
+            "UPSPEED",
+            "DOWNDSPEED",
+            "TIME",
+            "DATE",
+            "DAY",
+            "APM",
+            "Weather",
+            "Volume",
+            "FPS"
+          ],
+          "DataName": "DOWNDSPEED",
+          "ShowUnit": true,
+          "DataQueue": []
+        },
+        "colors": {
+          "color": {
+            "name": null,
+            "value": 4286644223,
+            "knownColor": 0,
+            "state": 2
+          },
+          "GrColor": {
+            "name": null,
+            "value": 4286644223,
+            "knownColor": 0,
+            "state": 2
+          }
+        },
+        "fontSize": {
+          "orig": 24,
+          "unitFactor": 1.3333333333333333
+        },
+        "alignName": "Middle",
+        "alignIndex": 1
+      }
+    }
+  ],
+  "meta": {
+    "legacy": {
+      "tool": "otconv",
+      "turtheme": {
+        "version": "4.1.1.2"
+      },
+      "theme": {
+        "frontColor": {
+          "name": null,
+          "value": 0,
+          "knownColor": 0,
+          "state": 0
+        },
+        "backColor": {
+          "name": null,
+          "value": 0,
+          "knownColor": 0,
+          "state": 0
+        },
+        "setColor": false,
+        "IsChanged": false,
+        "isVisualTheme": false,
+        "isTempTheme": false,
+        "isAidaTheme": false,
+        "isAidaTransparent": false,
+        "aidaLoadMark": null,
+        "reload": false,
+        "themePath": "X:\\TURZX-OW\\theme\\4801920\\2_ENGv309.turtheme",
+        "videoPath": "G:\\系统测试\\88inch\\video\\2.mp4",
+        "o_videoPath": "G:\\系统测试\\88inch\\video\\2.mp4",
+        "videoTargetPath": "/mnt/UDISK/video/2.mp4",
+        "videoName": "2.mp4"
+      }
+    }
+  }
+}

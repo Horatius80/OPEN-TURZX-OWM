@@ -33,8 +33,9 @@
       <a href="#system">4. System Tab</a>
       <a href="#sensors">5. Sensor Settings</a>
       <a href="#weather">6. Weather OWM &amp; Look</a>
-      <a href="#folders">7. Folders &amp; About</a>
-      <a href="#faq">8. Troubleshooting</a>
+      <a href="#themes">7. Theme Pack</a>
+      <a href="#folders">8. Folders &amp; About</a>
+      <a href="#faq">9. Troubleshooting</a>
     </aside>
 
     <main class="content">
@@ -143,7 +144,7 @@
               <li><strong>Weather OWM:</strong> click the blue <strong>Weather OWM</strong> button and paste your free API key from <a href="https://openweathermap.org/api" target="_blank" rel="noopener">openweathermap.org</a>.</li>
               <li><strong>City search:</strong> type a city in <em>Enter city</em> → <strong>Search</strong> → choose it from <em>Select city</em>.</li>
               <li><strong>Interface language:</strong> 13 built-in languages (including <code>en</code>, <code>cs</code>, <code>de</code>, <code>sk</code>, <code>ua</code>) or <em>Automatic</em>.</li>
-              <li><strong>Startup &amp; Units:</strong> <em>Auto Start</em>, <em>Imperial units</em> (<code>°F</code>), <em>Disable HDD</em> (avoids waking sleeping drives), <em>Autostart delay</em>.</li>
+              <li><strong>Startup, Units &amp; Display FPS:</strong> <em>Auto Start</em>, <em>Imperial units</em> (<code>°F</code>), <em>Disable HDD</em> (avoids waking sleeping drives), <em>Autostart delay</em>, and the 2-step <strong>Display FPS</strong> slider (<code>1 FPS</code> power-saving / <code>4 FPS</code> smooth for 5&quot;, 8.8&quot;, 9.2&quot; serial panels; smaller USB panels automatically keep their 1 FPS hardware limit). On startup, the display shows a localized <em>LOADING …</em> screen until all sensors and weather are ready.</li>
               <li><strong>Appearance:</strong> <em>Light / Dark / System</em> theme, <em>Animations in the app</em>, and 4-step <strong>Font weight</strong>.</li>
               <li><strong>Utility buttons:</strong> <em>Create editor shortcut</em> on Desktop, <em>Clear cache</em>, and <em>Download log</em> for troubleshooting.</li>
             </ul>
@@ -155,8 +156,35 @@
         </div>
       </section>
 
+      <section id="themes" class="section-card">
+        <h2><span class="step-num">7</span> Included Theme Pack for 8.8&quot; Displays (1920×480)</h2>
+        <p>A separate theme bundle (<code>OpenTURZX-Themes-4801920-v0.1.1.zip</code>) is available on <a href="https://github.com/Horatius80/OPEN-TURZX-OWM/releases" target="_blank" rel="noopener">GitHub Releases</a> with two ready-to-use themes for 8.8&quot; widescreen displays (<code>1920×480</code>). Extract it into <code>%APPDATA%\OpenTURZX\themes\</code> and both themes will appear immediately in the app — and remain fully editable in <a href="editor.html">Theme Studio Editor</a>.</p>
+
+        <h3 style="margin:18px 0 8px;">SilverGadgets</h3>
+        <figure class="shot">
+          <img src="../images/themes/silver-gadgets.png" alt="SilverGadgets theme for 8.8 inch 1920×480 display" />
+          <figcaption>SilverGadgets — dark chrome cards inspired by SilverAzide/Gadgets with dynamic color thresholds, 3-day forecast, and Moon Phase.</figcaption>
+        </figure>
+        <ul class="clean-list" style="margin-top:12px;">
+          <li><strong>All CPU Meter &amp; GPU/FPS Meter:</strong> 16-core CPU equalizer with dynamic <em>Bar Thresholds</em>, <code>CCD1 / CCD2</code> temps, live <code>LIVE FPS</code> readout, <code>VRAM</code>, power draw, and GPU fan RPM.</li>
+          <li><strong>Memory, Drives, Network &amp; Cooling:</strong> <code>VRM / PCH</code> temps, drive usage bars with thresholds + temps, live <code>DL / UL</code> network charts, and 5 fan channels (<code>CPU FAN</code>, <code>CPU OPT</code>, <code>AIO PUMP</code>, <code>CASE 1</code>, <code>CASE 2</code>).</li>
+          <li><strong>Clock &amp; Moon + Weather:</strong> offline astronomical Moon Phase (Realistic style), sunrise/sunset, <code>AQI</code>, live OWM conditions, and compact 3-day forecast.</li>
+        </ul>
+
+        <h3 style="margin:22px 0 8px;">2Future_HUD</h3>
+        <figure class="shot">
+          <img src="../images/themes/2future-hud.png" alt="2Future_HUD theme for 8.8 inch 1920×480 display" />
+          <figcaption>2Future_HUD — sci-fi cyan HUD with circular gauges and bundled looping background video 2Future_HUD.mp4.</figcaption>
+        </figure>
+        <ul class="clean-list" style="margin-top:12px;">
+          <li><strong>Circular HUD gauges:</strong> central CPU load ring with <code>FPS</code> and clock speed, flanked by circular CPU, GPU, and case fan gauges with temps and voltages.</li>
+          <li><strong>Bundled background video:</strong> includes the matching <code>assets/2Future_HUD.mp4</code> loop ready to upload to display flash via the <em>Background</em> button.</li>
+          <li><strong>Full telemetry strips:</strong> top and bottom HUD bars showing OWM weather, date/time, volume, drive temp, RAM/VRAM usage, and live upload/download charts.</li>
+        </ul>
+      </section>
+
       <section id="folders" class="section-card">
-        <h2><span class="step-num">7</span> Theme Folders, Videos &amp; About</h2>
+        <h2><span class="step-num">8</span> Theme Folders, Videos &amp; About</h2>
         <div class="split-visual">
           <div>
             <ul class="clean-list">
@@ -173,7 +201,7 @@
       </section>
 
       <section id="faq" class="section-card">
-        <h2><span class="step-num">8</span> Quick Troubleshooting</h2>
+        <h2><span class="step-num">9</span> Quick Troubleshooting</h2>
         <table class="mini-table">
           <thead><tr><th>Issue</th><th>Solution</th></tr></thead>
           <tbody>

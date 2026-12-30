@@ -38,6 +38,9 @@ internal static class GdiWeatherIcon
         string normCode = iconCode.Trim().ToLowerInvariant();
         string normStyle = (iconSet ?? "").Trim().ToLowerInvariant();
 
+        if (normCode.StartsWith("moon:", StringComparison.Ordinal))
+            return DrawMoonPhase(normCode.Substring(5), pxSize, normStyle, monoArgb);
+
         if (normStyle == "realistic" && DrawRealistic(normCode, pxSize) is { } realImg)
             return realImg;
 
@@ -70,6 +73,158 @@ internal static class GdiWeatherIcon
             g.DrawImage(hi, new Gdi.Rectangle(0, 0, pxSize, pxSize), 0, 0, ss, ss, Gdi.GraphicsUnit.Pixel, attrs);
         }
 
+        return ToBgra(bitmap);
+    }
+
+
+    private static readonly ConcurrentDictionary<int, byte[]?> MoonRealisticCache = new();
+
+    private static Bgra32Image? DrawMoonPhase(string indexStr, int pxSize, string normStyle, uint monoArgb)
+    {
+        int spriteIdx = int.TryParse(indexStr, out int parsed) ? Math.Clamp(parsed, 0, 30) : 15;
+        if (normStyle == "realistic")
+        {
+            byte[]? png = MoonRealisticCache.GetOrAdd(spriteIdx, static idx =>
+            {
+                var asm = typeof(GdiWeatherIcon).Assembly;
+                string resName = $"OpenTurzx.App.Assets.Moon.{idx}.png";
+                using var stream = asm.GetManifestResourceStream(resName)
+                    ?? asm.GetManifestResourceStream($"OpenTurzx.App.Assets.Moon._{idx}.png");
+                if (stream is null) return null;
+                using var ms2 = new System.IO.MemoryStream();
+                stream.CopyTo(ms2);
+                return ms2.ToArray();
+            });
+            if (png is not null)
+            {
+                using var ms = new System.IO.MemoryStream(png);
+                using var src = new Gdi.Bitmap(ms);
+                using var dst = new Gdi.Bitmap(pxSize, pxSize, PixelFormat.Format32bppArgb);
+                dst.SetResolution(96, 96);
+                using (var g = Gdi.Graphics.FromImage(dst))
+                {
+                    g.Clear(Gdi.Color.Transparent);
+                    g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+                    g.SmoothingMode = SmoothingMode.HighQuality;
+                    g.PixelOffsetMode = PixelOffsetMode.HighQuality;
+                    g.CompositingQuality = CompositingQuality.HighQuality;
+                    using var attrs = new ImageAttributes();
+                    attrs.SetWrapMode(WrapMode.TileFlipXY);
+                    g.DrawImage(src, new Gdi.Rectangle(0, 0, pxSize, pxSize), 0, 0, src.Width, src.Height, Gdi.GraphicsUnit.Pixel, attrs);
+                }
+                return ToBgra(dst);
+            }
+        }
+
+        int ss = Math.Clamp(pxSize * 4, 128, 512);
+        double phaseFrac = spriteIdx / 30.0;
+        if (phaseFrac >= 1.0) phaseFrac = 0.0;
+        double cosP = Math.Cos(2.0 * Math.PI * phaseFrac);
+        bool waxing = phaseFrac < 0.5;
+
+        Gdi.Color monoCol = Gdi.Color.FromArgb(255,
+            (int)((monoArgb >> 16) & 0xFF),
+            (int)((monoArgb >> 8) & 0xFF),
+            (int)(monoArgb & 0xFF));
+
+        bool isOutline = normStyle is "monooutline" or "coloroutline" or "modern";
+        bool isMono = normStyle is "monooutline" or "monofilled";
+        bool isClassic = normStyle == "classiccolor";
+
+        Gdi.Color litCol = isMono ? monoCol : (isClassic ? Gdi.Color.FromArgb(255, 255, 232, 152) : Gdi.Color.FromArgb(255, 252, 218, 108));
+        Gdi.Color darkCol = isMono
+            ? (isOutline ? Gdi.Color.Transparent : Gdi.Color.FromArgb(55, monoCol.R, monoCol.G, monoCol.B))
+            : (isOutline ? Gdi.Color.FromArgb(120, 25, 34, 52) : Gdi.Color.FromArgb(255, 42, 52, 76));
+        Gdi.Color ringCol = isMono ? monoCol : (isClassic ? Gdi.Color.FromArgb(200, 255, 240, 180) : Gdi.Color.FromArgb(240, 250, 212, 92));
+
+        using var hi = new Gdi.Bitmap(ss, ss, PixelFormat.Format32bppArgb);
+        hi.SetResolution(96, 96);
+        using (var g = Gdi.Graphics.FromImage(hi))
+        {
+            g.Clear(Gdi.Color.Transparent);
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            g.PixelOffsetMode = PixelOffsetMode.HighQuality;
+            g.CompositingQuality = CompositingQuality.HighQuality;
+
+            float cx = ss / 2f, cy = ss / 2f, r = ss * 0.42f;
+            if (darkCol.A > 0)
+            {
+                using var db = new Gdi.SolidBrush(darkCol);
+                g.FillEllipse(db, cx - r, cy - r, r * 2f, r * 2f);
+            }
+
+            Gdi.Color fillCol = isOutline ? Gdi.Color.FromArgb(isMono ? 60 : 75, litCol.R, litCol.G, litCol.B) : litCol;
+            using (var penScan = new Gdi.Pen(fillCol, 1.5f))
+            {
+                int y0 = (int)Math.Ceiling(cy - r);
+                int y1 = (int)Math.Floor(cy + r);
+                for (int yi = y0; yi <= y1; yi++)
+                {
+                    double dy = (yi - cy) / r;
+                    if (Math.Abs(dy) > 1.0) continue;
+                    float dx = (float)(Math.Sqrt(Math.Max(0.0, 1.0 - dy * dy)) * r);
+                    float xLeft = cx - dx;
+                    float xRight = cx + dx;
+                    float tx = cx + (float)(dx * (waxing ? cosP : -cosP));
+                    if (waxing)
+                    {
+                        if (tx < xRight - 0.5f) g.DrawLine(penScan, tx, yi, xRight, yi);
+                    }
+                    else
+                    {
+                        if (xLeft < tx - 0.5f) g.DrawLine(penScan, xLeft, yi, tx, yi);
+                    }
+                }
+            }
+
+            if (isClassic)
+            {
+                using var crBrush = new Gdi.SolidBrush(Gdi.Color.FromArgb(115, 224, 198, 120));
+                (double ox, double oy, double cr)[] craters = { (-0.18, -0.22, 0.12), (0.22, 0.10, 0.15), (0.05, -0.35, 0.08), (-0.12, 0.28, 0.10) };
+                foreach (var (ox, oy, cr) in craters)
+                {
+                    double dx = Math.Sqrt(Math.Max(0.0, 1.0 - oy * oy));
+                    double tx = waxing ? dx * cosP : -dx * cosP;
+                    bool inLit = waxing ? ox >= tx : ox <= tx;
+                    if (inLit)
+                        g.FillEllipse(crBrush, (float)(cx + (ox - cr) * r), (float)(cy + (oy - cr) * r), (float)(cr * 2 * r), (float)(cr * 2 * r));
+                }
+            }
+
+            if (isOutline && phaseFrac > 0.03 && phaseFrac < 0.97 && Math.Abs(phaseFrac - 0.5) > 0.03)
+            {
+                var pts = new System.Collections.Generic.List<Gdi.PointF>();
+                int steps = 48;
+                for (int i = 0; i <= steps; i++)
+                {
+                    double dy = -1.0 + 2.0 * i / steps;
+                    double dx = Math.Sqrt(Math.Max(0.0, 1.0 - dy * dy));
+                    float tx = cx + (float)(dx * r * (waxing ? cosP : -cosP));
+                    float ty = cy + (float)(dy * r);
+                    pts.Add(new Gdi.PointF(tx, ty));
+                }
+                using var termPen = new Gdi.Pen(litCol, Math.Max(2f, ss * 0.042f)) { StartCap = LineCap.Round, EndCap = LineCap.Round };
+                g.DrawLines(termPen, pts.ToArray());
+            }
+
+            float ringW = isOutline ? Math.Max(2f, ss * 0.055f) : Math.Max(1.5f, ss * 0.032f);
+            using var ringPen = new Gdi.Pen(ringCol, ringW);
+            g.DrawEllipse(ringPen, cx - r, cy - r, r * 2f, r * 2f);
+        }
+
+        using var bitmap = new Gdi.Bitmap(pxSize, pxSize, PixelFormat.Format32bppArgb);
+        bitmap.SetResolution(96, 96);
+        using (var g = Gdi.Graphics.FromImage(bitmap))
+        {
+            g.Clear(Gdi.Color.Transparent);
+            g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+            g.SmoothingMode = SmoothingMode.HighQuality;
+            g.PixelOffsetMode = PixelOffsetMode.HighQuality;
+            g.CompositingQuality = CompositingQuality.HighQuality;
+            using var attrs = new ImageAttributes();
+            attrs.SetWrapMode(WrapMode.TileFlipXY);
+            g.DrawImage(hi, new Gdi.Rectangle(0, 0, pxSize, pxSize), 0, 0, ss, ss, Gdi.GraphicsUnit.Pixel, attrs);
+        }
         return ToBgra(bitmap);
     }
 

@@ -1,0 +1,3941 @@
+{
+  "schemaVersion": "1.0",
+  "name": "SilverGadgets",
+  "author": "Open TURZX-OWM",
+  "canvas": {
+    "width": 1920,
+    "height": 480
+  },
+  "background": "#0D0F13",
+  "refreshMs": 250,
+  "videoFrameRate": 0,
+  "preview": "assets/preview.png",
+  "layers": [
+    {
+      "id": "background",
+      "name": "Background",
+      "visible": true,
+      "locked": true
+    },
+    {
+      "id": "graphics",
+      "name": "Graphics",
+      "visible": true
+    },
+    {
+      "id": "data",
+      "name": "Text & Data",
+      "visible": true
+    }
+  ],
+  "elements": [
+    {
+      "kind": "image",
+      "id": "bg_img",
+      "title": "SilverGadgets Background",
+      "x": 0,
+      "y": 0,
+      "visible": true,
+      "locked": true,
+      "layerId": "background",
+      "rotation": 0,
+      "alpha": 255,
+      "source": "assets/bg.png",
+      "width": 1920,
+      "height": 480
+    },
+    {
+      "kind": "bar",
+      "id": "cpu_c01",
+      "title": "CPU Core #1",
+      "x": 40,
+      "y": 226,
+      "visible": true,
+      "layerId": "graphics",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "extra.amdcpu_0_load_2",
+        "sub": "",
+        "min": 0,
+        "max": 100,
+        "invert": false,
+        "showUnit": false,
+        "fahrenheit": false,
+        "history": 10
+      },
+      "direction": "btt",
+      "length": 86,
+      "thickness": 15,
+      "cornerRadius": 0,
+      "borderWidth": 1,
+      "trackVisible": true,
+      "trackFilled": true,
+      "fillColor": "#38BCFF",
+      "trackColor": "#0C0F14",
+      "fillAlpha": 255,
+      "trackAlpha": 255,
+      "thresholds": {
+        "warnAt": 70,
+        "warnColor": "#F5AF32",
+        "critAt": 85,
+        "critColor": "#E85656"
+      }
+    },
+    {
+      "kind": "bar",
+      "id": "cpu_c02",
+      "title": "CPU Core #2",
+      "x": 60,
+      "y": 226,
+      "visible": true,
+      "layerId": "graphics",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "extra.amdcpu_0_load_3",
+        "sub": "",
+        "min": 0,
+        "max": 100,
+        "invert": false,
+        "showUnit": false,
+        "fahrenheit": false,
+        "history": 10
+      },
+      "direction": "btt",
+      "length": 86,
+      "thickness": 15,
+      "cornerRadius": 0,
+      "borderWidth": 1,
+      "trackVisible": true,
+      "trackFilled": true,
+      "fillColor": "#38BCFF",
+      "trackColor": "#0C0F14",
+      "fillAlpha": 255,
+      "trackAlpha": 255,
+      "thresholds": {
+        "warnAt": 70,
+        "warnColor": "#F5AF32",
+        "critAt": 85,
+        "critColor": "#E85656"
+      }
+    },
+    {
+      "kind": "bar",
+      "id": "cpu_c03",
+      "title": "CPU Core #3",
+      "x": 80,
+      "y": 226,
+      "visible": true,
+      "layerId": "graphics",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "extra.amdcpu_0_load_4",
+        "sub": "",
+        "min": 0,
+        "max": 100,
+        "invert": false,
+        "showUnit": false,
+        "fahrenheit": false,
+        "history": 10
+      },
+      "direction": "btt",
+      "length": 86,
+      "thickness": 15,
+      "cornerRadius": 0,
+      "borderWidth": 1,
+      "trackVisible": true,
+      "trackFilled": true,
+      "fillColor": "#38BCFF",
+      "trackColor": "#0C0F14",
+      "fillAlpha": 255,
+      "trackAlpha": 255,
+      "thresholds": {
+        "warnAt": 70,
+        "warnColor": "#F5AF32",
+        "critAt": 85,
+        "critColor": "#E85656"
+      }
+    },
+    {
+      "kind": "bar",
+      "id": "cpu_c04",
+      "title": "CPU Core #4",
+      "x": 100,
+      "y": 226,
+      "visible": true,
+      "layerId": "graphics",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "extra.amdcpu_0_load_5",
+        "sub": "",
+        "min": 0,
+        "max": 100,
+        "invert": false,
+        "showUnit": false,
+        "fahrenheit": false,
+        "history": 10
+      },
+      "direction": "btt",
+      "length": 86,
+      "thickness": 15,
+      "cornerRadius": 0,
+      "borderWidth": 1,
+      "trackVisible": true,
+      "trackFilled": true,
+      "fillColor": "#38BCFF",
+      "trackColor": "#0C0F14",
+      "fillAlpha": 255,
+      "trackAlpha": 255,
+      "thresholds": {
+        "warnAt": 70,
+        "warnColor": "#F5AF32",
+        "critAt": 85,
+        "critColor": "#E85656"
+      }
+    },
+    {
+      "kind": "bar",
+      "id": "cpu_c05",
+      "title": "CPU Core #5",
+      "x": 120,
+      "y": 226,
+      "visible": true,
+      "layerId": "graphics",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "extra.amdcpu_0_load_6",
+        "sub": "",
+        "min": 0,
+        "max": 100,
+        "invert": false,
+        "showUnit": false,
+        "fahrenheit": false,
+        "history": 10
+      },
+      "direction": "btt",
+      "length": 86,
+      "thickness": 15,
+      "cornerRadius": 0,
+      "borderWidth": 1,
+      "trackVisible": true,
+      "trackFilled": true,
+      "fillColor": "#38BCFF",
+      "trackColor": "#0C0F14",
+      "fillAlpha": 255,
+      "trackAlpha": 255,
+      "thresholds": {
+        "warnAt": 70,
+        "warnColor": "#F5AF32",
+        "critAt": 85,
+        "critColor": "#E85656"
+      }
+    },
+    {
+      "kind": "bar",
+      "id": "cpu_c06",
+      "title": "CPU Core #6",
+      "x": 140,
+      "y": 226,
+      "visible": true,
+      "layerId": "graphics",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "extra.amdcpu_0_load_7",
+        "sub": "",
+        "min": 0,
+        "max": 100,
+        "invert": false,
+        "showUnit": false,
+        "fahrenheit": false,
+        "history": 10
+      },
+      "direction": "btt",
+      "length": 86,
+      "thickness": 15,
+      "cornerRadius": 0,
+      "borderWidth": 1,
+      "trackVisible": true,
+      "trackFilled": true,
+      "fillColor": "#38BCFF",
+      "trackColor": "#0C0F14",
+      "fillAlpha": 255,
+      "trackAlpha": 255,
+      "thresholds": {
+        "warnAt": 70,
+        "warnColor": "#F5AF32",
+        "critAt": 85,
+        "critColor": "#E85656"
+      }
+    },
+    {
+      "kind": "bar",
+      "id": "cpu_c07",
+      "title": "CPU Core #7",
+      "x": 160,
+      "y": 226,
+      "visible": true,
+      "layerId": "graphics",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "extra.amdcpu_0_load_8",
+        "sub": "",
+        "min": 0,
+        "max": 100,
+        "invert": false,
+        "showUnit": false,
+        "fahrenheit": false,
+        "history": 10
+      },
+      "direction": "btt",
+      "length": 86,
+      "thickness": 15,
+      "cornerRadius": 0,
+      "borderWidth": 1,
+      "trackVisible": true,
+      "trackFilled": true,
+      "fillColor": "#38BCFF",
+      "trackColor": "#0C0F14",
+      "fillAlpha": 255,
+      "trackAlpha": 255,
+      "thresholds": {
+        "warnAt": 70,
+        "warnColor": "#F5AF32",
+        "critAt": 85,
+        "critColor": "#E85656"
+      }
+    },
+    {
+      "kind": "bar",
+      "id": "cpu_c08",
+      "title": "CPU Core #8",
+      "x": 180,
+      "y": 226,
+      "visible": true,
+      "layerId": "graphics",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "extra.amdcpu_0_load_9",
+        "sub": "",
+        "min": 0,
+        "max": 100,
+        "invert": false,
+        "showUnit": false,
+        "fahrenheit": false,
+        "history": 10
+      },
+      "direction": "btt",
+      "length": 86,
+      "thickness": 15,
+      "cornerRadius": 0,
+      "borderWidth": 1,
+      "trackVisible": true,
+      "trackFilled": true,
+      "fillColor": "#38BCFF",
+      "trackColor": "#0C0F14",
+      "fillAlpha": 255,
+      "trackAlpha": 255,
+      "thresholds": {
+        "warnAt": 70,
+        "warnColor": "#F5AF32",
+        "critAt": 85,
+        "critColor": "#E85656"
+      }
+    },
+    {
+      "kind": "bar",
+      "id": "cpu_c09",
+      "title": "CPU Core #9",
+      "x": 200,
+      "y": 226,
+      "visible": true,
+      "layerId": "graphics",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "extra.amdcpu_0_load_10",
+        "sub": "",
+        "min": 0,
+        "max": 100,
+        "invert": false,
+        "showUnit": false,
+        "fahrenheit": false,
+        "history": 10
+      },
+      "direction": "btt",
+      "length": 86,
+      "thickness": 15,
+      "cornerRadius": 0,
+      "borderWidth": 1,
+      "trackVisible": true,
+      "trackFilled": true,
+      "fillColor": "#38BCFF",
+      "trackColor": "#0C0F14",
+      "fillAlpha": 255,
+      "trackAlpha": 255,
+      "thresholds": {
+        "warnAt": 70,
+        "warnColor": "#F5AF32",
+        "critAt": 85,
+        "critColor": "#E85656"
+      }
+    },
+    {
+      "kind": "bar",
+      "id": "cpu_c10",
+      "title": "CPU Core #10",
+      "x": 220,
+      "y": 226,
+      "visible": true,
+      "layerId": "graphics",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "extra.amdcpu_0_load_11",
+        "sub": "",
+        "min": 0,
+        "max": 100,
+        "invert": false,
+        "showUnit": false,
+        "fahrenheit": false,
+        "history": 10
+      },
+      "direction": "btt",
+      "length": 86,
+      "thickness": 15,
+      "cornerRadius": 0,
+      "borderWidth": 1,
+      "trackVisible": true,
+      "trackFilled": true,
+      "fillColor": "#38BCFF",
+      "trackColor": "#0C0F14",
+      "fillAlpha": 255,
+      "trackAlpha": 255,
+      "thresholds": {
+        "warnAt": 70,
+        "warnColor": "#F5AF32",
+        "critAt": 85,
+        "critColor": "#E85656"
+      }
+    },
+    {
+      "kind": "bar",
+      "id": "cpu_c11",
+      "title": "CPU Core #11",
+      "x": 240,
+      "y": 226,
+      "visible": true,
+      "layerId": "graphics",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "extra.amdcpu_0_load_12",
+        "sub": "",
+        "min": 0,
+        "max": 100,
+        "invert": false,
+        "showUnit": false,
+        "fahrenheit": false,
+        "history": 10
+      },
+      "direction": "btt",
+      "length": 86,
+      "thickness": 15,
+      "cornerRadius": 0,
+      "borderWidth": 1,
+      "trackVisible": true,
+      "trackFilled": true,
+      "fillColor": "#38BCFF",
+      "trackColor": "#0C0F14",
+      "fillAlpha": 255,
+      "trackAlpha": 255,
+      "thresholds": {
+        "warnAt": 70,
+        "warnColor": "#F5AF32",
+        "critAt": 85,
+        "critColor": "#E85656"
+      }
+    },
+    {
+      "kind": "bar",
+      "id": "cpu_c12",
+      "title": "CPU Core #12",
+      "x": 260,
+      "y": 226,
+      "visible": true,
+      "layerId": "graphics",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "extra.amdcpu_0_load_13",
+        "sub": "",
+        "min": 0,
+        "max": 100,
+        "invert": false,
+        "showUnit": false,
+        "fahrenheit": false,
+        "history": 10
+      },
+      "direction": "btt",
+      "length": 86,
+      "thickness": 15,
+      "cornerRadius": 0,
+      "borderWidth": 1,
+      "trackVisible": true,
+      "trackFilled": true,
+      "fillColor": "#38BCFF",
+      "trackColor": "#0C0F14",
+      "fillAlpha": 255,
+      "trackAlpha": 255,
+      "thresholds": {
+        "warnAt": 70,
+        "warnColor": "#F5AF32",
+        "critAt": 85,
+        "critColor": "#E85656"
+      }
+    },
+    {
+      "kind": "bar",
+      "id": "cpu_c13",
+      "title": "CPU Core #13",
+      "x": 280,
+      "y": 226,
+      "visible": true,
+      "layerId": "graphics",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "extra.amdcpu_0_load_14",
+        "sub": "",
+        "min": 0,
+        "max": 100,
+        "invert": false,
+        "showUnit": false,
+        "fahrenheit": false,
+        "history": 10
+      },
+      "direction": "btt",
+      "length": 86,
+      "thickness": 15,
+      "cornerRadius": 0,
+      "borderWidth": 1,
+      "trackVisible": true,
+      "trackFilled": true,
+      "fillColor": "#38BCFF",
+      "trackColor": "#0C0F14",
+      "fillAlpha": 255,
+      "trackAlpha": 255,
+      "thresholds": {
+        "warnAt": 70,
+        "warnColor": "#F5AF32",
+        "critAt": 85,
+        "critColor": "#E85656"
+      }
+    },
+    {
+      "kind": "bar",
+      "id": "cpu_c14",
+      "title": "CPU Core #14",
+      "x": 300,
+      "y": 226,
+      "visible": true,
+      "layerId": "graphics",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "extra.amdcpu_0_load_15",
+        "sub": "",
+        "min": 0,
+        "max": 100,
+        "invert": false,
+        "showUnit": false,
+        "fahrenheit": false,
+        "history": 10
+      },
+      "direction": "btt",
+      "length": 86,
+      "thickness": 15,
+      "cornerRadius": 0,
+      "borderWidth": 1,
+      "trackVisible": true,
+      "trackFilled": true,
+      "fillColor": "#38BCFF",
+      "trackColor": "#0C0F14",
+      "fillAlpha": 255,
+      "trackAlpha": 255,
+      "thresholds": {
+        "warnAt": 70,
+        "warnColor": "#F5AF32",
+        "critAt": 85,
+        "critColor": "#E85656"
+      }
+    },
+    {
+      "kind": "bar",
+      "id": "cpu_c15",
+      "title": "CPU Core #15",
+      "x": 320,
+      "y": 226,
+      "visible": true,
+      "layerId": "graphics",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "extra.amdcpu_0_load_16",
+        "sub": "",
+        "min": 0,
+        "max": 100,
+        "invert": false,
+        "showUnit": false,
+        "fahrenheit": false,
+        "history": 10
+      },
+      "direction": "btt",
+      "length": 86,
+      "thickness": 15,
+      "cornerRadius": 0,
+      "borderWidth": 1,
+      "trackVisible": true,
+      "trackFilled": true,
+      "fillColor": "#38BCFF",
+      "trackColor": "#0C0F14",
+      "fillAlpha": 255,
+      "trackAlpha": 255,
+      "thresholds": {
+        "warnAt": 70,
+        "warnColor": "#F5AF32",
+        "critAt": 85,
+        "critColor": "#E85656"
+      }
+    },
+    {
+      "kind": "bar",
+      "id": "cpu_c16",
+      "title": "CPU Core #16",
+      "x": 340,
+      "y": 226,
+      "visible": true,
+      "layerId": "graphics",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "extra.amdcpu_0_load_17",
+        "sub": "",
+        "min": 0,
+        "max": 100,
+        "invert": false,
+        "showUnit": false,
+        "fahrenheit": false,
+        "history": 10
+      },
+      "direction": "btt",
+      "length": 86,
+      "thickness": 15,
+      "cornerRadius": 0,
+      "borderWidth": 1,
+      "trackVisible": true,
+      "trackFilled": true,
+      "fillColor": "#38BCFF",
+      "trackColor": "#0C0F14",
+      "fillAlpha": 255,
+      "trackAlpha": 255,
+      "thresholds": {
+        "warnAt": 70,
+        "warnColor": "#F5AF32",
+        "critAt": 85,
+        "critColor": "#E85656"
+      }
+    },
+    {
+      "kind": "chart",
+      "id": "cpu_chart",
+      "title": "CPU Load Chart",
+      "x": 26,
+      "y": 332,
+      "visible": true,
+      "layerId": "graphics",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "cpu.load",
+        "sub": "",
+        "min": 0,
+        "max": 100,
+        "invert": false,
+        "showUnit": false,
+        "fahrenheit": false,
+        "history": 43
+      },
+      "width": 344,
+      "height": 124,
+      "columnWidth": 8,
+      "newestSide": "right",
+      "lineColor": "#38BCFF",
+      "fillColor": "#1E4B68",
+      "borderColor": "#3A4252",
+      "lineWidth": 2,
+      "borderWidth": 1
+    },
+    {
+      "kind": "bar",
+      "id": "gpu_temp_bar",
+      "title": "GPU Temp Bar",
+      "x": 410,
+      "y": 198,
+      "visible": true,
+      "layerId": "graphics",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "gpu.temp",
+        "sub": "",
+        "min": 0,
+        "max": 100,
+        "invert": false,
+        "showUnit": false,
+        "fahrenheit": false,
+        "history": 10
+      },
+      "direction": "ltr",
+      "length": 344,
+      "thickness": 12,
+      "cornerRadius": 0,
+      "borderWidth": 1,
+      "trackVisible": true,
+      "trackFilled": true,
+      "fillColor": "#40D778",
+      "trackColor": "#0C0F14",
+      "fillAlpha": 255,
+      "trackAlpha": 255,
+      "thresholds": {
+        "warnAt": 70,
+        "warnColor": "#F5AF32",
+        "critAt": 85,
+        "critColor": "#E85656"
+      }
+    },
+    {
+      "kind": "bar",
+      "id": "gpu_vram_bar",
+      "title": "GPU VRAM Bar",
+      "x": 410,
+      "y": 240,
+      "visible": true,
+      "layerId": "graphics",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "gpu.mem.load",
+        "sub": "",
+        "min": 0,
+        "max": 100,
+        "invert": false,
+        "showUnit": false,
+        "fahrenheit": false,
+        "history": 10
+      },
+      "direction": "ltr",
+      "length": 344,
+      "thickness": 12,
+      "cornerRadius": 0,
+      "borderWidth": 1,
+      "trackVisible": true,
+      "trackFilled": true,
+      "fillColor": "#40D778",
+      "trackColor": "#0C0F14",
+      "fillAlpha": 255,
+      "trackAlpha": 255,
+      "thresholds": {
+        "warnAt": 70,
+        "warnColor": "#F5AF32",
+        "critAt": 85,
+        "critColor": "#E85656"
+      }
+    },
+    {
+      "kind": "bar",
+      "id": "gpu_pwr_bar",
+      "title": "GPU Power Bar",
+      "x": 410,
+      "y": 282,
+      "visible": true,
+      "layerId": "graphics",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "gpu.power",
+        "sub": "",
+        "min": 0,
+        "max": 350,
+        "invert": false,
+        "showUnit": false,
+        "fahrenheit": false,
+        "history": 10
+      },
+      "direction": "ltr",
+      "length": 344,
+      "thickness": 12,
+      "cornerRadius": 0,
+      "borderWidth": 1,
+      "trackVisible": true,
+      "trackFilled": true,
+      "fillColor": "#40D778",
+      "trackColor": "#0C0F14",
+      "fillAlpha": 255,
+      "trackAlpha": 255,
+      "thresholds": {
+        "warnAt": 70,
+        "warnColor": "#F5AF32",
+        "critAt": 85,
+        "critColor": "#E85656"
+      }
+    },
+    {
+      "kind": "bar",
+      "id": "gpu_fan_bar",
+      "title": "GPU Fan Bar",
+      "x": 410,
+      "y": 324,
+      "visible": true,
+      "layerId": "graphics",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "gpu.fan.pct",
+        "sub": "",
+        "min": 0,
+        "max": 100,
+        "invert": false,
+        "showUnit": false,
+        "fahrenheit": false,
+        "history": 10
+      },
+      "direction": "ltr",
+      "length": 344,
+      "thickness": 12,
+      "cornerRadius": 0,
+      "borderWidth": 1,
+      "trackVisible": true,
+      "trackFilled": true,
+      "fillColor": "#38BCFF",
+      "trackColor": "#0C0F14",
+      "fillAlpha": 255,
+      "trackAlpha": 255
+    },
+    {
+      "kind": "chart",
+      "id": "gpu_chart",
+      "title": "GPU Load Chart",
+      "x": 410,
+      "y": 350,
+      "visible": true,
+      "layerId": "graphics",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "gpu.load",
+        "sub": "",
+        "min": 0,
+        "max": 100,
+        "invert": false,
+        "showUnit": false,
+        "fahrenheit": false,
+        "history": 43
+      },
+      "width": 344,
+      "height": 106,
+      "columnWidth": 8,
+      "newestSide": "right",
+      "lineColor": "#40D778",
+      "fillColor": "#1B4A2E",
+      "borderColor": "#3A4252",
+      "lineWidth": 2,
+      "borderWidth": 1
+    },
+    {
+      "kind": "bar",
+      "id": "ram_bar",
+      "title": "RAM Load Bar",
+      "x": 794,
+      "y": 120,
+      "visible": true,
+      "layerId": "graphics",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "ram.load",
+        "sub": "",
+        "min": 0,
+        "max": 100,
+        "invert": false,
+        "showUnit": false,
+        "fahrenheit": false,
+        "history": 10
+      },
+      "direction": "ltr",
+      "length": 328,
+      "thickness": 15,
+      "cornerRadius": 0,
+      "borderWidth": 1,
+      "trackVisible": true,
+      "trackFilled": true,
+      "fillColor": "#A27AFF",
+      "trackColor": "#0C0F14",
+      "fillAlpha": 255,
+      "trackAlpha": 255,
+      "thresholds": {
+        "warnAt": 70,
+        "warnColor": "#F5AF32",
+        "critAt": 85,
+        "critColor": "#E85656"
+      }
+    },
+    {
+      "kind": "bar",
+      "id": "drv_c_bar",
+      "title": "Drive C: Bar",
+      "x": 794,
+      "y": 271,
+      "visible": true,
+      "layerId": "graphics",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "disk.volume.used",
+        "sub": "C",
+        "min": 0,
+        "max": 100,
+        "invert": false,
+        "showUnit": false,
+        "fahrenheit": false,
+        "history": 10
+      },
+      "direction": "ltr",
+      "length": 328,
+      "thickness": 13,
+      "cornerRadius": 0,
+      "borderWidth": 1,
+      "trackVisible": true,
+      "trackFilled": true,
+      "fillColor": "#26A8E4",
+      "trackColor": "#0C0F14",
+      "fillAlpha": 255,
+      "trackAlpha": 255,
+      "thresholds": {
+        "warnAt": 70,
+        "warnColor": "#F5AF32",
+        "critAt": 85,
+        "critColor": "#E85656"
+      }
+    },
+    {
+      "kind": "bar",
+      "id": "drv_d_bar",
+      "title": "Drive D: Bar",
+      "x": 794,
+      "y": 344,
+      "visible": true,
+      "layerId": "graphics",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "disk.volume.used",
+        "sub": "D",
+        "min": 0,
+        "max": 100,
+        "invert": false,
+        "showUnit": false,
+        "fahrenheit": false,
+        "history": 10
+      },
+      "direction": "ltr",
+      "length": 328,
+      "thickness": 13,
+      "cornerRadius": 0,
+      "borderWidth": 1,
+      "trackVisible": true,
+      "trackFilled": true,
+      "fillColor": "#26A8E4",
+      "trackColor": "#0C0F14",
+      "fillAlpha": 255,
+      "trackAlpha": 255,
+      "thresholds": {
+        "warnAt": 70,
+        "warnColor": "#F5AF32",
+        "critAt": 85,
+        "critColor": "#E85656"
+      }
+    },
+    {
+      "kind": "bar",
+      "id": "drv_x_bar",
+      "title": "Drive X: Bar",
+      "x": 794,
+      "y": 417,
+      "visible": true,
+      "layerId": "graphics",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "disk.volume.used",
+        "sub": "X",
+        "min": 0,
+        "max": 100,
+        "invert": false,
+        "showUnit": false,
+        "fahrenheit": false,
+        "history": 10
+      },
+      "direction": "ltr",
+      "length": 328,
+      "thickness": 13,
+      "cornerRadius": 0,
+      "borderWidth": 1,
+      "trackVisible": true,
+      "trackFilled": true,
+      "fillColor": "#26A8E4",
+      "trackColor": "#0C0F14",
+      "fillAlpha": 255,
+      "trackAlpha": 255,
+      "thresholds": {
+        "warnAt": 70,
+        "warnColor": "#F5AF32",
+        "critAt": 85,
+        "critColor": "#E85656"
+      }
+    },
+    {
+      "kind": "chart",
+      "id": "net_dl_chart",
+      "title": "Network Download Chart",
+      "x": 1162,
+      "y": 83,
+      "visible": true,
+      "layerId": "graphics",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "net.down",
+        "sub": "",
+        "min": 0,
+        "max": 10000,
+        "invert": false,
+        "showUnit": false,
+        "fahrenheit": false,
+        "history": 41
+      },
+      "width": 328,
+      "height": 42,
+      "columnWidth": 8,
+      "newestSide": "left",
+      "lineColor": "#3EDE7D",
+      "fillColor": "#18492C",
+      "borderColor": "#3A4252",
+      "lineWidth": 2,
+      "borderWidth": 1
+    },
+    {
+      "kind": "chart",
+      "id": "net_ul_chart",
+      "title": "Network Upload Chart",
+      "x": 1162,
+      "y": 131,
+      "visible": true,
+      "layerId": "graphics",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "net.up",
+        "sub": "",
+        "min": 0,
+        "max": 5000,
+        "invert": false,
+        "showUnit": false,
+        "fahrenheit": false,
+        "history": 41
+      },
+      "width": 328,
+      "height": 41,
+      "columnWidth": 8,
+      "newestSide": "right",
+      "lineColor": "#F26060",
+      "fillColor": "#4A1E22",
+      "borderColor": "#3A4252",
+      "lineWidth": 2,
+      "borderWidth": 1
+    },
+    {
+      "kind": "bar",
+      "id": "fan_cpu_bar",
+      "title": "CPU Fan Bar",
+      "x": 1162,
+      "y": 267,
+      "visible": true,
+      "layerId": "graphics",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "cpu.fan",
+        "sub": "",
+        "min": 0,
+        "max": 2500,
+        "invert": false,
+        "showUnit": false,
+        "fahrenheit": false,
+        "history": 10
+      },
+      "direction": "ltr",
+      "length": 328,
+      "thickness": 10,
+      "cornerRadius": 0,
+      "borderWidth": 1,
+      "trackVisible": true,
+      "trackFilled": true,
+      "fillColor": "#30B6F2",
+      "trackColor": "#0C0F14",
+      "fillAlpha": 255,
+      "trackAlpha": 255
+    },
+    {
+      "kind": "bar",
+      "id": "fan_opt_bar",
+      "title": "CPU OPT Bar",
+      "x": 1162,
+      "y": 311,
+      "visible": true,
+      "layerId": "graphics",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "fan.cpuopt",
+        "sub": "",
+        "min": 0,
+        "max": 3000,
+        "invert": false,
+        "showUnit": false,
+        "fahrenheit": false,
+        "history": 10
+      },
+      "direction": "ltr",
+      "length": 328,
+      "thickness": 10,
+      "cornerRadius": 0,
+      "borderWidth": 1,
+      "trackVisible": true,
+      "trackFilled": true,
+      "fillColor": "#30B6F2",
+      "trackColor": "#0C0F14",
+      "fillAlpha": 255,
+      "trackAlpha": 255
+    },
+    {
+      "kind": "bar",
+      "id": "fan_pump_bar",
+      "title": "AIO Pump Bar",
+      "x": 1162,
+      "y": 355,
+      "visible": true,
+      "layerId": "graphics",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "fan.pump",
+        "sub": "",
+        "min": 0,
+        "max": 3500,
+        "invert": false,
+        "showUnit": false,
+        "fahrenheit": false,
+        "history": 10
+      },
+      "direction": "ltr",
+      "length": 328,
+      "thickness": 10,
+      "cornerRadius": 0,
+      "borderWidth": 1,
+      "trackVisible": true,
+      "trackFilled": true,
+      "fillColor": "#30B6F2",
+      "trackColor": "#0C0F14",
+      "fillAlpha": 255,
+      "trackAlpha": 255
+    },
+    {
+      "kind": "bar",
+      "id": "fan_c1_bar",
+      "title": "Case 1 Bar",
+      "x": 1162,
+      "y": 397,
+      "visible": true,
+      "layerId": "graphics",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "fan.case1",
+        "sub": "",
+        "min": 0,
+        "max": 2000,
+        "invert": false,
+        "showUnit": false,
+        "fahrenheit": false,
+        "history": 10
+      },
+      "direction": "ltr",
+      "length": 328,
+      "thickness": 10,
+      "cornerRadius": 0,
+      "borderWidth": 1,
+      "trackVisible": true,
+      "trackFilled": true,
+      "fillColor": "#30B6F2",
+      "trackColor": "#0C0F14",
+      "fillAlpha": 255,
+      "trackAlpha": 255
+    },
+    {
+      "kind": "bar",
+      "id": "fan_c2_bar",
+      "title": "Case 2 Bar",
+      "x": 1162,
+      "y": 443,
+      "visible": true,
+      "layerId": "graphics",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "fan.case2",
+        "sub": "",
+        "min": 0,
+        "max": 2000,
+        "invert": false,
+        "showUnit": false,
+        "fahrenheit": false,
+        "history": 10
+      },
+      "direction": "ltr",
+      "length": 328,
+      "thickness": 10,
+      "cornerRadius": 0,
+      "borderWidth": 1,
+      "trackVisible": true,
+      "trackFilled": true,
+      "fillColor": "#30B6F2",
+      "trackColor": "#0C0F14",
+      "fillAlpha": 255,
+      "trackAlpha": 255
+    },
+    {
+      "kind": "label",
+      "id": "hdr_cpu",
+      "title": "Header CPU",
+      "x": 26,
+      "y": 16,
+      "visible": true,
+      "layerId": "data",
+      "rotation": 0,
+      "alpha": 255,
+      "text": "All CPU Meter",
+      "font": {
+        "family": "Segoe UI",
+        "fallback": [
+          "Consolas",
+          "Arial"
+        ],
+        "size": 19,
+        "bold": true,
+        "letterSpacing": 0,
+        "align": "left",
+        "color": "#F2F6FE"
+      },
+      "width": 200
+    },
+    {
+      "kind": "label",
+      "id": "cpu_clk_hdr",
+      "title": "CPU Clock",
+      "x": 240,
+      "y": 16,
+      "visible": true,
+      "layerId": "data",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "cpu.clock",
+        "sub": "",
+        "min": 0,
+        "max": 100,
+        "invert": false,
+        "showUnit": true,
+        "fahrenheit": false,
+        "history": 10
+      },
+      "text": "",
+      "font": {
+        "family": "Consolas",
+        "fallback": [
+          "Consolas",
+          "Arial"
+        ],
+        "size": 21,
+        "bold": true,
+        "letterSpacing": 0,
+        "align": "right",
+        "color": "#A0CDFF"
+      },
+      "width": 130
+    },
+    {
+      "kind": "label",
+      "id": "cpu_model",
+      "title": "CPU Model",
+      "x": 26,
+      "y": 56,
+      "visible": true,
+      "layerId": "data",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "cpu.model",
+        "sub": "",
+        "min": 0,
+        "max": 100,
+        "invert": false,
+        "showUnit": true,
+        "fahrenheit": false,
+        "history": 10
+      },
+      "text": "",
+      "font": {
+        "family": "Segoe UI",
+        "fallback": [
+          "Consolas",
+          "Arial"
+        ],
+        "size": 19,
+        "bold": true,
+        "letterSpacing": 0,
+        "align": "left",
+        "color": "#E8EEF8"
+      },
+      "width": 344
+    },
+    {
+      "kind": "label",
+      "id": "cpu_load",
+      "title": "CPU Load %",
+      "x": 26,
+      "y": 86,
+      "visible": true,
+      "layerId": "data",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "cpu.load",
+        "sub": "",
+        "min": 0,
+        "max": 100,
+        "invert": false,
+        "showUnit": true,
+        "fahrenheit": false,
+        "history": 10
+      },
+      "text": "",
+      "font": {
+        "family": "Consolas",
+        "fallback": [
+          "Consolas",
+          "Arial"
+        ],
+        "size": 50,
+        "bold": true,
+        "letterSpacing": 0,
+        "align": "left",
+        "color": "#38BCFF"
+      },
+      "width": 150
+    },
+    {
+      "kind": "label",
+      "id": "lbl_cpu_tmp",
+      "title": "Label Temp",
+      "x": 190,
+      "y": 86,
+      "visible": true,
+      "layerId": "data",
+      "rotation": 0,
+      "alpha": 255,
+      "text": "Temp:",
+      "font": {
+        "family": "Consolas",
+        "fallback": [
+          "Consolas",
+          "Arial"
+        ],
+        "size": 19,
+        "bold": false,
+        "letterSpacing": 0,
+        "align": "left",
+        "color": "#AFBED4"
+      },
+      "width": 76
+    },
+    {
+      "kind": "label",
+      "id": "cpu_temp",
+      "title": "CPU Temp",
+      "x": 266,
+      "y": 86,
+      "visible": true,
+      "layerId": "data",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "cpu.temp",
+        "sub": "",
+        "min": 0,
+        "max": 100,
+        "invert": false,
+        "showUnit": true,
+        "fahrenheit": false,
+        "history": 10
+      },
+      "text": "",
+      "font": {
+        "family": "Consolas",
+        "fallback": [
+          "Consolas",
+          "Arial"
+        ],
+        "size": 19,
+        "bold": true,
+        "letterSpacing": 0,
+        "align": "right",
+        "color": "#EEF4FE"
+      },
+      "width": 104
+    },
+    {
+      "kind": "label",
+      "id": "lbl_cpu_pwr",
+      "title": "Label Power",
+      "x": 190,
+      "y": 110,
+      "visible": true,
+      "layerId": "data",
+      "rotation": 0,
+      "alpha": 255,
+      "text": "Power:",
+      "font": {
+        "family": "Consolas",
+        "fallback": [
+          "Consolas",
+          "Arial"
+        ],
+        "size": 19,
+        "bold": false,
+        "letterSpacing": 0,
+        "align": "left",
+        "color": "#AFBED4"
+      },
+      "width": 76
+    },
+    {
+      "kind": "label",
+      "id": "cpu_pwr",
+      "title": "CPU Power",
+      "x": 266,
+      "y": 110,
+      "visible": true,
+      "layerId": "data",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "cpu.power",
+        "sub": "",
+        "min": 0,
+        "max": 100,
+        "invert": false,
+        "showUnit": true,
+        "fahrenheit": false,
+        "history": 10
+      },
+      "text": "",
+      "font": {
+        "family": "Consolas",
+        "fallback": [
+          "Consolas",
+          "Arial"
+        ],
+        "size": 19,
+        "bold": false,
+        "letterSpacing": 0,
+        "align": "right",
+        "color": "#C0CDE0"
+      },
+      "width": 104
+    },
+    {
+      "kind": "label",
+      "id": "lbl_cpu_vc",
+      "title": "Label Vcore",
+      "x": 190,
+      "y": 134,
+      "visible": true,
+      "layerId": "data",
+      "rotation": 0,
+      "alpha": 255,
+      "text": "Vcore:",
+      "font": {
+        "family": "Consolas",
+        "fallback": [
+          "Consolas",
+          "Arial"
+        ],
+        "size": 19,
+        "bold": false,
+        "letterSpacing": 0,
+        "align": "left",
+        "color": "#AFBED4"
+      },
+      "width": 76
+    },
+    {
+      "kind": "label",
+      "id": "cpu_vcore",
+      "title": "CPU Vcore",
+      "x": 266,
+      "y": 134,
+      "visible": true,
+      "layerId": "data",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "cpu.voltage",
+        "sub": "",
+        "min": 0,
+        "max": 100,
+        "invert": false,
+        "showUnit": true,
+        "fahrenheit": false,
+        "history": 10
+      },
+      "text": "",
+      "font": {
+        "family": "Consolas",
+        "fallback": [
+          "Consolas",
+          "Arial"
+        ],
+        "size": 19,
+        "bold": false,
+        "letterSpacing": 0,
+        "align": "right",
+        "color": "#AFBED4"
+      },
+      "width": 104
+    },
+    {
+      "kind": "label",
+      "id": "lbl_ccd",
+      "title": "Label CCD",
+      "x": 26,
+      "y": 163,
+      "visible": true,
+      "layerId": "data",
+      "rotation": 0,
+      "alpha": 255,
+      "text": "CCD1 / CCD2",
+      "font": {
+        "family": "Segoe UI",
+        "fallback": [
+          "Consolas",
+          "Arial"
+        ],
+        "size": 19,
+        "bold": false,
+        "letterSpacing": 0,
+        "align": "left",
+        "color": "#AFBED4"
+      },
+      "width": 140
+    },
+    {
+      "kind": "label",
+      "id": "cpu_ccd1",
+      "title": "CPU CCD1",
+      "x": 236,
+      "y": 163,
+      "visible": true,
+      "layerId": "data",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "cpu.ccd1.temp",
+        "sub": "",
+        "min": 0,
+        "max": 100,
+        "invert": false,
+        "showUnit": true,
+        "fahrenheit": false,
+        "history": 10
+      },
+      "text": "",
+      "font": {
+        "family": "Consolas",
+        "fallback": [
+          "Consolas",
+          "Arial"
+        ],
+        "size": 19,
+        "bold": true,
+        "letterSpacing": 0,
+        "align": "right",
+        "color": "#EEF4FE"
+      },
+      "width": 62
+    },
+    {
+      "kind": "label",
+      "id": "lbl_ccd_sep",
+      "title": "CCD Slash",
+      "x": 300,
+      "y": 163,
+      "visible": true,
+      "layerId": "data",
+      "rotation": 0,
+      "alpha": 255,
+      "text": "/",
+      "font": {
+        "family": "Consolas",
+        "fallback": [
+          "Consolas",
+          "Arial"
+        ],
+        "size": 19,
+        "bold": true,
+        "letterSpacing": 0,
+        "align": "center",
+        "color": "#7E90AC"
+      },
+      "width": 12
+    },
+    {
+      "kind": "label",
+      "id": "cpu_ccd2",
+      "title": "CPU CCD2",
+      "x": 314,
+      "y": 163,
+      "visible": true,
+      "layerId": "data",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "cpu.ccd2.temp",
+        "sub": "",
+        "min": 0,
+        "max": 100,
+        "invert": false,
+        "showUnit": true,
+        "fahrenheit": false,
+        "history": 10
+      },
+      "text": "",
+      "font": {
+        "family": "Consolas",
+        "fallback": [
+          "Consolas",
+          "Arial"
+        ],
+        "size": 19,
+        "bold": true,
+        "letterSpacing": 0,
+        "align": "right",
+        "color": "#EEF4FE"
+      },
+      "width": 56
+    },
+    {
+      "kind": "label",
+      "id": "lbl_cores",
+      "title": "Label Cores",
+      "x": 26,
+      "y": 190,
+      "visible": true,
+      "layerId": "data",
+      "rotation": 0,
+      "alpha": 255,
+      "text": "16 Cores Load",
+      "font": {
+        "family": "Segoe UI",
+        "fallback": [
+          "Consolas",
+          "Arial"
+        ],
+        "size": 19,
+        "bold": false,
+        "letterSpacing": 0,
+        "align": "left",
+        "color": "#AFBED4"
+      },
+      "width": 160
+    },
+    {
+      "kind": "label",
+      "id": "cpu_max",
+      "title": "CPU Max Core",
+      "x": 240,
+      "y": 190,
+      "visible": true,
+      "layerId": "data",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "cpu.max.load",
+        "sub": "",
+        "min": 0,
+        "max": 100,
+        "invert": false,
+        "showUnit": true,
+        "fahrenheit": false,
+        "history": 10
+      },
+      "text": "",
+      "font": {
+        "family": "Consolas",
+        "fallback": [
+          "Consolas",
+          "Arial"
+        ],
+        "size": 19,
+        "bold": true,
+        "letterSpacing": 0,
+        "align": "right",
+        "color": "#F5B946"
+      },
+      "width": 130
+    },
+    {
+      "kind": "label",
+      "id": "hdr_gpu",
+      "title": "Header GPU",
+      "x": 410,
+      "y": 16,
+      "visible": true,
+      "layerId": "data",
+      "rotation": 0,
+      "alpha": 255,
+      "text": "GPU & FPS Meter",
+      "font": {
+        "family": "Segoe UI",
+        "fallback": [
+          "Consolas",
+          "Arial"
+        ],
+        "size": 19,
+        "bold": true,
+        "letterSpacing": 0,
+        "align": "left",
+        "color": "#F2F6FE"
+      },
+      "width": 200
+    },
+    {
+      "kind": "label",
+      "id": "gpu_clk_hdr",
+      "title": "GPU Clock",
+      "x": 624,
+      "y": 16,
+      "visible": true,
+      "layerId": "data",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "gpu.clock",
+        "sub": "",
+        "min": 0,
+        "max": 100,
+        "invert": false,
+        "showUnit": true,
+        "fahrenheit": false,
+        "history": 10
+      },
+      "text": "",
+      "font": {
+        "family": "Consolas",
+        "fallback": [
+          "Consolas",
+          "Arial"
+        ],
+        "size": 21,
+        "bold": true,
+        "letterSpacing": 0,
+        "align": "right",
+        "color": "#A0CDFF"
+      },
+      "width": 130
+    },
+    {
+      "kind": "label",
+      "id": "gpu_model",
+      "title": "GPU Model",
+      "x": 410,
+      "y": 56,
+      "visible": true,
+      "layerId": "data",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "gpu.model",
+        "sub": "",
+        "min": 0,
+        "max": 100,
+        "invert": false,
+        "showUnit": true,
+        "fahrenheit": false,
+        "history": 10
+      },
+      "text": "",
+      "font": {
+        "family": "Segoe UI",
+        "fallback": [
+          "Consolas",
+          "Arial"
+        ],
+        "size": 19,
+        "bold": true,
+        "letterSpacing": 0,
+        "align": "left",
+        "color": "#E8EEF8"
+      },
+      "width": 344
+    },
+    {
+      "kind": "label",
+      "id": "lbl_fps",
+      "title": "Label FPS",
+      "x": 418,
+      "y": 91,
+      "visible": true,
+      "layerId": "data",
+      "rotation": 0,
+      "alpha": 255,
+      "text": "LIVE FPS",
+      "font": {
+        "family": "Segoe UI",
+        "fallback": [
+          "Consolas",
+          "Arial"
+        ],
+        "size": 15,
+        "bold": true,
+        "letterSpacing": 0,
+        "align": "center",
+        "color": "#82E6A0"
+      },
+      "width": 144
+    },
+    {
+      "kind": "label",
+      "id": "fps_val",
+      "title": "Live FPS",
+      "x": 418,
+      "y": 104,
+      "visible": true,
+      "layerId": "data",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "fps",
+        "sub": "",
+        "min": 0,
+        "max": 100,
+        "invert": false,
+        "showUnit": false,
+        "fahrenheit": false,
+        "history": 10
+      },
+      "text": "",
+      "font": {
+        "family": "Consolas",
+        "fallback": [
+          "Consolas",
+          "Arial"
+        ],
+        "size": 50,
+        "bold": true,
+        "letterSpacing": 0,
+        "align": "center",
+        "color": "#48E680"
+      },
+      "width": 144
+    },
+    {
+      "kind": "label",
+      "id": "lbl_gpuload",
+      "title": "Label GLoad",
+      "x": 594,
+      "y": 91,
+      "visible": true,
+      "layerId": "data",
+      "rotation": 0,
+      "alpha": 255,
+      "text": "GPU Load",
+      "font": {
+        "family": "Segoe UI",
+        "fallback": [
+          "Consolas",
+          "Arial"
+        ],
+        "size": 19,
+        "bold": false,
+        "letterSpacing": 0,
+        "align": "right",
+        "color": "#B2C0D4"
+      },
+      "width": 160
+    },
+    {
+      "kind": "label",
+      "id": "gpu_load",
+      "title": "GPU Load %",
+      "x": 594,
+      "y": 110,
+      "visible": true,
+      "layerId": "data",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "gpu.load",
+        "sub": "",
+        "min": 0,
+        "max": 100,
+        "invert": false,
+        "showUnit": true,
+        "fahrenheit": false,
+        "history": 10
+      },
+      "text": "",
+      "font": {
+        "family": "Consolas",
+        "fallback": [
+          "Consolas",
+          "Arial"
+        ],
+        "size": 44,
+        "bold": true,
+        "letterSpacing": 0,
+        "align": "right",
+        "color": "#F2F6FF"
+      },
+      "width": 160
+    },
+    {
+      "kind": "label",
+      "id": "lbl_g_tmp",
+      "title": "Label GTemp",
+      "x": 410,
+      "y": 171,
+      "visible": true,
+      "layerId": "data",
+      "rotation": 0,
+      "alpha": 255,
+      "text": "Temp / Hot Spot",
+      "font": {
+        "family": "Segoe UI",
+        "fallback": [
+          "Consolas",
+          "Arial"
+        ],
+        "size": 19,
+        "bold": false,
+        "letterSpacing": 0,
+        "align": "left",
+        "color": "#C0CCE0"
+      },
+      "width": 160
+    },
+    {
+      "kind": "label",
+      "id": "gpu_temp",
+      "title": "GPU Temp",
+      "x": 620,
+      "y": 171,
+      "visible": true,
+      "layerId": "data",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "gpu.temp",
+        "sub": "",
+        "min": 0,
+        "max": 100,
+        "invert": false,
+        "showUnit": true,
+        "fahrenheit": false,
+        "history": 10
+      },
+      "text": "",
+      "font": {
+        "family": "Consolas",
+        "fallback": [
+          "Consolas",
+          "Arial"
+        ],
+        "size": 19,
+        "bold": true,
+        "letterSpacing": 0,
+        "align": "right",
+        "color": "#F2F6FE"
+      },
+      "width": 62
+    },
+    {
+      "kind": "label",
+      "id": "lbl_g_sep",
+      "title": "GPU Slash",
+      "x": 684,
+      "y": 171,
+      "visible": true,
+      "layerId": "data",
+      "rotation": 0,
+      "alpha": 255,
+      "text": "/",
+      "font": {
+        "family": "Consolas",
+        "fallback": [
+          "Consolas",
+          "Arial"
+        ],
+        "size": 19,
+        "bold": true,
+        "letterSpacing": 0,
+        "align": "center",
+        "color": "#7E90AC"
+      },
+      "width": 12
+    },
+    {
+      "kind": "label",
+      "id": "gpu_hot",
+      "title": "GPU HotSpot",
+      "x": 698,
+      "y": 171,
+      "visible": true,
+      "layerId": "data",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "gpu.hotspot",
+        "sub": "",
+        "min": 0,
+        "max": 100,
+        "invert": false,
+        "showUnit": true,
+        "fahrenheit": false,
+        "history": 10
+      },
+      "text": "",
+      "font": {
+        "family": "Consolas",
+        "fallback": [
+          "Consolas",
+          "Arial"
+        ],
+        "size": 19,
+        "bold": true,
+        "letterSpacing": 0,
+        "align": "right",
+        "color": "#F5B946"
+      },
+      "width": 56
+    },
+    {
+      "kind": "label",
+      "id": "lbl_g_vram",
+      "title": "Label VRAM",
+      "x": 410,
+      "y": 213,
+      "visible": true,
+      "layerId": "data",
+      "rotation": 0,
+      "alpha": 255,
+      "text": "VRAM Used",
+      "font": {
+        "family": "Segoe UI",
+        "fallback": [
+          "Consolas",
+          "Arial"
+        ],
+        "size": 19,
+        "bold": false,
+        "letterSpacing": 0,
+        "align": "left",
+        "color": "#C0CCE0"
+      },
+      "width": 160
+    },
+    {
+      "kind": "label",
+      "id": "gpu_vram",
+      "title": "GPU VRAM",
+      "x": 600,
+      "y": 213,
+      "visible": true,
+      "layerId": "data",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "gpu.mem.used",
+        "sub": "",
+        "min": 0,
+        "max": 100,
+        "invert": false,
+        "showUnit": true,
+        "fahrenheit": false,
+        "history": 10
+      },
+      "text": "",
+      "font": {
+        "family": "Consolas",
+        "fallback": [
+          "Consolas",
+          "Arial"
+        ],
+        "size": 19,
+        "bold": true,
+        "letterSpacing": 0,
+        "align": "right",
+        "color": "#F2F6FE"
+      },
+      "width": 154
+    },
+    {
+      "kind": "label",
+      "id": "lbl_g_pwr",
+      "title": "Label GPwr",
+      "x": 410,
+      "y": 255,
+      "visible": true,
+      "layerId": "data",
+      "rotation": 0,
+      "alpha": 255,
+      "text": "Power Draw",
+      "font": {
+        "family": "Segoe UI",
+        "fallback": [
+          "Consolas",
+          "Arial"
+        ],
+        "size": 19,
+        "bold": false,
+        "letterSpacing": 0,
+        "align": "left",
+        "color": "#C0CCE0"
+      },
+      "width": 160
+    },
+    {
+      "kind": "label",
+      "id": "gpu_pwr",
+      "title": "GPU Power",
+      "x": 600,
+      "y": 255,
+      "visible": true,
+      "layerId": "data",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "gpu.power",
+        "sub": "",
+        "min": 0,
+        "max": 100,
+        "invert": false,
+        "showUnit": true,
+        "fahrenheit": false,
+        "history": 10
+      },
+      "text": "",
+      "font": {
+        "family": "Consolas",
+        "fallback": [
+          "Consolas",
+          "Arial"
+        ],
+        "size": 19,
+        "bold": true,
+        "letterSpacing": 0,
+        "align": "right",
+        "color": "#F2F6FE"
+      },
+      "width": 154
+    },
+    {
+      "kind": "label",
+      "id": "lbl_g_fan",
+      "title": "Label GFan",
+      "x": 410,
+      "y": 297,
+      "visible": true,
+      "layerId": "data",
+      "rotation": 0,
+      "alpha": 255,
+      "text": "GPU Fan",
+      "font": {
+        "family": "Segoe UI",
+        "fallback": [
+          "Consolas",
+          "Arial"
+        ],
+        "size": 19,
+        "bold": false,
+        "letterSpacing": 0,
+        "align": "left",
+        "color": "#C0CCE0"
+      },
+      "width": 160
+    },
+    {
+      "kind": "label",
+      "id": "gpu_fan",
+      "title": "GPU Fan",
+      "x": 600,
+      "y": 297,
+      "visible": true,
+      "layerId": "data",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "gpu.fan",
+        "sub": "",
+        "min": 0,
+        "max": 100,
+        "invert": false,
+        "showUnit": true,
+        "fahrenheit": false,
+        "history": 10
+      },
+      "text": "",
+      "font": {
+        "family": "Consolas",
+        "fallback": [
+          "Consolas",
+          "Arial"
+        ],
+        "size": 19,
+        "bold": true,
+        "letterSpacing": 0,
+        "align": "right",
+        "color": "#F2F6FE"
+      },
+      "width": 154
+    },
+    {
+      "kind": "label",
+      "id": "hdr_mem",
+      "title": "Header RAM",
+      "x": 794,
+      "y": 16,
+      "visible": true,
+      "layerId": "data",
+      "rotation": 0,
+      "alpha": 255,
+      "text": "Memory Meter",
+      "font": {
+        "family": "Segoe UI",
+        "fallback": [
+          "Consolas",
+          "Arial"
+        ],
+        "size": 19,
+        "bold": true,
+        "letterSpacing": 0,
+        "align": "left",
+        "color": "#F2F6FE"
+      },
+      "width": 180
+    },
+    {
+      "kind": "label",
+      "id": "ram_tot_hdr",
+      "title": "RAM Total",
+      "x": 992,
+      "y": 16,
+      "visible": true,
+      "layerId": "data",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "ram.total.gb",
+        "sub": "",
+        "min": 0,
+        "max": 100,
+        "invert": false,
+        "showUnit": true,
+        "fahrenheit": false,
+        "history": 10
+      },
+      "text": "",
+      "font": {
+        "family": "Consolas",
+        "fallback": [
+          "Consolas",
+          "Arial"
+        ],
+        "size": 21,
+        "bold": true,
+        "letterSpacing": 0,
+        "align": "right",
+        "color": "#A0CDFF"
+      },
+      "width": 130
+    },
+    {
+      "kind": "label",
+      "id": "ram_load",
+      "title": "RAM Load %",
+      "x": 794,
+      "y": 58,
+      "visible": true,
+      "layerId": "data",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "ram.load",
+        "sub": "",
+        "min": 0,
+        "max": 100,
+        "invert": false,
+        "showUnit": true,
+        "fahrenheit": false,
+        "history": 10
+      },
+      "text": "",
+      "font": {
+        "family": "Consolas",
+        "fallback": [
+          "Consolas",
+          "Arial"
+        ],
+        "size": 50,
+        "bold": true,
+        "letterSpacing": 0,
+        "align": "left",
+        "color": "#AC88FF"
+      },
+      "width": 120
+    },
+    {
+      "kind": "label",
+      "id": "lbl_used",
+      "title": "Label Used",
+      "x": 918,
+      "y": 63,
+      "visible": true,
+      "layerId": "data",
+      "rotation": 0,
+      "alpha": 255,
+      "text": "Used:",
+      "font": {
+        "family": "Consolas",
+        "fallback": [
+          "Consolas",
+          "Arial"
+        ],
+        "size": 19,
+        "bold": false,
+        "letterSpacing": 0,
+        "align": "left",
+        "color": "#AFBED4"
+      },
+      "width": 68
+    },
+    {
+      "kind": "label",
+      "id": "ram_used",
+      "title": "RAM Used",
+      "x": 986,
+      "y": 63,
+      "visible": true,
+      "layerId": "data",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "ram.used.gb",
+        "sub": "",
+        "min": 0,
+        "max": 100,
+        "invert": false,
+        "showUnit": true,
+        "fahrenheit": false,
+        "history": 10
+      },
+      "text": "",
+      "font": {
+        "family": "Consolas",
+        "fallback": [
+          "Consolas",
+          "Arial"
+        ],
+        "size": 19,
+        "bold": true,
+        "letterSpacing": 0,
+        "align": "right",
+        "color": "#EBF0FA"
+      },
+      "width": 136
+    },
+    {
+      "kind": "label",
+      "id": "lbl_free",
+      "title": "Label Free",
+      "x": 918,
+      "y": 89,
+      "visible": true,
+      "layerId": "data",
+      "rotation": 0,
+      "alpha": 255,
+      "text": "Free:",
+      "font": {
+        "family": "Consolas",
+        "fallback": [
+          "Consolas",
+          "Arial"
+        ],
+        "size": 19,
+        "bold": false,
+        "letterSpacing": 0,
+        "align": "left",
+        "color": "#AFBED4"
+      },
+      "width": 68
+    },
+    {
+      "kind": "label",
+      "id": "ram_free",
+      "title": "RAM Free",
+      "x": 986,
+      "y": 89,
+      "visible": true,
+      "layerId": "data",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "ram.free.gb",
+        "sub": "",
+        "min": 0,
+        "max": 100,
+        "invert": false,
+        "showUnit": true,
+        "fahrenheit": false,
+        "history": 10
+      },
+      "text": "",
+      "font": {
+        "family": "Consolas",
+        "fallback": [
+          "Consolas",
+          "Arial"
+        ],
+        "size": 19,
+        "bold": false,
+        "letterSpacing": 0,
+        "align": "right",
+        "color": "#AFBED0"
+      },
+      "width": 136
+    },
+    {
+      "kind": "label",
+      "id": "lbl_vrm",
+      "title": "Label VRM",
+      "x": 794,
+      "y": 146,
+      "visible": true,
+      "layerId": "data",
+      "rotation": 0,
+      "alpha": 255,
+      "text": "VRM:",
+      "font": {
+        "family": "Consolas",
+        "fallback": [
+          "Consolas",
+          "Arial"
+        ],
+        "size": 19,
+        "bold": false,
+        "letterSpacing": 0,
+        "align": "left",
+        "color": "#AFBED4"
+      },
+      "width": 54
+    },
+    {
+      "kind": "label",
+      "id": "mb_vrm",
+      "title": "Board VRM",
+      "x": 848,
+      "y": 146,
+      "visible": true,
+      "layerId": "data",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "mb.vrm.temp",
+        "sub": "",
+        "min": 0,
+        "max": 100,
+        "invert": false,
+        "showUnit": true,
+        "fahrenheit": false,
+        "history": 10
+      },
+      "text": "",
+      "font": {
+        "family": "Consolas",
+        "fallback": [
+          "Consolas",
+          "Arial"
+        ],
+        "size": 19,
+        "bold": false,
+        "letterSpacing": 0,
+        "align": "left",
+        "color": "#CAD6E8"
+      },
+      "width": 86
+    },
+    {
+      "kind": "label",
+      "id": "lbl_pch",
+      "title": "Label PCH",
+      "x": 978,
+      "y": 146,
+      "visible": true,
+      "layerId": "data",
+      "rotation": 0,
+      "alpha": 255,
+      "text": "PCH:",
+      "font": {
+        "family": "Consolas",
+        "fallback": [
+          "Consolas",
+          "Arial"
+        ],
+        "size": 19,
+        "bold": false,
+        "letterSpacing": 0,
+        "align": "left",
+        "color": "#AFBED4"
+      },
+      "width": 54
+    },
+    {
+      "kind": "label",
+      "id": "mb_pch",
+      "title": "Board PCH",
+      "x": 1032,
+      "y": 146,
+      "visible": true,
+      "layerId": "data",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "mb.chipset.temp",
+        "sub": "",
+        "min": 0,
+        "max": 100,
+        "invert": false,
+        "showUnit": true,
+        "fahrenheit": false,
+        "history": 10
+      },
+      "text": "",
+      "font": {
+        "family": "Consolas",
+        "fallback": [
+          "Consolas",
+          "Arial"
+        ],
+        "size": 19,
+        "bold": false,
+        "letterSpacing": 0,
+        "align": "right",
+        "color": "#CAD6E8"
+      },
+      "width": 90
+    },
+    {
+      "kind": "label",
+      "id": "hdr_drv",
+      "title": "Header Drives",
+      "x": 794,
+      "y": 200,
+      "visible": true,
+      "layerId": "data",
+      "rotation": 0,
+      "alpha": 255,
+      "text": "Drives Meter",
+      "font": {
+        "family": "Segoe UI",
+        "fallback": [
+          "Consolas",
+          "Arial"
+        ],
+        "size": 19,
+        "bold": true,
+        "letterSpacing": 0,
+        "align": "left",
+        "color": "#F2F6FE"
+      },
+      "width": 180
+    },
+    {
+      "kind": "label",
+      "id": "hdr_drv_r",
+      "title": "Header SMART",
+      "x": 992,
+      "y": 200,
+      "visible": true,
+      "layerId": "data",
+      "rotation": 0,
+      "alpha": 255,
+      "text": "SMART",
+      "font": {
+        "family": "Consolas",
+        "fallback": [
+          "Consolas",
+          "Arial"
+        ],
+        "size": 21,
+        "bold": true,
+        "letterSpacing": 0,
+        "align": "right",
+        "color": "#A0CDFF"
+      },
+      "width": 130
+    },
+    {
+      "kind": "label",
+      "id": "lbl_drv_c",
+      "title": "Label Drive C:",
+      "x": 794,
+      "y": 244,
+      "visible": true,
+      "layerId": "data",
+      "rotation": 0,
+      "alpha": 255,
+      "text": "Drive C:",
+      "font": {
+        "family": "Segoe UI",
+        "fallback": [
+          "Consolas",
+          "Arial"
+        ],
+        "size": 19,
+        "bold": true,
+        "letterSpacing": 0,
+        "align": "left",
+        "color": "#EEF4FE"
+      },
+      "width": 140
+    },
+    {
+      "kind": "label",
+      "id": "drv_c_pct",
+      "title": "Drive C: %",
+      "x": 1012,
+      "y": 244,
+      "visible": true,
+      "layerId": "data",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "disk.volume.used",
+        "sub": "C",
+        "min": 0,
+        "max": 100,
+        "invert": false,
+        "showUnit": true,
+        "fahrenheit": false,
+        "history": 10
+      },
+      "text": "",
+      "font": {
+        "family": "Consolas",
+        "fallback": [
+          "Consolas",
+          "Arial"
+        ],
+        "size": 19,
+        "bold": true,
+        "letterSpacing": 0,
+        "align": "right",
+        "color": "#E8EEF8"
+      },
+      "width": 110
+    },
+    {
+      "kind": "label",
+      "id": "lbl_dt_c",
+      "title": "Label Temp C",
+      "x": 794,
+      "y": 287,
+      "visible": true,
+      "layerId": "data",
+      "rotation": 0,
+      "alpha": 255,
+      "text": "Temp:",
+      "font": {
+        "family": "Consolas",
+        "fallback": [
+          "Consolas",
+          "Arial"
+        ],
+        "size": 19,
+        "bold": false,
+        "letterSpacing": 0,
+        "align": "left",
+        "color": "#AFBED4"
+      },
+      "width": 64
+    },
+    {
+      "kind": "label",
+      "id": "drv_c_tmp",
+      "title": "Drive C: Temp",
+      "x": 858,
+      "y": 287,
+      "visible": true,
+      "layerId": "data",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "disk.temp",
+        "sub": "1",
+        "min": 0,
+        "max": 100,
+        "invert": false,
+        "showUnit": true,
+        "fahrenheit": false,
+        "history": 10
+      },
+      "text": "",
+      "font": {
+        "family": "Consolas",
+        "fallback": [
+          "Consolas",
+          "Arial"
+        ],
+        "size": 19,
+        "bold": false,
+        "letterSpacing": 0,
+        "align": "left",
+        "color": "#C0CCE0"
+      },
+      "width": 110
+    },
+    {
+      "kind": "label",
+      "id": "lbl_drv_d",
+      "title": "Label Drive D:",
+      "x": 794,
+      "y": 317,
+      "visible": true,
+      "layerId": "data",
+      "rotation": 0,
+      "alpha": 255,
+      "text": "Drive D:",
+      "font": {
+        "family": "Segoe UI",
+        "fallback": [
+          "Consolas",
+          "Arial"
+        ],
+        "size": 19,
+        "bold": true,
+        "letterSpacing": 0,
+        "align": "left",
+        "color": "#EEF4FE"
+      },
+      "width": 140
+    },
+    {
+      "kind": "label",
+      "id": "drv_d_pct",
+      "title": "Drive D: %",
+      "x": 1012,
+      "y": 317,
+      "visible": true,
+      "layerId": "data",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "disk.volume.used",
+        "sub": "D",
+        "min": 0,
+        "max": 100,
+        "invert": false,
+        "showUnit": true,
+        "fahrenheit": false,
+        "history": 10
+      },
+      "text": "",
+      "font": {
+        "family": "Consolas",
+        "fallback": [
+          "Consolas",
+          "Arial"
+        ],
+        "size": 19,
+        "bold": true,
+        "letterSpacing": 0,
+        "align": "right",
+        "color": "#E8EEF8"
+      },
+      "width": 110
+    },
+    {
+      "kind": "label",
+      "id": "lbl_dt_d",
+      "title": "Label Temp D",
+      "x": 794,
+      "y": 360,
+      "visible": true,
+      "layerId": "data",
+      "rotation": 0,
+      "alpha": 255,
+      "text": "Temp:",
+      "font": {
+        "family": "Consolas",
+        "fallback": [
+          "Consolas",
+          "Arial"
+        ],
+        "size": 19,
+        "bold": false,
+        "letterSpacing": 0,
+        "align": "left",
+        "color": "#AFBED4"
+      },
+      "width": 64
+    },
+    {
+      "kind": "label",
+      "id": "drv_d_tmp",
+      "title": "Drive D: Temp",
+      "x": 858,
+      "y": 360,
+      "visible": true,
+      "layerId": "data",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "disk.temp",
+        "sub": "2",
+        "min": 0,
+        "max": 100,
+        "invert": false,
+        "showUnit": true,
+        "fahrenheit": false,
+        "history": 10
+      },
+      "text": "",
+      "font": {
+        "family": "Consolas",
+        "fallback": [
+          "Consolas",
+          "Arial"
+        ],
+        "size": 19,
+        "bold": false,
+        "letterSpacing": 0,
+        "align": "left",
+        "color": "#C0CCE0"
+      },
+      "width": 110
+    },
+    {
+      "kind": "label",
+      "id": "lbl_drv_x",
+      "title": "Label Drive X:",
+      "x": 794,
+      "y": 390,
+      "visible": true,
+      "layerId": "data",
+      "rotation": 0,
+      "alpha": 255,
+      "text": "Drive X:",
+      "font": {
+        "family": "Segoe UI",
+        "fallback": [
+          "Consolas",
+          "Arial"
+        ],
+        "size": 19,
+        "bold": true,
+        "letterSpacing": 0,
+        "align": "left",
+        "color": "#EEF4FE"
+      },
+      "width": 140
+    },
+    {
+      "kind": "label",
+      "id": "drv_x_pct",
+      "title": "Drive X: %",
+      "x": 1012,
+      "y": 390,
+      "visible": true,
+      "layerId": "data",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "disk.volume.used",
+        "sub": "X",
+        "min": 0,
+        "max": 100,
+        "invert": false,
+        "showUnit": true,
+        "fahrenheit": false,
+        "history": 10
+      },
+      "text": "",
+      "font": {
+        "family": "Consolas",
+        "fallback": [
+          "Consolas",
+          "Arial"
+        ],
+        "size": 19,
+        "bold": true,
+        "letterSpacing": 0,
+        "align": "right",
+        "color": "#E8EEF8"
+      },
+      "width": 110
+    },
+    {
+      "kind": "label",
+      "id": "lbl_dt_x",
+      "title": "Label Temp X",
+      "x": 794,
+      "y": 433,
+      "visible": true,
+      "layerId": "data",
+      "rotation": 0,
+      "alpha": 255,
+      "text": "Temp:",
+      "font": {
+        "family": "Consolas",
+        "fallback": [
+          "Consolas",
+          "Arial"
+        ],
+        "size": 19,
+        "bold": false,
+        "letterSpacing": 0,
+        "align": "left",
+        "color": "#AFBED4"
+      },
+      "width": 64
+    },
+    {
+      "kind": "label",
+      "id": "drv_x_tmp",
+      "title": "Drive X: Temp",
+      "x": 858,
+      "y": 433,
+      "visible": true,
+      "layerId": "data",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "disk.temp",
+        "sub": "3",
+        "min": 0,
+        "max": 100,
+        "invert": false,
+        "showUnit": true,
+        "fahrenheit": false,
+        "history": 10
+      },
+      "text": "",
+      "font": {
+        "family": "Consolas",
+        "fallback": [
+          "Consolas",
+          "Arial"
+        ],
+        "size": 19,
+        "bold": false,
+        "letterSpacing": 0,
+        "align": "left",
+        "color": "#C0CCE0"
+      },
+      "width": 110
+    },
+    {
+      "kind": "label",
+      "id": "hdr_net",
+      "title": "Header Net",
+      "x": 1162,
+      "y": 16,
+      "visible": true,
+      "layerId": "data",
+      "rotation": 0,
+      "alpha": 255,
+      "text": "Network Meter",
+      "font": {
+        "family": "Segoe UI",
+        "fallback": [
+          "Consolas",
+          "Arial"
+        ],
+        "size": 19,
+        "bold": true,
+        "letterSpacing": 0,
+        "align": "left",
+        "color": "#F2F6FE"
+      },
+      "width": 180
+    },
+    {
+      "kind": "label",
+      "id": "hdr_net_r",
+      "title": "Header LAN",
+      "x": 1360,
+      "y": 16,
+      "visible": true,
+      "layerId": "data",
+      "rotation": 0,
+      "alpha": 255,
+      "text": "LAN",
+      "font": {
+        "family": "Consolas",
+        "fallback": [
+          "Consolas",
+          "Arial"
+        ],
+        "size": 21,
+        "bold": true,
+        "letterSpacing": 0,
+        "align": "right",
+        "color": "#A0CDFF"
+      },
+      "width": 130
+    },
+    {
+      "kind": "label",
+      "id": "lbl_dl",
+      "title": "Label DL",
+      "x": 1162,
+      "y": 56,
+      "visible": true,
+      "layerId": "data",
+      "rotation": 0,
+      "alpha": 255,
+      "text": "DL",
+      "font": {
+        "family": "Consolas",
+        "fallback": [
+          "Consolas",
+          "Arial"
+        ],
+        "size": 19,
+        "bold": true,
+        "letterSpacing": 0,
+        "align": "left",
+        "color": "#3EDE7D"
+      },
+      "width": 32
+    },
+    {
+      "kind": "label",
+      "id": "net_dl_txt",
+      "title": "Net Download",
+      "x": 1196,
+      "y": 56,
+      "visible": true,
+      "layerId": "data",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "net.down",
+        "sub": "",
+        "min": 0,
+        "max": 100,
+        "invert": false,
+        "showUnit": true,
+        "fahrenheit": false,
+        "history": 10
+      },
+      "text": "",
+      "font": {
+        "family": "Consolas",
+        "fallback": [
+          "Consolas",
+          "Arial"
+        ],
+        "size": 19,
+        "bold": true,
+        "letterSpacing": 0,
+        "align": "left",
+        "color": "#3EDE7D"
+      },
+      "width": 132
+    },
+    {
+      "kind": "label",
+      "id": "lbl_ul",
+      "title": "Label UL",
+      "x": 1459,
+      "y": 56,
+      "visible": true,
+      "layerId": "data",
+      "rotation": 0,
+      "alpha": 255,
+      "text": "UL",
+      "font": {
+        "family": "Consolas",
+        "fallback": [
+          "Consolas",
+          "Arial"
+        ],
+        "size": 19,
+        "bold": true,
+        "letterSpacing": 0,
+        "align": "right",
+        "color": "#F26060"
+      },
+      "width": 30
+    },
+    {
+      "kind": "label",
+      "id": "net_ul_txt",
+      "title": "Net Upload",
+      "x": 1366,
+      "y": 56,
+      "visible": true,
+      "layerId": "data",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "net.up",
+        "sub": "",
+        "min": 0,
+        "max": 100,
+        "invert": false,
+        "showUnit": true,
+        "fahrenheit": false,
+        "history": 10
+      },
+      "text": "",
+      "font": {
+        "family": "Consolas",
+        "fallback": [
+          "Consolas",
+          "Arial"
+        ],
+        "size": 19,
+        "bold": true,
+        "letterSpacing": 0,
+        "align": "right",
+        "color": "#F26060"
+      },
+      "width": 88
+    },
+    {
+      "kind": "label",
+      "id": "hdr_fan",
+      "title": "Header Fans",
+      "x": 1162,
+      "y": 200,
+      "visible": true,
+      "layerId": "data",
+      "rotation": 0,
+      "alpha": 255,
+      "text": "Cooling & Fans",
+      "font": {
+        "family": "Segoe UI",
+        "fallback": [
+          "Consolas",
+          "Arial"
+        ],
+        "size": 19,
+        "bold": true,
+        "letterSpacing": 0,
+        "align": "left",
+        "color": "#F2F6FE"
+      },
+      "width": 180
+    },
+    {
+      "kind": "label",
+      "id": "hdr_fan_r",
+      "title": "Header RPM",
+      "x": 1360,
+      "y": 200,
+      "visible": true,
+      "layerId": "data",
+      "rotation": 0,
+      "alpha": 255,
+      "text": "RPM",
+      "font": {
+        "family": "Consolas",
+        "fallback": [
+          "Consolas",
+          "Arial"
+        ],
+        "size": 21,
+        "bold": true,
+        "letterSpacing": 0,
+        "align": "right",
+        "color": "#A0CDFF"
+      },
+      "width": 130
+    },
+    {
+      "kind": "label",
+      "id": "lbl_fan_cpu",
+      "title": "Label CPU FAN",
+      "x": 1162,
+      "y": 240,
+      "visible": true,
+      "layerId": "data",
+      "rotation": 0,
+      "alpha": 255,
+      "text": "CPU FAN",
+      "font": {
+        "family": "Segoe UI",
+        "fallback": [
+          "Consolas",
+          "Arial"
+        ],
+        "size": 19,
+        "bold": false,
+        "letterSpacing": 0,
+        "align": "left",
+        "color": "#C0CCE0"
+      },
+      "width": 150
+    },
+    {
+      "kind": "label",
+      "id": "fan_cpu_txt",
+      "title": "CPU FAN RPM",
+      "x": 1350,
+      "y": 240,
+      "visible": true,
+      "layerId": "data",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "cpu.fan",
+        "sub": "",
+        "min": 0,
+        "max": 100,
+        "invert": false,
+        "showUnit": true,
+        "fahrenheit": false,
+        "history": 10
+      },
+      "text": "",
+      "font": {
+        "family": "Consolas",
+        "fallback": [
+          "Consolas",
+          "Arial"
+        ],
+        "size": 19,
+        "bold": true,
+        "letterSpacing": 0,
+        "align": "right",
+        "color": "#F2F6FE"
+      },
+      "width": 140
+    },
+    {
+      "kind": "label",
+      "id": "lbl_fan_opt",
+      "title": "Label CPU OPT",
+      "x": 1162,
+      "y": 284,
+      "visible": true,
+      "layerId": "data",
+      "rotation": 0,
+      "alpha": 255,
+      "text": "CPU OPT",
+      "font": {
+        "family": "Segoe UI",
+        "fallback": [
+          "Consolas",
+          "Arial"
+        ],
+        "size": 19,
+        "bold": false,
+        "letterSpacing": 0,
+        "align": "left",
+        "color": "#C0CCE0"
+      },
+      "width": 150
+    },
+    {
+      "kind": "label",
+      "id": "fan_opt_txt",
+      "title": "CPU OPT RPM",
+      "x": 1350,
+      "y": 284,
+      "visible": true,
+      "layerId": "data",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "fan.cpuopt",
+        "sub": "",
+        "min": 0,
+        "max": 100,
+        "invert": false,
+        "showUnit": true,
+        "fahrenheit": false,
+        "history": 10
+      },
+      "text": "",
+      "font": {
+        "family": "Consolas",
+        "fallback": [
+          "Consolas",
+          "Arial"
+        ],
+        "size": 19,
+        "bold": true,
+        "letterSpacing": 0,
+        "align": "right",
+        "color": "#F2F6FE"
+      },
+      "width": 140
+    },
+    {
+      "kind": "label",
+      "id": "lbl_fan_pump",
+      "title": "Label AIO PUMP",
+      "x": 1162,
+      "y": 328,
+      "visible": true,
+      "layerId": "data",
+      "rotation": 0,
+      "alpha": 255,
+      "text": "AIO PUMP",
+      "font": {
+        "family": "Segoe UI",
+        "fallback": [
+          "Consolas",
+          "Arial"
+        ],
+        "size": 19,
+        "bold": false,
+        "letterSpacing": 0,
+        "align": "left",
+        "color": "#C0CCE0"
+      },
+      "width": 150
+    },
+    {
+      "kind": "label",
+      "id": "fan_pump_txt",
+      "title": "AIO PUMP RPM",
+      "x": 1350,
+      "y": 328,
+      "visible": true,
+      "layerId": "data",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "fan.pump",
+        "sub": "",
+        "min": 0,
+        "max": 100,
+        "invert": false,
+        "showUnit": true,
+        "fahrenheit": false,
+        "history": 10
+      },
+      "text": "",
+      "font": {
+        "family": "Consolas",
+        "fallback": [
+          "Consolas",
+          "Arial"
+        ],
+        "size": 19,
+        "bold": true,
+        "letterSpacing": 0,
+        "align": "right",
+        "color": "#F2F6FE"
+      },
+      "width": 140
+    },
+    {
+      "kind": "label",
+      "id": "lbl_fan_c1",
+      "title": "Label CASE 1",
+      "x": 1162,
+      "y": 372,
+      "visible": true,
+      "layerId": "data",
+      "rotation": 0,
+      "alpha": 255,
+      "text": "CASE 1",
+      "font": {
+        "family": "Segoe UI",
+        "fallback": [
+          "Consolas",
+          "Arial"
+        ],
+        "size": 19,
+        "bold": false,
+        "letterSpacing": 0,
+        "align": "left",
+        "color": "#C0CCE0"
+      },
+      "width": 150
+    },
+    {
+      "kind": "label",
+      "id": "fan_c1_txt",
+      "title": "CASE 1 RPM",
+      "x": 1350,
+      "y": 372,
+      "visible": true,
+      "layerId": "data",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "fan.case1",
+        "sub": "",
+        "min": 0,
+        "max": 100,
+        "invert": false,
+        "showUnit": true,
+        "fahrenheit": false,
+        "history": 10
+      },
+      "text": "",
+      "font": {
+        "family": "Consolas",
+        "fallback": [
+          "Consolas",
+          "Arial"
+        ],
+        "size": 19,
+        "bold": true,
+        "letterSpacing": 0,
+        "align": "right",
+        "color": "#F2F6FE"
+      },
+      "width": 140
+    },
+    {
+      "kind": "label",
+      "id": "lbl_fan_c2",
+      "title": "Label CASE 2",
+      "x": 1162,
+      "y": 416,
+      "visible": true,
+      "layerId": "data",
+      "rotation": 0,
+      "alpha": 255,
+      "text": "CASE 2",
+      "font": {
+        "family": "Segoe UI",
+        "fallback": [
+          "Consolas",
+          "Arial"
+        ],
+        "size": 19,
+        "bold": false,
+        "letterSpacing": 0,
+        "align": "left",
+        "color": "#C0CCE0"
+      },
+      "width": 150
+    },
+    {
+      "kind": "label",
+      "id": "fan_c2_txt",
+      "title": "CASE 2 RPM",
+      "x": 1350,
+      "y": 416,
+      "visible": true,
+      "layerId": "data",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "fan.case2",
+        "sub": "",
+        "min": 0,
+        "max": 100,
+        "invert": false,
+        "showUnit": true,
+        "fahrenheit": false,
+        "history": 10
+      },
+      "text": "",
+      "font": {
+        "family": "Consolas",
+        "fallback": [
+          "Consolas",
+          "Arial"
+        ],
+        "size": 19,
+        "bold": true,
+        "letterSpacing": 0,
+        "align": "right",
+        "color": "#F2F6FE"
+      },
+      "width": 140
+    },
+    {
+      "kind": "label",
+      "id": "hdr_clk",
+      "title": "Header Clock",
+      "x": 1530,
+      "y": 16,
+      "visible": true,
+      "layerId": "data",
+      "rotation": 0,
+      "alpha": 255,
+      "text": "Clock & Moon",
+      "font": {
+        "family": "Segoe UI",
+        "fallback": [
+          "Consolas",
+          "Arial"
+        ],
+        "size": 19,
+        "bold": true,
+        "letterSpacing": 0,
+        "align": "left",
+        "color": "#F2F6FE"
+      },
+      "width": 180
+    },
+    {
+      "kind": "datetime",
+      "id": "clk_date_hdr",
+      "title": "Date Header",
+      "x": 1750,
+      "y": 16,
+      "visible": true,
+      "layerId": "data",
+      "rotation": 0,
+      "alpha": 255,
+      "pattern": "ddd dd.MM",
+      "font": {
+        "family": "Consolas",
+        "fallback": [
+          "Consolas",
+          "Arial"
+        ],
+        "size": 21,
+        "bold": true,
+        "letterSpacing": 0,
+        "align": "right",
+        "color": "#A0CDFF"
+      },
+      "width": 144
+    },
+    {
+      "kind": "datetime",
+      "id": "clk_hm",
+      "title": "Clock HH:mm",
+      "x": 1532,
+      "y": 54,
+      "visible": true,
+      "layerId": "data",
+      "rotation": 0,
+      "alpha": 255,
+      "pattern": "HH:mm",
+      "font": {
+        "family": "Consolas",
+        "fallback": [
+          "Consolas",
+          "Arial"
+        ],
+        "size": 50,
+        "bold": true,
+        "letterSpacing": 0,
+        "align": "left",
+        "color": "#F4F8FF"
+      },
+      "width": 154
+    },
+    {
+      "kind": "datetime",
+      "id": "clk_sec",
+      "title": "Clock :ss",
+      "x": 1688,
+      "y": 78,
+      "visible": true,
+      "layerId": "data",
+      "rotation": 0,
+      "alpha": 255,
+      "pattern": ":ss",
+      "font": {
+        "family": "Consolas",
+        "fallback": [
+          "Consolas",
+          "Arial"
+        ],
+        "size": 25,
+        "bold": true,
+        "letterSpacing": 0,
+        "align": "left",
+        "color": "#6EBEFF"
+      },
+      "width": 64
+    },
+    {
+      "kind": "weather",
+      "id": "wx_sun_aqi",
+      "title": "Sunrise / Sunset / AQI",
+      "x": 1532,
+      "y": 127,
+      "visible": true,
+      "layerId": "data",
+      "rotation": 0,
+      "alpha": 255,
+      "field": "text",
+      "unit": "",
+      "fahrenheit": false,
+      "displayMode": "text",
+      "iconSet": "realistic",
+      "iconSize": 32,
+      "iconPosition": "left",
+      "iconTextAlign": "center",
+      "iconGap": 6,
+      "iconColor": "#FFFFFF",
+      "format": "{sunrise} / {sunset} · AQI {aqi}",
+      "font": {
+        "family": "Consolas",
+        "fallback": [
+          "Consolas",
+          "Arial"
+        ],
+        "size": 19,
+        "bold": false,
+        "letterSpacing": 0,
+        "align": "left",
+        "color": "#B2C4DC"
+      },
+      "width": 260
+    },
+    {
+      "kind": "weather",
+      "id": "moon_icon",
+      "title": "Moon Phase Icon",
+      "x": 1815,
+      "y": 56,
+      "visible": true,
+      "layerId": "data",
+      "rotation": 0,
+      "alpha": 255,
+      "field": "moonPhase",
+      "unit": "",
+      "fahrenheit": false,
+      "displayMode": "moonIcon",
+      "iconSet": "realistic",
+      "iconSize": 64,
+      "iconPosition": "left",
+      "iconTextAlign": "center",
+      "iconGap": 6,
+      "iconColor": "#FFFFFF",
+      "font": {
+        "family": "Consolas",
+        "fallback": [
+          "Consolas",
+          "Arial"
+        ],
+        "size": 17,
+        "bold": true,
+        "letterSpacing": 0,
+        "align": "center",
+        "color": "#F5DC78"
+      },
+      "width": 64
+    },
+    {
+      "kind": "weather",
+      "id": "moon_illum",
+      "title": "Moon Illumination %",
+      "x": 1815,
+      "y": 127,
+      "visible": true,
+      "layerId": "data",
+      "rotation": 0,
+      "alpha": 255,
+      "field": "moonIllum",
+      "unit": "%",
+      "fahrenheit": false,
+      "displayMode": "moonText",
+      "iconSet": "realistic",
+      "iconSize": 32,
+      "iconPosition": "left",
+      "iconTextAlign": "center",
+      "iconGap": 6,
+      "iconColor": "#FFFFFF",
+      "format": "{moonIllum}",
+      "font": {
+        "family": "Consolas",
+        "fallback": [
+          "Consolas",
+          "Arial"
+        ],
+        "size": 19,
+        "bold": true,
+        "letterSpacing": 0,
+        "align": "center",
+        "color": "#F5DC78"
+      },
+      "width": 64
+    },
+    {
+      "kind": "label",
+      "id": "hdr_wx",
+      "title": "Header Weather",
+      "x": 1530,
+      "y": 180,
+      "visible": true,
+      "layerId": "data",
+      "rotation": 0,
+      "alpha": 255,
+      "text": "Weather",
+      "font": {
+        "family": "Segoe UI",
+        "fallback": [
+          "Consolas",
+          "Arial"
+        ],
+        "size": 19,
+        "bold": true,
+        "letterSpacing": 0,
+        "align": "left",
+        "color": "#F2F6FE"
+      },
+      "width": 120
+    },
+    {
+      "kind": "weather",
+      "id": "wx_city_hdr",
+      "title": "Weather City",
+      "x": 1656,
+      "y": 180,
+      "visible": true,
+      "layerId": "data",
+      "rotation": 0,
+      "alpha": 255,
+      "field": "city",
+      "unit": "",
+      "fahrenheit": false,
+      "displayMode": "text",
+      "iconSet": "realistic",
+      "iconSize": 32,
+      "iconPosition": "left",
+      "iconTextAlign": "center",
+      "iconGap": 6,
+      "iconColor": "#FFFFFF",
+      "font": {
+        "family": "Consolas",
+        "fallback": [
+          "Consolas",
+          "Arial"
+        ],
+        "size": 21,
+        "bold": true,
+        "letterSpacing": 0,
+        "align": "right",
+        "color": "#A0CDFF"
+      },
+      "width": 238
+    },
+    {
+      "kind": "weather",
+      "id": "wx_cur_icon",
+      "title": "Weather Icon",
+      "x": 1564,
+      "y": 215,
+      "visible": true,
+      "layerId": "data",
+      "rotation": 0,
+      "alpha": 255,
+      "field": "temperature",
+      "unit": "",
+      "fahrenheit": false,
+      "displayMode": "icon",
+      "iconSet": "realistic",
+      "iconSize": 96,
+      "iconPosition": "left",
+      "iconTextAlign": "center",
+      "iconGap": 6,
+      "iconColor": "#FFFFFF",
+      "font": {
+        "family": "Segoe UI",
+        "fallback": [
+          "Consolas",
+          "Arial"
+        ],
+        "size": 18,
+        "bold": false,
+        "letterSpacing": 0,
+        "align": "left",
+        "color": "#FFFFFF"
+      },
+      "width": 70
+    },
+    {
+      "kind": "weather",
+      "id": "wx_cur_temp",
+      "title": "Weather Temperature",
+      "x": 1664,
+      "y": 224,
+      "visible": true,
+      "layerId": "data",
+      "rotation": 0,
+      "alpha": 255,
+      "field": "temperature",
+      "unit": "°C",
+      "fahrenheit": false,
+      "displayMode": "text",
+      "iconSet": "realistic",
+      "iconSize": 32,
+      "iconPosition": "left",
+      "iconTextAlign": "end",
+      "iconGap": 6,
+      "iconColor": "#FFFFFF",
+      "format": "{temp}",
+      "font": {
+        "family": "Consolas",
+        "fallback": [
+          "Consolas",
+          "Arial"
+        ],
+        "size": 44,
+        "bold": true,
+        "letterSpacing": 0,
+        "align": "center",
+        "color": "#F5F8FF"
+      },
+      "width": 214
+    },
+    {
+      "kind": "weather",
+      "id": "wx_cur_cond",
+      "title": "Weather Condition",
+      "x": 1664,
+      "y": 274,
+      "visible": true,
+      "layerId": "data",
+      "rotation": 0,
+      "alpha": 255,
+      "field": "condition",
+      "unit": "",
+      "fahrenheit": false,
+      "displayMode": "text",
+      "iconSet": "realistic",
+      "iconSize": 32,
+      "iconPosition": "left",
+      "iconTextAlign": "end",
+      "iconGap": 6,
+      "iconColor": "#FFFFFF",
+      "font": {
+        "family": "Segoe UI",
+        "fallback": [
+          "Consolas",
+          "Arial"
+        ],
+        "size": 19,
+        "bold": true,
+        "letterSpacing": 0,
+        "align": "center",
+        "color": "#AFD6FF"
+      },
+      "width": 212
+    },
+    {
+      "kind": "weather",
+      "id": "wx_cur_details",
+      "title": "Weather Details",
+      "x": 1528,
+      "y": 305,
+      "visible": true,
+      "layerId": "data",
+      "rotation": 0,
+      "alpha": 255,
+      "field": "text",
+      "unit": "",
+      "fahrenheit": false,
+      "displayMode": "text",
+      "iconSet": "realistic",
+      "iconSize": 32,
+      "iconPosition": "left",
+      "iconTextAlign": "center",
+      "iconGap": 6,
+      "iconColor": "#FFFFFF",
+      "format": "{feelsLabel} {feels} · {humidity} · {pressure}",
+      "font": {
+        "family": "Consolas",
+        "fallback": [
+          "Consolas",
+          "Arial"
+        ],
+        "size": 19,
+        "bold": false,
+        "letterSpacing": 0,
+        "align": "center",
+        "color": "#B9C8DE"
+      },
+      "width": 368
+    },
+    {
+      "kind": "weather",
+      "id": "wx_forecast3",
+      "title": "3-Day Forecast",
+      "x": 1530,
+      "y": 345,
+      "visible": true,
+      "layerId": "data",
+      "rotation": 0,
+      "alpha": 255,
+      "field": "text",
+      "unit": "",
+      "fahrenheit": false,
+      "displayMode": "forecast3Row",
+      "iconSet": "realistic",
+      "iconSize": 36,
+      "iconPosition": "left",
+      "iconTextAlign": "center",
+      "iconGap": 8,
+      "iconColor": "#FFFFFF",
+      "font": {
+        "family": "Consolas",
+        "fallback": [
+          "Consolas",
+          "Arial"
+        ],
+        "size": 19,
+        "bold": true,
+        "letterSpacing": 0,
+        "align": "center",
+        "color": "#F6FAFF"
+      },
+      "width": 364,
+      "height": 121
+    }
+  ],
+  "meta": {}
+}

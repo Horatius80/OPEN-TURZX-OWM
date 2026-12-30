@@ -625,6 +625,8 @@ internal static class RichMapper
             if (r.Border) dropped.Add("border");
             if (dropped.Count > 0) ctx.Warn("W-LOSS-TARGET", "3.1.1.0 has no " + string.Join(", ", dropped), n);
         }
+        if (r.Thresholds is not null)
+            ctx.Warn("W-LOSS-THRESHOLDS", "ring thresholds cannot be stored in tur", n);
 
         TurthemeColor grad = r.Gradient is OpenGradient g
             ? MapUtil.ColorBack(g.To, MapUtil.Get(legacy, "colors", "GradientColor"), "#000000")
@@ -878,6 +880,8 @@ internal static class RichMapper
             if (r.Segments is not null) dropped.Add("segments");
             if (dropped.Count > 0) ctx.Warn("W-LOSS-TARGET", "3.1.1.0 has no " + string.Join(", ", dropped), n);
         }
+        if (r.Thresholds is not null)
+            ctx.Warn("W-LOSS-THRESHOLDS", "bar thresholds cannot be stored in tur", n);
         TurthemeColor grad = r.Gradient is OpenGradient g
             ? MapUtil.ColorBack(g.To, MapUtil.Get(legacy, "colors", "GradientColor"), "#000000")
             : MapUtil.ColorFrom(MapUtil.Get(legacy, "colors", "GradientColor")) ?? MapUtil.Zero;

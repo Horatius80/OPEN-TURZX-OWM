@@ -76,6 +76,22 @@ public sealed class OpenGradient                               // {to, direction
     public string? Direction { get; set; }
 }
 
+public sealed class OpenThresholds
+{
+    public double WarnAt { get; set; } = 70;
+    public string WarnColor { get; set; } = "#F5AF32";
+    public double CritAt { get; set; } = 85;
+    public string CritColor { get; set; } = "#E85656";
+
+    public string? ResolveColor(double rate)
+    {
+        double pct = rate * 100.0;
+        if (pct >= CritAt && !string.IsNullOrEmpty(CritColor)) return CritColor;
+        if (pct >= WarnAt && !string.IsNullOrEmpty(WarnColor)) return WarnColor;
+        return null;
+    }
+}
+
 public sealed class OpenRingSegments                           // {arc, gap} deg
 {
     public double Arc { get; set; }
@@ -148,6 +164,7 @@ public sealed class OpenRingElement : OpenElement              // sec 2.4 ring
     public int TrackAlpha { get; set; }
     public OpenGradient? Gradient { get; set; }
     public OpenRingSegments? Segments { get; set; }
+    public OpenThresholds? Thresholds { get; set; }
     public bool Border { get; set; }
 }
 
@@ -167,6 +184,7 @@ public sealed class OpenBarElement : OpenElement               // sec 2.4 bar
     public int TrackAlpha { get; set; }
     public OpenGradient? Gradient { get; set; }
     public OpenBarSegments? Segments { get; set; }
+    public OpenThresholds? Thresholds { get; set; }
 }
 
 public sealed class OpenChartElement : OpenElement             // sec 2.4 chart
@@ -216,8 +234,11 @@ public sealed class OpenWeatherElement : OpenElement           // sec 2.4 weathe
     public string IconTextAlign { get; set; } = "center";
     public int IconGap { get; set; } = 6;
     public string IconColor { get; set; } = "";
+    public string Format { get; set; } = "";
+    public bool ShowPop { get; set; } = true;
     public OpenFont Font { get; set; } = null!;
     public int Width { get; set; }
+    public int Height { get; set; }
 }
 
 /// <summary>Element with an unknown kind (sec 6): kept in the model, skipped at render.</summary>

@@ -71,4 +71,13 @@ public sealed class TrayClickTests
         host.HandleDoubleClick(MouseButtons.Right);
         Assert.Equal(1, commands.Shows);
     }
+
+    [Fact]
+    public void ClickFollowedByDoubleClick_InvokesShowOnlyOnce()
+    {
+        var (host, commands) = Create();
+        host.HandleClick(MouseButtons.Left, 1);
+        host.HandleDoubleClick(MouseButtons.Left);
+        Assert.Equal(1, commands.Shows);
+    }
 }

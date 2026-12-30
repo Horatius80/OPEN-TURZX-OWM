@@ -236,23 +236,23 @@ public sealed class TelemetryEngineTests
     {
         var clock = new FakeClock();
         var scheduler = new FakeScheduler(clock);
-        var slow = new FakeProvider("p-slow", new ProviderKey("cpu.temp", 0));
-        var fast = new FakeProvider("p-fast", new ProviderKey("cpu.load", 0));
-        slow.Script["cpu.temp"] = _ => 50.0;
-        fast.Script["cpu.load"] = i => (double)i;
-        scheduler.LatencyByKey["cpu.temp"] = 800;
+        var slow = new FakeProvider("p-slow", new ProviderKey("mb.vrm.temp", 0));
+        var fast = new FakeProvider("p-fast", new ProviderKey("fan.case1", 0));
+        slow.Script["mb.vrm.temp"] = _ => 50.0;
+        fast.Script["fan.case1"] = i => (double)i;
+        scheduler.LatencyByKey["mb.vrm.temp"] = 800;
         var engine = Build(clock, scheduler, slow, fast);
-        engine.SetDemand(new[] { new TelemetryBinding("cpu.temp"), new TelemetryBinding("cpu.load") });
+        engine.SetDemand(new[] { new TelemetryBinding("mb.vrm.temp"), new TelemetryBinding("fan.case1") });
 
         Run(engine, clock, 750);
-        Assert.Null(engine.Get("cpu.temp").Value);
-        Assert.Equal(TelemetryStatus.NullError, engine.Get("cpu.temp").Status);
+        Assert.Null(engine.Get("mb.vrm.temp").Value);
+        Assert.Equal(TelemetryStatus.NullError, engine.Get("mb.vrm.temp").Status);
 
         // CEO ruling: reads occur at multiples of the interval incl. t=0 (as T22/T23); ticks 0..5500 read at 0,1000,...,5000 = 6.
         Run(engine, clock, 5000);
-        Assert.Equal(6, fast.Reads("cpu.load"));
-        Assert.NotNull(engine.Get("cpu.load").Value);
-        Assert.Null(engine.Get("cpu.temp").Value);
+        Assert.Equal(6, fast.Reads("fan.case1"));
+        Assert.NotNull(engine.Get("fan.case1").Value);
+        Assert.Null(engine.Get("mb.vrm.temp").Value);
     }
 
     // T22 intervals over [0, 60000): 250 ms key 240x, 1000 ms key 60x, 5000 ms key 12x, model 1x.
@@ -278,7 +278,7 @@ public sealed class TelemetryEngineTests
         Run(engine, clock, 60000);
 
         Assert.Equal(240, provider.Reads("audio.volume"));
-        Assert.Equal(60, provider.Reads("cpu.load"));
+        Assert.Equal(240, provider.Reads("cpu.load"));
         Assert.Equal(12, provider.Reads("disk.volume.used"));
         Assert.Equal(1, provider.Reads("cpu.model"));
     }
@@ -462,21 +462,21 @@ public sealed class TelemetryEngineTests
     public void T23_RemovedBindingStopsPollingAndBufferFreedAfter10s()
     {
         var clock = new FakeClock();
-        var provider = new FakeProvider("p-cpu", new ProviderKey("cpu.load", 0));
-        provider.Script["cpu.load"] = _ => 10.0;
+        var provider = new FakeProvider("p-fan", new ProviderKey("fan.case1", 0));
+        provider.Script["fan.case1"] = _ => 10.0;
         var engine = Build(clock, new FakeScheduler(clock), provider);
-        engine.SetDemand(new[] { new TelemetryBinding("cpu.load") });
+        engine.SetDemand(new[] { new TelemetryBinding("fan.case1") });
         Run(engine, clock, 5000);
-        Assert.Equal(5, provider.Reads("cpu.load"));
+        Assert.Equal(5, provider.Reads("fan.case1"));
 
         engine.SetDemand(Array.Empty<TelemetryBinding>());
         Run(engine, clock, 4000);
-        Assert.Equal(5, provider.Reads("cpu.load"));
-        Assert.NotEmpty(engine.GetHistory("cpu.load", "", 10));
+        Assert.Equal(5, provider.Reads("fan.case1"));
+        Assert.NotEmpty(engine.GetHistory("fan.case1", "", 10));
 
         Run(engine, clock, 6500);
-        Assert.Equal(5, provider.Reads("cpu.load"));
-        Assert.Empty(engine.GetHistory("cpu.load", "", 10));
+        Assert.Equal(5, provider.Reads("fan.case1"));
+        Assert.Empty(engine.GetHistory("fan.case1", "", 10));
     }
 
     // T24 staleness: provider stops publishing -> null after max(3 x interval, 3000 ms).
@@ -515,19 +515,19 @@ public sealed class TelemetryEngineTests
     public void T25_RingKeepsNewestCapacityOldestFirst()
     {
         var clock = new FakeClock();
-        var provider = new FakeProvider("p-cpu", new ProviderKey("cpu.load", 0));
-        provider.Script["cpu.load"] = i => (double)i;
+        var provider = new FakeProvider("p-fan", new ProviderKey("fan.case1", 0));
+        provider.Script["fan.case1"] = i => (double)i;
         var engine = Build(clock, new FakeScheduler(clock), provider);
-        engine.SetDemand(new[] { new TelemetryBinding("cpu.load", "", 10), new TelemetryBinding("cpu.load", "", 60) });
+        engine.SetDemand(new[] { new TelemetryBinding("fan.case1", "", 10), new TelemetryBinding("fan.case1", "", 60) });
 
         Run(engine, clock, 100000);
 
-        var all = Nums(engine.GetHistory("cpu.load", "", 1000));
+        var all = Nums(engine.GetHistory("fan.case1", "", 1000));
         Assert.Equal(60, all.Count);
         Assert.Equal(40.0, all.First());
         Assert.Equal(99.0, all.Last());
 
-        var newest10 = Nums(engine.GetHistory("cpu.load", "", 10));
+        var newest10 = Nums(engine.GetHistory("fan.case1", "", 10));
         Assert.Equal(10, newest10.Count);
         Assert.Equal(90.0, newest10.First());
         Assert.Equal(99.0, newest10.Last());
@@ -537,14 +537,14 @@ public sealed class TelemetryEngineTests
     public void T25_RequestedMoreThanStoredReturnsWhatExists()
     {
         var clock = new FakeClock();
-        var provider = new FakeProvider("p-cpu", new ProviderKey("cpu.load", 0));
-        provider.Script["cpu.load"] = i => (double)i;
+        var provider = new FakeProvider("p-fan", new ProviderKey("fan.case1", 0));
+        provider.Script["fan.case1"] = i => (double)i;
         var engine = Build(clock, new FakeScheduler(clock), provider);
-        engine.SetDemand(new[] { new TelemetryBinding("cpu.load", "", 10) });
+        engine.SetDemand(new[] { new TelemetryBinding("fan.case1", "", 10) });
 
         Run(engine, clock, 3000);
 
-        var values = Nums(engine.GetHistory("cpu.load", "", 10));
+        var values = Nums(engine.GetHistory("fan.case1", "", 10));
         Assert.Equal(new double?[] { 0.0, 1.0, 2.0 }, values);
     }
 
@@ -553,22 +553,22 @@ public sealed class TelemetryEngineTests
     public void T26_GrowKeepsSamplesShrinkDropsOldest()
     {
         var clock = new FakeClock();
-        var provider = new FakeProvider("p-cpu", new ProviderKey("cpu.load", 0));
-        provider.Script["cpu.load"] = i => (double)i;
+        var provider = new FakeProvider("p-fan", new ProviderKey("fan.case1", 0));
+        provider.Script["fan.case1"] = i => (double)i;
         var engine = Build(clock, new FakeScheduler(clock), provider);
-        engine.SetDemand(new[] { new TelemetryBinding("cpu.load", "", 10) });
+        engine.SetDemand(new[] { new TelemetryBinding("fan.case1", "", 10) });
         Run(engine, clock, 10000);
-        Assert.Equal(10, engine.GetHistory("cpu.load", "", 100).Count);
+        Assert.Equal(10, engine.GetHistory("fan.case1", "", 100).Count);
 
-        engine.SetDemand(new[] { new TelemetryBinding("cpu.load", "", 30) });
+        engine.SetDemand(new[] { new TelemetryBinding("fan.case1", "", 30) });
         Run(engine, clock, 10000);
-        var grown = Nums(engine.GetHistory("cpu.load", "", 100));
+        var grown = Nums(engine.GetHistory("fan.case1", "", 100));
         Assert.Equal(20, grown.Count);
         Assert.Equal(0.0, grown.First());
 
-        engine.SetDemand(new[] { new TelemetryBinding("cpu.load", "", 5) });
+        engine.SetDemand(new[] { new TelemetryBinding("fan.case1", "", 5) });
         Run(engine, clock, 1000);
-        var shrunk = Nums(engine.GetHistory("cpu.load", "", 100));
+        var shrunk = Nums(engine.GetHistory("fan.case1", "", 100));
         Assert.Equal(5, shrunk.Count);
         Assert.Equal(16.0, shrunk.First());
         Assert.Equal(20.0, shrunk.Last());
@@ -614,7 +614,7 @@ public sealed class TelemetryEngineTests
 
         Run(engine, clock, 60000);
 
-        Assert.Equal(60, engine.GetHistory("cpu.load", "", 512).Count);
+        Assert.Equal(240, engine.GetHistory("cpu.load", "", 512).Count);
         Assert.Equal(12, engine.GetHistory("disk.volume.used", "", 512).Count);
     }
 
@@ -623,14 +623,14 @@ public sealed class TelemetryEngineTests
     public void T28_FailedReadStoredAsNullAtItsPosition()
     {
         var clock = new FakeClock();
-        var provider = new FakeProvider("p-cpu", new ProviderKey("cpu.load", 0));
-        provider.Script["cpu.load"] = i => i == 0 ? 5.0 : i == 1 ? null : 7.0;
+        var provider = new FakeProvider("p-fan", new ProviderKey("fan.case1", 0));
+        provider.Script["fan.case1"] = i => i == 0 ? 5.0 : i == 1 ? null : 7.0;
         var engine = Build(clock, new FakeScheduler(clock), provider);
-        engine.SetDemand(new[] { new TelemetryBinding("cpu.load", "", 10) });
+        engine.SetDemand(new[] { new TelemetryBinding("fan.case1", "", 10) });
 
         Run(engine, clock, 2250);
 
-        var values = Nums(engine.GetHistory("cpu.load", "", 10));
+        var values = Nums(engine.GetHistory("fan.case1", "", 10));
         Assert.Equal(new double?[] { 5.0, null, 7.0 }, values);
     }
 

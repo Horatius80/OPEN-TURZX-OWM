@@ -183,7 +183,7 @@ public static class OpenThemeWriter
                 known.AddRange(new[]
                 {
                     "diameter", "thickness", "startAngle", "sweep", "reverse", "roundCaps", "trackVisible", "fillColor",
-                    "trackColor", "fillAlpha", "trackAlpha", "gradient", "segments", "border",
+                    "trackColor", "fillAlpha", "trackAlpha", "gradient", "segments", "thresholds", "border",
                 });
                 w.WriteNumber("diameter", r.Diameter);
                 w.WriteNumber("thickness", r.Thickness);
@@ -197,6 +197,7 @@ public static class OpenThemeWriter
                 w.WriteNumber("fillAlpha", r.FillAlpha);
                 w.WriteNumber("trackAlpha", r.TrackAlpha);
                 if (r.Gradient is not null) WriteGradient(w, r.Gradient, Sub(el.Raw, "gradient"));
+                if (r.Thresholds is not null) WriteThresholds(w, r.Thresholds);
                 if (r.Segments is not null)
                 {
                     w.WriteStartObject("segments");
@@ -211,7 +212,7 @@ public static class OpenThemeWriter
                 known.AddRange(new[]
                 {
                     "direction", "length", "thickness", "cornerRadius", "borderWidth", "knobSize", "trackVisible", "trackFilled",
-                    "fillColor", "trackColor", "fillAlpha", "trackAlpha", "gradient", "segments",
+                    "fillColor", "trackColor", "fillAlpha", "trackAlpha", "gradient", "segments", "thresholds",
                 });
                 w.WriteString("direction", b.Direction);
                 w.WriteNumber("length", b.Length);
@@ -226,6 +227,7 @@ public static class OpenThemeWriter
                 w.WriteNumber("fillAlpha", b.FillAlpha);
                 w.WriteNumber("trackAlpha", b.TrackAlpha);
                 if (b.Gradient is not null) WriteGradient(w, b.Gradient, Sub(el.Raw, "gradient"));
+                if (b.Thresholds is not null) WriteThresholds(w, b.Thresholds);
                 if (b.Segments is not null)
                 {
                     w.WriteStartObject("segments");
@@ -271,7 +273,7 @@ public static class OpenThemeWriter
                 w.WriteNumber("width", dt.Width);
                 break;
             case OpenWeatherElement we:
-                known.AddRange(new[] { "field", "unit", "fahrenheit", "displayMode", "iconSet", "iconSize", "iconPosition", "iconTextAlign", "iconGap", "iconColor", "font", "width" });
+                known.AddRange(new[] { "field", "unit", "fahrenheit", "displayMode", "iconSet", "iconSize", "iconPosition", "iconTextAlign", "iconGap", "iconColor", "format", "showPop", "font", "width", "height" });
                 w.WriteString("field", we.Field);
                 w.WriteString("unit", we.Unit);
                 w.WriteBoolean("fahrenheit", we.Fahrenheit);
@@ -283,8 +285,11 @@ public static class OpenThemeWriter
                 w.WriteString("iconTextAlign", we.IconTextAlign);
                 w.WriteNumber("iconGap", we.IconGap);
                 if (!string.IsNullOrEmpty(we.IconColor)) w.WriteString("iconColor", we.IconColor);
+                if (!string.IsNullOrEmpty(we.Format)) w.WriteString("format", we.Format);
+                if (!we.ShowPop) w.WriteBoolean("showPop", false);
                 WriteFont(w, we.Font, Sub(el.Raw, "font"));
                 w.WriteNumber("width", we.Width);
+                if (we.Height > 0) w.WriteNumber("height", we.Height);
                 break;
         }
 
@@ -306,6 +311,16 @@ public static class OpenThemeWriter
         w.WriteBoolean("fahrenheit", b.Fahrenheit);
         w.WriteNumber("history", b.History);
         Extras(w, raw, BindingKnown);
+        w.WriteEndObject();
+    }
+
+    private static void WriteThresholds(Utf8JsonWriter w, OpenThresholds th)
+    {
+        w.WriteStartObject("thresholds");
+        w.WriteNumber("warnAt", th.WarnAt);
+        w.WriteString("warnColor", th.WarnColor);
+        w.WriteNumber("critAt", th.CritAt);
+        w.WriteString("critColor", th.CritColor);
         w.WriteEndObject();
     }
 

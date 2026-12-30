@@ -30,8 +30,8 @@
       <a href="#prehled">1. Pracovní prostředí</a>
       <a href="#lista">2. Horní lišta</a>
       <a href="#vrstvy">3. Vrstvy a zámky</a>
-      <a href="#vlastnosti">4. Přechody &amp; datová vazba</a>
-      <a href="#ikony">5. Ikony počasí</a>
+      <a href="#vlastnosti">4. Přechody, prahy &amp; vazba</a>
+      <a href="#ikony">5. Počasí, předpověď &amp; Měsíc</a>
       <a href="#ukazka">6. Ukázková data</a>
       <a href="#zkratky">7. Zkratky &amp; export</a>
     </aside>
@@ -77,10 +77,10 @@
         <table class="mini-table">
           <thead><tr><th>Skupina</th><th>Tlačítka a funkce</th></tr></thead>
           <tbody>
-            <tr><td><strong>Soubor &amp; displej</strong></td><td><em>Nový</em>, <em>Otevřít</em>, <em>Uložit</em>, <em>Uložit jako</em>, <strong>Použít</strong> (okamžitě odešle motiv na displej), <em>Exportovat</em> (<code>.opentheme</code> / <code>.turtheme</code>).</td></tr>
+            <tr><td><strong>Soubor &amp; displej</strong></td><td><em>Nový</em>, <em>Otevřít</em>, <em>Uložit</em> / <em>Uložit jako</em> (<code>.otheme</code>), <strong>Použít</strong> (okamžitě odešle motiv na displej), <em>Exportovat</em> (<code>.turtheme</code>).</td></tr>
             <tr><td><strong>Historie &amp; pohled</strong></td><td><em>Zpět / Vpřed</em>, přiblížení <code>− / +</code>, <em>Přizpůsobit</em> oknu, <code>100%</code>.</td></tr>
             <tr><td><strong>Simulace</strong></td><td><strong>Ukázková data</strong> (otevře posuvníky hodnot) a <strong>Náhled</strong> (simulace živého chodu).</td></tr>
-            <tr><td><strong>Tvorba prvků</strong></td><td><em>Zarovnat</em> (vybrané objekty), <strong>Přidat</strong> (Text, Pruh, Kruhový graf, Obrázek, Počasí), <em>Orientace</em> (na šířku / na výšku), <em>Pozadí</em> (obrázek / video).</td></tr>
+            <tr><td><strong>Tvorba prvků</strong></td><td><em>Zarovnat</em> (vybrané objekty), <strong>Přidat</strong> (Text, Pruh, Kruhový graf, Graf, Obrázek, Počasí / 3denní předpověď / Fáze měsíce), <em>Orientace</em> (na šířku / na výšku), <em>Pozadí</em> (obrázek / video).</td></tr>
           </tbody>
         </table>
       </section>
@@ -105,11 +105,12 @@
       </section>
 
       <section id="vlastnosti" class="section-card">
-        <h2><span class="step-num">4</span> Přechody barev a dvoustupňová datová vazba</h2>
+        <h2><span class="step-num">4</span> Přechody, barevné prahy a datová vazba</h2>
         <div class="split-visual narrow-img">
           <div>
             <ul class="clean-list">
               <li><strong>Přechod (Gradient):</strong> po zaškrtnutí volby <em>Přechod</em> se zobrazí <strong>Barva výplně</strong>, <strong>Barva přechodu</strong> a živý barevný proužek náhledu.</li>
+              <li><strong>Dynamické barevné prahy (<code>Thresholds</code>):</strong> u pruhů a kruhových ukazatelů lze zapnout automatickou změnu barvy podle zaplnění (<em>Normální → Varování → Kritické</em>, např. 70 % / 85 %) se živým třízónovým náhledem.</li>
               <li><strong>Dílky &amp; Podklad:</strong> pruhy a kruhové ukazatele lze rozdělit na dílky (<em>Délka dílku</em>, <em>Mezera dílků</em>) nebo podbarvit pozadím ukazatele.</li>
               <li><strong>Dvoustupňová datová vazba:</strong>
                 <ol style="margin:6px 0 0; padding-left:18px;">
@@ -117,6 +118,7 @@
                   <li>Poté vyberete konkrétní <strong>Metriku</strong> (a u disků či jader případný <em>Oddíl</em> / číslo jádra).</li>
                 </ol>
               </li>
+              <li><strong>Vlastní formát <code>{token}</code>:</strong> u textových prvků počasí můžete kombinovat 21 tokenů (např. <code>{temp}</code>, <code>{feelsLabel}: {feels}</code>, <code>{humidity}</code>, <code>{pressure}</code>, <code>{aqi}</code>, <code>{moon}</code>, <code>{moonIllum}</code>) — token <code>{feelsLabel}</code> se automaticky překládá podle zvoleného jazyka rozhraní.</li>
               <li><strong>Pouze dostupný HW:</strong> editor nabízí jen senzory skutečně přítomné ve vašem počítači.</li>
             </ul>
           </div>
@@ -128,15 +130,16 @@
       </section>
 
       <section id="ikony" class="section-card">
-        <h2><span class="step-num">5</span> Ikony počasí (6 stylů, den i noc)</h2>
+        <h2><span class="step-num">5</span> Počasí, 3denní předpověď a Fáze měsíce</h2>
         <figure class="shot">
           <img src="images/guide/editor-weather-icons.png" alt="6 stylů ikon počasí v Open-TURZX-OWM" />
           <figcaption>Všech 6 vestavěných stylů ikon počasí včetně nočních variant s měsícem.</figcaption>
         </figure>
         <ul class="clean-list" style="margin-top:14px;">
-          <li><strong>6 stylů:</strong> <em>Mono (obrys / výplň)</em>, <em>Barevné (obrys / výplň)</em>, <em>Moderní klasické</em> a <em>Realistické</em> — vše s automatickým přepínáním denních a nočních ikon.</li>
-          <li><strong>Nezávislé rozměry:</strong> zvlášť nastavíte velikost ikony i velikost písma textu počasí.</li>
-          <li><strong>Rozložení &amp; zarovnání:</strong> ikona vlevo / vpravo / nahoře / dole vůči textu, jemné zarovnání (nahoře, na střed, dole / vlevo, na střed, vpravo) a plynulé <em>Odsazení</em>.</li>
+          <li><strong>6 stylů ikon počasí:</strong> <em>Mono (obrys / výplň)</em>, <em>Barevné (obrys / výplň)</em>, <em>Moderní klasické</em> a <em>Realistické</em> — vše s automatickým přepínáním denních a nočních ikon.</li>
+          <li><strong>3denní předpověď (1 objekt):</strong> šablony <code>forecast3Row</code> (řádek) a <code>forecast3Col</code> (sloupec) vykreslí předpověď na 3 dny včetně ikon, teplot min/max a volitelné pravděpodobnosti srážek (data se z OpenWeather stahují automaticky jen tehdy, když motiv předpověď používá).</li>
+          <li><strong>Fáze měsíce (offline, 0 API volání):</strong> lokální astronomický výpočet ve 3 režimech (<em>Ikona</em>, <em>Text</em>, <em>Ikona + text</em>) a všech <strong>6 stylech</strong> včetně 31denní <em>Realistické</em> sady. Metriku osvětlení (<code>weather.moon.illum</code>) lze navázat i na pruhy a kroužky.</li>
+          <li><strong>Nezávislé rozměry &amp; zarovnání:</strong> zvlášť nastavíte velikost ikony i písma, pozici ikony (vlevo / vpravo / nahoře / dole), jemné zarovnání a <em>Odsazení</em>.</li>
         </ul>
       </section>
 
@@ -170,7 +173,7 @@
             <tr><td><kbd>Ctrl</kbd> + <kbd>C</kbd> / <kbd>Ctrl</kbd> + <kbd>V</kbd></td><td>Duplikovat prvek včetně stylu a vazby</td></tr>
           </tbody>
         </table>
-        <div class="tip"><strong>Export a sdílení:</strong> Tlačítkem <strong>Exportovat</strong> zabalíte motiv včetně použitých obrázků a písem do jediného souboru <code>.opentheme</code> pro snadné sdílení nebo zálohu.</div>
+        <div class="tip"><strong>Uložení a export:</strong> Nativní motivy editoru se ukládají jako <code>.otheme</code> (případně lze balíček motivu exportovat z aplikace jako <code>.openturzx</code>). Tlačítkem <strong>Exportovat</strong> převedete motiv do formátu <code>.turtheme</code> pro originální aplikaci TURZX — před exportem zobrazí editor přehledný <strong>potvrzovací dialog</strong> se seznamem funkcí (např. barevné prahy, 3denní předpověď, fáze měsíce), které formát <code>.turtheme</code> nepodporuje.</div>
       </section>
     </main>
   </div>

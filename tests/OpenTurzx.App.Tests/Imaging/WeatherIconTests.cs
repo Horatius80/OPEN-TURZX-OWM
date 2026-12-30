@@ -100,4 +100,23 @@ public class WeatherIconTests
         Assert.False(mo.Pixels.SequenceEqual(co.Pixels), "monoOutline overcast must differ from colorOutline overcast");
         Assert.False(mf.Pixels.SequenceEqual(cf.Pixels), "monoFilled overcast must differ from colorFilled overcast");
     }
+
+    [Theory]
+    [InlineData("monoOutline")]
+    [InlineData("monoFilled")]
+    [InlineData("colorOutline")]
+    [InlineData("colorFilled")]
+    [InlineData("classicColor")]
+    [InlineData("realistic")]
+    public void MoonIcon_AllSixStyles_RenderNonEmptyPixels(string style)
+    {
+        var img = OpenTurzx.App.Imaging.GdiWeatherIcon.Draw("moon:15", 48, style, 0xFFFFFFFFu);
+        Assert.NotNull(img);
+        Assert.Equal(48, img!.Width);
+        Assert.Equal(48, img.Height);
+        int opaque = 0;
+        foreach (uint px in img.Pixels)
+            if ((px >> 24) > 20) opaque++;
+        Assert.True(opaque > 200, $"Expected visible moon pixels for style {style}, got {opaque}");
+    }
 }

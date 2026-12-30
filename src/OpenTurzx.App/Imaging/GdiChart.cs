@@ -20,27 +20,25 @@ internal static class GdiChart
         int n = samples.Count;
         bool right = e.NewestSide == "right";
         var points = new Gdi.PointF[n];
-        float minX = 0, minY = 0, maxX = width, maxY = height;
         for (int i = 0; i < n; i++)
         {
             int dx = e.ColumnWidth * (n - 1 - i);
             float x = right ? width - dx : dx;
             float y = Math.Max(0, height - (float)(samples[i] * scale)); // limited at the top only
             points[i] = new Gdi.PointF(x, y);
-            minX = Math.Min(minX, x);
-            maxX = Math.Max(maxX, x);
-            maxY = Math.Max(maxY, y);
         }
 
-        // Miter joins reach up to 5 pen widths past a vertex (default miter limit 10).
-        int pad = 5 * Math.Max(0, Math.Max(e.LineWidth, e.BorderWidth)) + 2;
-        int left = (int)Math.Floor(minX) - pad, top = (int)Math.Floor(minY) - pad;
-        int right1 = (int)Math.Ceiling(maxX) + pad, bottom = (int)Math.Ceiling(maxY) + pad;
+        // Clip line + fill cleanly to the chart box [0..width, 0..height]; border draws centered on the edge.
+        int pad = Math.Max(0, e.BorderWidth) + 2;
+        int left = -pad, top = -pad;
+        int right1 = width + pad, bottom = height + pad;
 
         return GdiShapeLayer.Draw(left, top, right1 - left, bottom - top, g =>
         {
             if (n >= 2)
             {
+                var state = g.Save();
+                g.SetClip(new Gdi.Rectangle(0, 0, width + 1, height + 1));
                 if (e.LineWidth > 0)
                 {
                     using var pen = new Gdi.Pen(Colour(e.LineColor), e.LineWidth);
@@ -58,6 +56,7 @@ internal static class GdiChart
                     using var brush = new Gdi.SolidBrush(fill);
                     g.FillPath(brush, path);
                 }
+                g.Restore(state);
             }
 
             if (e.BorderWidth > 0)

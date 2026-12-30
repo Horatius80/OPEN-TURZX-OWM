@@ -49,7 +49,7 @@ public interface IElevatedLauncher
 // S08 sec 2.2.1 HLP2/HLP6/HLP7: IFpsSource over the helper pipe; PID + nonce verification; tick = heartbeat.
 public sealed class HelperFpsClient : IFpsSource, IFanSensors, IExtraSensorSource
 {
-    private static readonly TimeSpan ConnectTimeout = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan ConnectTimeout = TimeSpan.FromSeconds(10);
     private static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(2);
     private const int MaxConsecutiveTimeouts = 2;
 
@@ -58,6 +58,7 @@ public sealed class HelperFpsClient : IFpsSource, IFanSensors, IExtraSensorSourc
     private string _pipeName;
     private string _nonce;
     private readonly object _gate = new();
+    private readonly object _stateGate = new();
     private IHelperChannel? _channel;
     private int _nextId;
     private int _timeouts;
@@ -89,7 +90,7 @@ public sealed class HelperFpsClient : IFpsSource, IFanSensors, IExtraSensorSourc
     // Launcher: no helper link (e.g. UAC declined); reported through IFanSensors.Current.
     public void SetFanStatus(FanStatus status)
     {
-        lock (_gate)
+        lock (_stateGate)
         {
             _fans = new FanSnapshot(status, Array.Empty<FanSensor>());
             ClearSensors();
@@ -115,37 +116,37 @@ public sealed class HelperFpsClient : IFpsSource, IFanSensors, IExtraSensorSourc
 
     FanSnapshot IFanSensors.Current
     {
-        get { lock (_gate) return _fans; }
+        get { lock (_stateGate) return _fans; }
     }
 
     // Latest CPU Tctl/Tdie temp (deg C) and package power (W) from the fans poll; null when the helper omits them or the fan link is not Ok.
     public double? CpuTemp
     {
-        get { lock (_gate) return _fans.Status == FanStatus.Ok ? _cpuTemp : null; }
+        get { lock (_stateGate) return _fans.Status == FanStatus.Ok ? _cpuTemp : null; }
     }
 
     public double? CpuPower
     {
-        get { lock (_gate) return _fans.Status == FanStatus.Ok ? _cpuPower : null; }
+        get { lock (_stateGate) return _fans.Status == FanStatus.Ok ? _cpuPower : null; }
     }
 
     // Extra sensors of the last fans poll; empty when the fan link is not Ok.
     public IReadOnlyList<ExtraSensor> Sensors
     {
-        get { lock (_gate) return _sensors; }
+        get { lock (_stateGate) return _sensors; }
     }
 
     // Latest values of Sensors, keyed by sensor id.
     public IReadOnlyDictionary<string, double?> ExtraValues
     {
-        get { lock (_gate) return _extraValues; }
+        get { lock (_stateGate) return _extraValues; }
     }
 
     public HelperLinkState State { get; private set; } = HelperLinkState.Disconnected;
 
     public FpsSample Current
     {
-        get { lock (_gate) return _current; }
+        get { lock (_stateGate) return _current; }
     }
 
     public bool Connect()
@@ -215,14 +216,18 @@ public sealed class HelperFpsClient : IFpsSource, IFanSensors, IExtraSensorSourc
                 if (targetPid is null)
                 {
                     var hb = HelperProtocol.FromJson<HelperResponse>(json);
-                    if (!hb.Ok) _current = MapError(hb.Code);
+                    var next = hb.Ok
+                        ? new FpsSample(true, true, null, string.Empty, 0.0, null, null)
+                        : MapError(hb.Code);
+                    lock (_stateGate) _current = next;
                     return;
                 }
 
                 var r = HelperProtocol.FromJson<FpsResponse>(json);
-                _current = r.Ok
-                    ? new FpsSample(true, true, null, targetPid.ToString(), r.Fps ?? 0, null, null)
+                var sample = r.Ok
+                    ? new FpsSample(true, true, null, string.Equals(r.State, "no-target", StringComparison.Ordinal) ? string.Empty : targetPid.ToString(), r.Fps ?? 0, null, null)
                     : MapError(r.Code);
+                lock (_stateGate) _current = sample;
             }
             catch (JsonException)
             {
@@ -243,29 +248,39 @@ public sealed class HelperFpsClient : IFpsSource, IFanSensors, IExtraSensorSourc
         var fj = Send(new FanRequest { Id = NextId() });
         if (fj is null)
         {
-            _fans = UnavailableFans;
-            ClearSensors();
+            lock (_stateGate)
+            {
+                _fans = UnavailableFans;
+                ClearSensors();
+            }
             return;
         }
 
         try
         {
             var r = HelperProtocol.FromJson<FanResponse>(fj);
-            _fans = !r.Ok
+            var nextFans = !r.Ok
                 ? UnavailableFans
                 : new FanSnapshot(
-                    r.Driver switch { "ok" => FanStatus.Ok, "missing" => FanStatus.Missing, _ => FanStatus.Error },
+                    r.Driver switch { "ok" => FanStatus.Ok, "missing" => FanStatus.Missing, "warming" => FanStatus.Unavailable, _ => FanStatus.Error },
                     r.Fans.Select(f => new FanSensor(f.Id, f.Name, f.Rpm)).ToList(),
                     (r.Volts ?? Array.Empty<HelperVolt>()).Select(v => new VoltSensor(v.Id, v.Name, v.Volts)).ToList());
-            _cpuTemp = r.CpuTemp;
-            _cpuPower = r.CpuPower;
-            if (_fans.Status == FanStatus.Ok) SetSensors(r.Sensors ?? Array.Empty<HelperSensor>());
-            else ClearSensors();
+            lock (_stateGate)
+            {
+                _fans = nextFans;
+                _cpuTemp = r.CpuTemp;
+                _cpuPower = r.CpuPower;
+                if (_fans.Status == FanStatus.Ok) SetSensors(r.Sensors ?? Array.Empty<HelperSensor>());
+                else ClearSensors();
+            }
         }
         catch (JsonException)
         {
-            _fans = UnavailableFans;
-            ClearSensors();
+            lock (_stateGate)
+            {
+                _fans = UnavailableFans;
+                ClearSensors();
+            }
         }
     }
 
@@ -298,9 +313,12 @@ public sealed class HelperFpsClient : IFpsSource, IFanSensors, IExtraSensorSourc
             _channel?.Dispose();
             _channel = null;
             State = HelperLinkState.Disconnected;
-            _current = Unavailable;
-            _fans = UnavailableFans;
-            ClearSensors();
+            lock (_stateGate)
+            {
+                _current = Unavailable;
+                _fans = UnavailableFans;
+                ClearSensors();
+            }
         }
     }
 
@@ -324,9 +342,12 @@ public sealed class HelperFpsClient : IFpsSource, IFanSensors, IExtraSensorSourc
         _channel?.Dispose();
         _channel = null;
         State = HelperLinkState.HelperUnavailable;
-        _current = Unavailable;
-        _fans = UnavailableFans;
-        ClearSensors();
+        lock (_stateGate)
+        {
+            _current = Unavailable;
+            _fans = UnavailableFans;
+            ClearSensors();
+        }
         return false;
     }
 }

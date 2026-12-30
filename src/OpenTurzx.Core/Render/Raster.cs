@@ -83,4 +83,57 @@ internal static class Raster
         }
         return dst;
     }
+
+    // Premultiplied-alpha box/area resampler for crisp downscaling of logos/icons onto any panel resolution.
+    public static Bgra32Image ResizeArea(Bgra32Image src, int dstW, int dstH)
+    {
+        dstW = Math.Max(1, dstW);
+        dstH = Math.Max(1, dstH);
+        if (src.Width == dstW && src.Height == dstH) return src;
+        var dst = NewLayer(dstW, dstH);
+        double scaleX = (double)src.Width / dstW;
+        double scaleY = (double)src.Height / dstH;
+        for (int dy = 0; dy < dstH; dy++)
+        {
+            double sy0 = dy * scaleY;
+            double sy1 = Math.Max(sy0 + 1e-6, (dy + 1) * scaleY);
+            int y0 = Math.Clamp((int)Math.Floor(sy0), 0, src.Height - 1);
+            int y1 = Math.Clamp((int)Math.Ceiling(sy1) - 1, y0, src.Height - 1);
+            for (int dx = 0; dx < dstW; dx++)
+            {
+                double sx0 = dx * scaleX;
+                double sx1 = Math.Max(sx0 + 1e-6, (dx + 1) * scaleX);
+                int x0 = Math.Clamp((int)Math.Floor(sx0), 0, src.Width - 1);
+                int x1 = Math.Clamp((int)Math.Ceiling(sx1) - 1, x0, src.Width - 1);
+                double wSum = 0, aSum = 0, rSum = 0, gSum = 0, bSum = 0;
+                for (int sy = y0; sy <= y1; sy++)
+                {
+                    double wy = Math.Min(sy + 1.0, sy1) - Math.Max(sy, sy0);
+                    if (wy <= 0) wy = 1.0;
+                    int row = sy * src.Width;
+                    for (int sx = x0; sx <= x1; sx++)
+                    {
+                        double wx = Math.Min(sx + 1.0, sx1) - Math.Max(sx, sx0);
+                        if (wx <= 0) wx = 1.0;
+                        double weight = wx * wy;
+                        uint p = src.Pixels[row + sx];
+                        double a = ((p >> 24) & 0xFF) / 255.0;
+                        wSum += weight;
+                        aSum += weight * a;
+                        rSum += weight * ((p >> 16) & 0xFF) * a;
+                        gSum += weight * ((p >> 8) & 0xFF) * a;
+                        bSum += weight * (p & 0xFF) * a;
+                    }
+                }
+                if (wSum <= 0 || aSum <= 1e-6) continue;
+                int oa = Math.Clamp((int)Math.Round((aSum / wSum) * 255.0), 0, 255);
+                if (oa == 0) continue;
+                int or = Math.Clamp((int)Math.Round(rSum / aSum), 0, 255);
+                int og = Math.Clamp((int)Math.Round(gSum / aSum), 0, 255);
+                int ob = Math.Clamp((int)Math.Round(bSum / aSum), 0, 255);
+                dst.Pixels[dy * dstW + dx] = ((uint)oa << 24) | ((uint)or << 16) | ((uint)og << 8) | (uint)ob;
+            }
+        }
+        return dst;
+    }
 }

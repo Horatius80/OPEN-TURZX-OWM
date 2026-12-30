@@ -56,6 +56,10 @@ public partial class SamplePanel : UserControl
         // Network & Audio
         new("net", "UPSPEED", 0, 1000, "KiB/s", 512, 0), new("net", "DOWNDSPEED", 0, 1000, "KiB/s", 850, 0),
         new("audio", "Volume", 0, 100, "%", 50, 0),
+        // Weather
+        new("weather", "weather.temp", -30, 50, "°C", 20, 0), new("weather", "weather.humidity", 0, 100, "%", 70, 0),
+        new("weather", "weather.pressure", 950, 1050, "hPa", 1015, 0), new("weather", "weather.clouds", 0, 100, "%", 25, 0),
+        new("weather", "weather.aqi", 1, 5, "AQI", 1, 0), new("weather", "weather.moon.age", 0, 29.5, "d", 10.8, 1),
     };
 
     private static readonly (string Key, string Def)[] TextRows =

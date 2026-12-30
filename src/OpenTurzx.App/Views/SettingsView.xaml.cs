@@ -405,6 +405,7 @@ public partial class SettingsView : UserControl
             LoadValues(shell.Settings);
             ReloadLanguage(shell.Settings);
             ReloadFontWeight(shell);
+            ReloadDisplayFps(shell);
             if (!_subscribed)
             {
                 _subscribed = true;
@@ -414,6 +415,7 @@ public partial class SettingsView : UserControl
                     if (e.PropertyName == "Item[]")
                     {
                         ReloadFontWeight(shell);
+                        ReloadDisplayFps(shell);
                         RebuildLanguageRows(shell);
                         Dispatcher.BeginInvoke(new Action(ApplyLeftLayout), System.Windows.Threading.DispatcherPriority.Loaded);
                     }
@@ -428,6 +430,7 @@ public partial class SettingsView : UserControl
                         ReloadAutostart(shell.Settings);
                         ReloadLanguage(shell.Settings);
                         ReloadFontWeight(shell);
+                        ReloadDisplayFps(shell);
                         Dispatcher.BeginInvoke(new Action(ApplyLeftLayout), System.Windows.Threading.DispatcherPriority.Loaded);
                     }
                 };
@@ -862,6 +865,7 @@ public partial class SettingsView : UserControl
     };
 
     private bool _suppressNetUnitOpen;
+    private bool _suppressFpsOpen;
 
     protected override void OnPreviewKeyDown(System.Windows.Input.KeyEventArgs e)
     {
@@ -918,6 +922,68 @@ public partial class SettingsView : UserControl
             NetUnitPopup.IsOpen = false;
             NetUnitInfoBtn.Focus();
             e.Handled = true;
+        }
+    }
+
+    private void OnFpsInfoPreviewMouseDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        if (FpsInfoPopup.IsOpen) _suppressFpsOpen = true;
+    }
+
+    private void OnFpsInfoClick(object sender, RoutedEventArgs e)
+    {
+        if (_suppressFpsOpen)
+        {
+            _suppressFpsOpen = false;
+            FpsInfoBtn.Focus();
+            return;
+        }
+        if (FpsInfoPopup.IsOpen)
+        {
+            FpsInfoPopup.IsOpen = false;
+            FpsInfoBtn.Focus();
+            return;
+        }
+        FpsInfoPopup.HorizontalOffset = -90;
+        FpsInfoPopup.VerticalOffset = -4;
+        FpsInfoBtn.Focus();
+        FpsInfoPopup.IsOpen = true;
+    }
+
+    private void OnFpsPopupClosed(object? sender, EventArgs e)
+    {
+        if (!_suppressFpsOpen && FpsInfoPopup.IsKeyboardFocusWithin) FpsInfoBtn.Focus();
+    }
+
+    private void OnFpsPopupKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (e.Key == System.Windows.Input.Key.Escape)
+        {
+            FpsInfoPopup.IsOpen = false;
+            FpsInfoBtn.Focus();
+            e.Handled = true;
+        }
+    }
+
+    private void ReloadDisplayFps(ShellModel shell)
+    {
+        var raw = shell.Settings.GetValue("Set.Display.RefreshMs");
+        bool is4Fps = raw != "1000";
+        var wasInit = _init;
+        _init = true;
+        try { FpsSlider.Value = is4Fps ? 2 : 1; }
+        finally { _init = wasInit; }
+        FpsValueText.Text = is4Fps ? "4 FPS" : "1 FPS";
+    }
+
+    private void OnFpsSliderChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (Shell is not { } shell || FpsValueText is null) return;
+        bool is4Fps = (int)e.NewValue >= 2;
+        FpsValueText.Text = is4Fps ? "4 FPS" : "1 FPS";
+        if (!_init)
+        {
+            shell.Settings.TrySet("Set.Display.RefreshMs", is4Fps ? "250" : "1000");
         }
     }
 

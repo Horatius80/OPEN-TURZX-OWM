@@ -181,6 +181,7 @@ public sealed class GpuProvider : DerivedTelemetryProvider
 // net.up, net.down (S06 2.2, 3.2): byte-counter delta / elapsed s / 1024. Sub empty = sum over up, non-loopback, non-tunnel.
 public sealed class NetProvider : DerivedTelemetryProvider
 {
+    private readonly object _gate = new();
     private readonly ITimeSource _time;
     private readonly INetInterfaces _interfaces;
     private readonly Func<string, string?>? _readSetting;
@@ -198,35 +199,39 @@ public sealed class NetProvider : DerivedTelemetryProvider
     {
         bool down = key == "net.down";
         if (!down && key != "net.up") return null;
+        var all = _interfaces.Interfaces;
         IEnumerable<INetInterface> sel = sub.Length == 0
-            ? _interfaces.Interfaces.Where(i => i.IsUp && !i.IsLoopback && !i.IsTunnel)
-            : _interfaces.Interfaces.Where(i => string.Equals(i.Name, sub, StringComparison.OrdinalIgnoreCase));
+            ? all.Where(i => i.IsUp && !i.IsLoopback && !i.IsTunnel)
+            : all.Where(i => string.Equals(i.Name, sub, StringComparison.OrdinalIgnoreCase));
         var items = sel.ToList();
         var id = (key, sub);
-        if (sub.Length == 0)
+        lock (_gate)
         {
-            string? name = _readSetting?.Invoke("telemetry.netcard");
-            if (!string.IsNullOrWhiteSpace(name) && !name.Equals("auto", StringComparison.OrdinalIgnoreCase))
+            if (sub.Length == 0)
             {
-                var named = items.Where(i => string.Equals(i.Name, name, StringComparison.OrdinalIgnoreCase)).ToList();
-                if (named.Count > 0) { items = named; id = (key, "\u0001" + name.ToLowerInvariant()); }
+                string? name = _readSetting?.Invoke("telemetry.netcard");
+                if (!string.IsNullOrWhiteSpace(name) && !name.Equals("auto", StringComparison.OrdinalIgnoreCase))
+                {
+                    var named = items.Where(i => string.Equals(i.Name, name, StringComparison.OrdinalIgnoreCase)).ToList();
+                    if (named.Count > 0) { items = named; id = (key, "\u0001" + name.ToLowerInvariant()); }
+                }
+                // A changed baseline id invalidates the old one: a stale baseline would give a gap-averaged rate.
+                if (_lastId.TryGetValue(key, out var lastId) && lastId != id.Item2)
+                {
+                    _last.Remove((key, lastId));
+                    _last.Remove(id);
+                }
+                _lastId[key] = id.Item2;
             }
-            // A changed baseline id invalidates the old one: a stale baseline would give a gap-averaged rate.
-            if (_lastId.TryGetValue(key, out var lastId) && lastId != id.Item2)
-            {
-                _last.Remove((key, lastId));
-                _last.Remove(id);
-            }
-            _lastId[key] = id.Item2;
+            if (sub.Length > 0 && items.Count == 0) return null;
+            long bytes = items.Sum(i => down ? i.BytesReceived : i.BytesSent);
+            long now = _time.MonotonicMs;
+            bool had = _last.TryGetValue(id, out var prev);
+            _last[id] = (bytes, now);
+            if (!had || now <= prev.Ms) return TelemetryReadSignal.NotReady;
+            double rate = (bytes - prev.Bytes) / ((now - prev.Ms) / 1000.0) / 1024.0;
+            return Math.Max(0.0, rate);
         }
-        if (sub.Length > 0 && items.Count == 0) return null;
-        long bytes = items.Sum(i => down ? i.BytesReceived : i.BytesSent);
-        long now = _time.MonotonicMs;
-        bool had = _last.TryGetValue(id, out var prev);
-        _last[id] = (bytes, now);
-        if (!had || now <= prev.Ms) return TelemetryReadSignal.NotReady;
-        double rate = (bytes - prev.Bytes) / ((now - prev.Ms) / 1000.0) / 1024.0;
-        return Math.Max(0.0, rate);
     }
 }
 

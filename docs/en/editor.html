@@ -30,8 +30,8 @@
       <a href="#workspace">1. Workspace</a>
       <a href="#toolbar">2. Top Toolbar</a>
       <a href="#layers">3. Layers &amp; Locks</a>
-      <a href="#properties">4. Gradients &amp; Binding</a>
-      <a href="#icons">5. Weather Icons</a>
+      <a href="#properties">4. Gradients, Thresholds &amp; Binding</a>
+      <a href="#icons">5. Weather, Forecast &amp; Moon</a>
       <a href="#sample">6. Sample Data</a>
       <a href="#shortcuts">7. Shortcuts &amp; Export</a>
     </aside>
@@ -77,10 +77,10 @@
         <table class="mini-table">
           <thead><tr><th>Group</th><th>Buttons &amp; Actions</th></tr></thead>
           <tbody>
-            <tr><td><strong>File &amp; Display</strong></td><td><em>New</em>, <em>Open</em>, <em>Save</em>, <em>Save as</em>, <strong>Apply</strong> (sends theme live to your display), <em>Export</em> (<code>.opentheme</code> / <code>.turtheme</code>).</td></tr>
+            <tr><td><strong>File &amp; Display</strong></td><td><em>New</em>, <em>Open</em>, <em>Save</em> / <em>Save as</em> (<code>.otheme</code>), <strong>Apply</strong> (sends theme live to your display), <em>Export</em> (<code>.turtheme</code>).</td></tr>
             <tr><td><strong>History &amp; View</strong></td><td><em>Undo / Redo</em>, zoom <code>− / +</code>, <em>Fit</em> to window, <code>100%</code>.</td></tr>
             <tr><td><strong>Simulation</strong></td><td><strong>Sample data</strong> (opens live value sliders) and <strong>Preview</strong> (animated live preview).</td></tr>
-            <tr><td><strong>Elements</strong></td><td><em>Align</em> (selected items), <strong>Add</strong> (Text, Bar, Ring, Image, Weather), <em>Orientation</em> (landscape / portrait), <em>Background</em> (image / video).</td></tr>
+            <tr><td><strong>Elements</strong></td><td><em>Align</em> (selected items), <strong>Add</strong> (Text, Bar, Ring, Chart, Image, Weather / 3-Day Forecast / Moon Phase), <em>Orientation</em> (landscape / portrait), <em>Background</em> (image / video).</td></tr>
           </tbody>
         </table>
       </section>
@@ -105,11 +105,12 @@
       </section>
 
       <section id="properties" class="section-card">
-        <h2><span class="step-num">4</span> 2-Color Gradients &amp; 2-Step Data Binding</h2>
+        <h2><span class="step-num">4</span> Gradients, Thresholds &amp; 2-Step Data Binding</h2>
         <div class="split-visual narrow-img">
           <div>
             <ul class="clean-list">
               <li><strong>Gradient:</strong> check <em>Gradient</em> to reveal <strong>Fill colour</strong>, <strong>Gradient color</strong>, and a live preview strip.</li>
+              <li><strong>Dynamic Color Thresholds (<code>Thresholds</code>):</strong> bars and rings can automatically switch colors based on fill percentage (<em>Normal → Warning → Critical</em>, e.g. 70 % / 85 %) with a live 3-zone preview strip.</li>
               <li><strong>Segments &amp; Track:</strong> split bars/rings into discrete segments (<em>Segment length</em>, <em>Segment gap</em>) or enable a background track.</li>
               <li><strong>2-step Data binding:</strong>
                 <ol style="margin:6px 0 0; padding-left:18px;">
@@ -117,6 +118,7 @@
                   <li>Then pick the exact <strong>Metric</strong> (plus <em>Partition</em> / core number when applicable).</li>
                 </ol>
               </li>
+              <li><strong>Custom <code>{token}</code> format:</strong> weather text elements support 21 placeholders (e.g. <code>{temp}</code>, <code>{feelsLabel}: {feels}</code>, <code>{humidity}</code>, <code>{pressure}</code>, <code>{aqi}</code>, <code>{moon}</code>, <code>{moonIllum}</code>) — <code>{feelsLabel}</code> automatically translates to the active UI language.</li>
               <li><strong>Hardware-filtered:</strong> only sensors supported by your actual PC hardware are listed.</li>
             </ul>
           </div>
@@ -128,15 +130,16 @@
       </section>
 
       <section id="icons" class="section-card">
-        <h2><span class="step-num">5</span> Weather Icons (6 Styles, Day &amp; Night)</h2>
+        <h2><span class="step-num">5</span> Weather, 3-Day Forecast &amp; Moon Phase</h2>
         <figure class="shot">
           <img src="../images/guide/en/editor-weather-icons.png" alt="6 weather icon styles in Open-TURZX-OWM" />
           <figcaption>All 6 built-in weather icon styles including night variants with moon.</figcaption>
         </figure>
         <ul class="clean-list" style="margin-top:14px;">
-          <li><strong>6 styles:</strong> <em>Mono Outline</em>, <em>Mono Filled</em>, <em>Colored Outline</em>, <em>Colored Filled</em>, <em>Classic (Shaded)</em>, and <em>Realistic</em> — all with automatic day/night switching.</li>
-          <li><strong>Independent sizing:</strong> set icon size and weather text font size independently.</li>
-          <li><strong>Flexible layout:</strong> place the icon left / right / top / bottom relative to text, fine-tune alignment (top / center / bottom or left / center / right), and adjust spacing.</li>
+          <li><strong>6 weather icon styles:</strong> <em>Mono Outline</em>, <em>Mono Filled</em>, <em>Colored Outline</em>, <em>Colored Filled</em>, <em>Classic (Shaded)</em>, and <em>Realistic</em> — all with automatic day/night switching.</li>
+          <li><strong>3-Day Forecast (1 object):</strong> <code>forecast3Row</code> (row) and <code>forecast3Col</code> (column) templates render a 3-day outlook with icons, min/max temperatures, and optional rain probability (fetched on demand only when used by the active theme).</li>
+          <li><strong>Moon Phase (offline, 0 API calls):</strong> local astronomical calculation in 3 modes (<em>Icon</em>, <em>Text</em>, <em>Icon + text</em>) across all <strong>6 styles</strong> including the 31-day <em>Realistic</em> icon set. Illumination (<code>weather.moon.illum</code>) can also bind directly to bars and rings.</li>
+          <li><strong>Independent sizing &amp; layout:</strong> set icon size and font size independently, place the icon left / right / top / bottom relative to text, fine-tune alignment, and adjust spacing.</li>
         </ul>
       </section>
 
@@ -170,7 +173,7 @@
             <tr><td><kbd>Ctrl</kbd> + <kbd>C</kbd> / <kbd>Ctrl</kbd> + <kbd>V</kbd></td><td>Duplicate element with style and binding</td></tr>
           </tbody>
         </table>
-        <div class="tip"><strong>Export &amp; Share:</strong> Use <strong>Export</strong> to bundle your theme together with its images and fonts into a single <code>.opentheme</code> package for sharing or backup.</div>
+        <div class="tip"><strong>Save &amp; Export:</strong> Native Theme Studio themes are saved as <code>.otheme</code> (and can also be packaged as <code>.openturzx</code> from the app). Use <strong>Export</strong> to convert to the <code>.turtheme</code> format for the original TURZX app — before exporting, the editor shows a <strong>loss-confirmation dialog</strong> listing any features (such as color thresholds, 3-day forecast, or moon phase) not supported by <code>.turtheme</code>.</div>
       </section>
     </main>
   </div>

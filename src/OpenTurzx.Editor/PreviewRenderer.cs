@@ -16,6 +16,8 @@ public sealed class PreviewRenderer
 
     // Read per render; null = raw compass code.
     public Func<string, string>? WindNameSource { get; set; }
+    public Func<string, string>? MoonPhaseNameSource { get; set; }
+    public Func<string>? FeelsWordSource { get; set; }
 
     // Global units seam (imperial -> Fahrenheit).
     public Func<bool>? FahrenheitSource { get; set; }
@@ -28,6 +30,8 @@ public sealed class PreviewRenderer
         _core = new OpenThemeRenderer(decoder, text) { NetModeSource = () => NetModeSource(),
             CultureSource = () => CultureSource?.Invoke() ?? System.Globalization.CultureInfo.CurrentCulture,
             WindNameSource = code => WindNameSource?.Invoke(code) ?? code,
+            MoonPhaseNameSource = key => MoonPhaseNameSource?.Invoke(key) ?? string.Empty,
+            FeelsWordSource = () => FeelsWordSource?.Invoke() ?? string.Empty,
             FahrenheitSource = () => FahrenheitSource?.Invoke() ?? false,
             DrawVideoStill = true,
         };

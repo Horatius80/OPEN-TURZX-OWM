@@ -97,33 +97,46 @@ public sealed class WindowsDriveSource : IDriveSource
 }
 
 // P-NET NetworkInterface + GetIPv4Statistics: cumulative byte counters per interface.
+// Cached for 250 ms under a lock so concurrent per-adapter net.up/net.down reads share one OS enumeration.
 public sealed class WindowsNetInterfaces : INetInterfaces
 {
+    private const long CacheMs = 250;
     private sealed record Nic(string Name, bool IsUp, bool IsLoopback, bool IsTunnel, long BytesSent, long BytesReceived) : INetInterface;
+
+    private readonly object _lock = new();
+    private IReadOnlyList<INetInterface>? _cache;
+    private long _cacheAtMs = long.MinValue;
 
     public IReadOnlyList<INetInterface> Interfaces
     {
         get
         {
-            var list = new List<INetInterface>();
-            try
+            lock (_lock)
             {
-                foreach (NetworkInterface n in NetworkInterface.GetAllNetworkInterfaces())
+                long now = Environment.TickCount64;
+                if (_cache is not null && now - _cacheAtMs < CacheMs) return _cache;
+                var list = new List<INetInterface>();
+                try
                 {
-                    try
+                    foreach (NetworkInterface n in NetworkInterface.GetAllNetworkInterfaces())
                     {
-                        if (!n.Supports(NetworkInterfaceComponent.IPv4)) continue;
-                        IPv4InterfaceStatistics st = n.GetIPv4Statistics();
-                        list.Add(new Nic(n.Name, n.OperationalStatus == OperationalStatus.Up,
-                            n.NetworkInterfaceType == NetworkInterfaceType.Loopback,
-                            n.NetworkInterfaceType == NetworkInterfaceType.Tunnel,
-                            Math.Max(0, st.BytesSent), Math.Max(0, st.BytesReceived)));
+                        try
+                        {
+                            if (!n.Supports(NetworkInterfaceComponent.IPv4)) continue;
+                            IPv4InterfaceStatistics st = n.GetIPv4Statistics();
+                            list.Add(new Nic(n.Name, n.OperationalStatus == OperationalStatus.Up,
+                                n.NetworkInterfaceType == NetworkInterfaceType.Loopback,
+                                n.NetworkInterfaceType == NetworkInterfaceType.Tunnel,
+                                Math.Max(0, st.BytesSent), Math.Max(0, st.BytesReceived)));
+                        }
+                        catch { }
                     }
-                    catch { }
                 }
+                catch { }
+                _cache = list;
+                _cacheAtMs = now;
+                return list;
             }
-            catch { }
-            return list;
         }
     }
 }

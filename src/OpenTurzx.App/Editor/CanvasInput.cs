@@ -555,9 +555,15 @@ public sealed class CanvasInput
             h = h0 * s;
         }
         int iw = Math.Max((int)MinSize, (int)Math.Round(w)), ih = Math.Max((int)MinSize, (int)Math.Round(h));
+        bool isForecastBox = el is OpenWeatherElement wxBox && wxBox.DisplayMode is "forecast3Row" or "forecast3Col";
         IEditorCommand? size = el switch
         {
             OpenImageElement or OpenChartElement => TransformController.ResizeBox(Document, el.Id, iw, ih, keepRatio),
+            OpenWeatherElement when isForecastBox => new CompositeCommand(new IEditorCommand[]
+            {
+                new SetPropertyCommand(el.Id, "Width", iw),
+                new SetPropertyCommand(el.Id, "Height", ih),
+            }, null),
             OpenRingElement => TransformController.ResizeRing(Document, el.Id, Math.Max(iw, ih)),
             OpenBarElement => TransformController.ResizeBar(Document, el.Id, iw, ih),
             OpenLabelElement or OpenDateTimeElement or OpenWeatherElement => TextSize(el, iw, ih, east || west, north || south),
@@ -566,7 +572,7 @@ public sealed class CanvasInput
         if (size is null) return null;
         var cmds = new List<IEditorCommand> { size };
         int mx = west ? (int)Math.Round(w0 - iw) : 0, my = north ? (int)Math.Round(h0 - ih) : 0;
-        if (el is not (OpenLabelElement or OpenDateTimeElement or OpenWeatherElement) && (mx != 0 || my != 0))
+        if ((isForecastBox || el is not (OpenLabelElement or OpenDateTimeElement or OpenWeatherElement)) && (mx != 0 || my != 0))
             cmds.Add(new MoveElementsCommand(new[] { (el.Id, mx, my) }));
         return cmds.Count == 1 ? cmds[0] : new CompositeCommand(cmds, null);
     }
