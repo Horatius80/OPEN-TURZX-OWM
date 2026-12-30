@@ -24,6 +24,12 @@ internal sealed class AutostartController : IAutostartController
         try { user = System.Security.Principal.WindowsIdentity.GetCurrent().Name; }
         catch (Exception e) { return OpenTurzx.App.ViewModels.AutostartApplyResult.Failure(e.Message); }
         var r = AutostartReconciler.Apply(enabled, new AutostartOptions(_exePath, delaySec, _port, user), _scheduler);
+        if (r.Succeeded && _scheduler is SchtasksScheduler)
+        {
+            // Tied directly to Autostart: install/register or unregister OpenTURZX.BootService (graceful if UAC declined).
+            var (rot, br) = BootServiceClient.ReadSavedDisplaySettings(null);
+            BootServiceClient.SyncAutostart(enabled, _exePath, rotation: rot, brightness: br, language: System.Globalization.CultureInfo.CurrentUICulture.Name);
+        }
         return r.Succeeded ? OpenTurzx.App.ViewModels.AutostartApplyResult.Success
             : OpenTurzx.App.ViewModels.AutostartApplyResult.Failure(r.Reason ?? "failed");
     }

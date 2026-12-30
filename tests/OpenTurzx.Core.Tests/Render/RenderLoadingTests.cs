@@ -70,4 +70,20 @@ public sealed class RenderLoadingTests
         Assert.Equal(480, frame.Width);
         Assert.Equal(320, frame.Height);
     }
+
+    [Theory]
+    [InlineData(1920, 480, false)]
+    [InlineData(480, 1920, true)]
+    [InlineData(480, 320, false)]
+    public void RenderStandby_RendersLogoClockAndDateAcrossResolutions(int w, int h, bool use12Hour)
+    {
+        var dec = new FakeLogoDecoder();
+        var renderer = new OpenThemeRenderer(dec);
+        var frame = renderer.RenderStandby(w, h, new DateTime(2026, 12, 30, 9, 15, 0), use12Hour, System.Globalization.CultureInfo.GetCultureInfo("cs-CZ"));
+
+        Assert.Equal(w, frame.Width);
+        Assert.Equal(h, frame.Height);
+        Assert.Equal(0xFF0D1117u, frame.Pixels[0]);
+        Assert.True(frame.Pixels.Count(p => p != 0xFF0D1117u) > 500);
+    }
 }

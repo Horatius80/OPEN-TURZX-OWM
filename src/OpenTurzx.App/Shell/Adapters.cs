@@ -1678,6 +1678,8 @@ internal static class DeviceRuntimeComposer
         }
         catch (Exception) { }
         log?.Write(OpenTurzx.Core.Logging.LogLevel.Info, "app", "app start");
+        bool startedLocked = compose is null && BootServiceClient.IsServiceAvailable() && BootServiceClient.IsWorkstationLocked();
+        if (compose is null && !startedLocked) BootServiceClient.Claim();
         var etw = new OpenTurzx.Core.Fps.Windows.EtwTraceSessionFactory();
         var procs = new OpenTurzx.Core.Fps.Windows.WindowsProcessInfo();
         var fpsSettings = new FpsSettingsAdapter(settingsDir);
@@ -1723,6 +1725,13 @@ internal static class DeviceRuntimeComposer
         GpuSettingRead = AppGpuSelection.SettingsReader(settingsDir),
         });
         devices.Weather = weather;
+        if (compose is null)
+        {
+            devices.EnableBootServiceHandoff = true;
+            devices.SetStartedLocked(startedLocked);
+            var (rot, br) = BootServiceClient.ReadSavedDisplaySettings(settingsDir);
+            BootServiceClient.SyncDisplayAsync(rotation: rot, brightness: br, language: uiLanguage.Tag());
+        }
         devices.Log = log;
         devices.AddCleanup(weather.Dispose);
         // S13 sec 5: Environment.Exit skips Dispose; stop the ETW session on ProcessExit, unhook on dispose.
@@ -2155,6 +2164,10 @@ internal sealed class ComposedDevices : IDisposable, IDeviceRuntime
     // Runs once on Dispose, after the runtime/FPS source are released.
     internal void AddCleanup(Action a) => _cleanup += a;
 
+    public bool EnableBootServiceHandoff { get; internal set; }
+    private volatile bool _releasedForLock;
+    internal void SetStartedLocked(bool locked) => _releasedForLock = locked;
+
     public ComposedDevices(DeviceRuntime runtime, DeviceSessionManager sessions, IDisposable? extra = null, IDisposable? more = null)
     {
         _more = more;
@@ -2162,6 +2175,39 @@ internal sealed class ComposedDevices : IDisposable, IDeviceRuntime
         Sessions = sessions;
         _extra = extra;
         Microsoft.Win32.SystemEvents.PowerModeChanged += OnPowerModeChanged;
+        Microsoft.Win32.SystemEvents.SessionSwitch += OnSessionSwitch;
+    }
+
+    private void OnSessionSwitch(object? sender, Microsoft.Win32.SessionSwitchEventArgs e)
+    {
+        if (!EnableBootServiceHandoff || Volatile.Read(ref _finished) != 0) return;
+        try
+        {
+            if (e.Reason is Microsoft.Win32.SessionSwitchReason.SessionLock
+                or Microsoft.Win32.SessionSwitchReason.ConsoleDisconnect
+                or Microsoft.Win32.SessionSwitchReason.SessionLogoff)
+            {
+                if (!BootServiceClient.IsServiceAvailable()) return;
+                _releasedForLock = true;
+                Task.Run(async () =>
+                {
+                    try { await Runtime.ReleaseAsync(false, CancellationToken.None).ConfigureAwait(false); } catch { }
+                    BootServiceClient.Release("standby");
+                });
+            }
+            else if (e.Reason is Microsoft.Win32.SessionSwitchReason.SessionUnlock
+                or Microsoft.Win32.SessionSwitchReason.ConsoleConnect)
+            {
+                if (!_releasedForLock) return;
+                _releasedForLock = false;
+                Task.Run(() =>
+                {
+                    BootServiceClient.Claim();
+                    Runtime.StartDiscovery();
+                });
+            }
+        }
+        catch (Exception) { }
     }
 
     private void OnPowerModeChanged(object? sender, Microsoft.Win32.PowerModeChangedEventArgs e)
@@ -2235,14 +2281,24 @@ internal sealed class ComposedDevices : IDisposable, IDeviceRuntime
     }
 
     public Task FirstScan => Runtime.FirstScan;
-    public void StartDiscovery() => Runtime.StartDiscovery();
+    public void StartDiscovery()
+    {
+        // If Windows ARSO launched us behind the lock screen while BootService is active,
+        // stay off the USB port until SessionUnlock fires Claim() + StartDiscovery().
+        if (_releasedForLock) return;
+        Runtime.StartDiscovery();
+    }
     public void StopPipeline() => Runtime.StopPipeline();
 
     public async Task ReleaseAsync(bool forceOff, CancellationToken ct)
     {
         Sessions.Dispose();
         try { await Runtime.ReleaseAsync(forceOff, ct).ConfigureAwait(false); }
-        finally { Finish(); } // pipe EXIT / tray Exit reach here and never call Dispose: write "app stop", flush the log.
+        finally
+        {
+            if (EnableBootServiceHandoff) BootServiceClient.Release("off");
+            Finish();
+        } // pipe EXIT / tray Exit reach here and never call Dispose: write "app stop", flush the log.
     }
 
     private int _finished;
@@ -2252,6 +2308,7 @@ internal sealed class ComposedDevices : IDisposable, IDeviceRuntime
     {
         if (Interlocked.Exchange(ref _finished, 1) != 0) return;
         Microsoft.Win32.SystemEvents.PowerModeChanged -= OnPowerModeChanged;
+        Microsoft.Win32.SystemEvents.SessionSwitch -= OnSessionSwitch;
         _more?.Dispose();
         _extra?.Dispose();
         var c = Interlocked.Exchange(ref _cleanup, null);
@@ -2263,6 +2320,7 @@ internal sealed class ComposedDevices : IDisposable, IDeviceRuntime
     {
         Sessions.Dispose();
         try { Runtime.ReleaseAsync(false, CancellationToken.None).GetAwaiter().GetResult(); } catch (Exception) { }
+        if (EnableBootServiceHandoff) BootServiceClient.Release("off");
         Finish();
     }
 }

@@ -190,6 +190,69 @@ public sealed class OpenThemeRenderer
         return frame;
     }
 
+    // Pre-logon / lock-screen standby splash: dynamically scaled Open-TURZX-OWM logo above live clock & localized date.
+    public Bgra32Image RenderStandby(int width, int height, DateTime localNow, bool use12Hour = false, System.Globalization.CultureInfo? culture = null)
+    {
+        int w = Math.Max(1, width), h = Math.Max(1, height);
+        var frame = Raster.NewLayer(w, h);
+        Raster.Fill(frame, 0xFF0D1117u);
+        int minDim = Math.Min(w, h);
+        var c = culture ?? CultureSource?.Invoke() ?? System.Globalization.CultureInfo.CurrentCulture;
+
+        string timeText = use12Hour ? localNow.ToString("h:mm tt", c) : localNow.ToString("HH:mm", c);
+        string rawDate = localNow.ToString("D", c);
+        string dateText = rawDate.Length > 1 ? char.ToUpper(rawDate[0], c) + rawDate.Substring(1) : rawDate;
+
+        Bgra32Image? scaledLogo = null;
+        var logo = GetLoadingLogo();
+        if (logo is not null && w >= 64 && h >= 64)
+        {
+            double aspect = (double)logo.Width / logo.Height;
+            double maxLogoW = Math.Min(w * 0.56, Math.Min(Math.Max(16, w - 32), 540.0));
+            double maxLogoH = Math.Min(h * 0.30, Math.Min(Math.Max(16, h - 80), 175.0));
+            double logoW = maxLogoW;
+            double logoH = logoW / aspect;
+            if (logoH > maxLogoH)
+            {
+                logoH = maxLogoH;
+                logoW = logoH * aspect;
+            }
+            scaledLogo = Raster.ResizeArea(logo, Math.Max(1, (int)Math.Round(logoW)), Math.Max(1, (int)Math.Round(logoH)));
+        }
+
+        int timePx = (int)Math.Clamp(Math.Round(minDim / 7.5), 22, 68);
+        int datePx = (int)Math.Clamp(Math.Round(timePx * 0.36), 12, 24);
+        var timeFont = new OpenFont { Family = "Segoe UI", Size = timePx, Bold = true, Color = "#E6EDF3", Align = "center" };
+        var dateFont = new OpenFont { Family = "Segoe UI", Size = datePx, Bold = false, Color = "#8B949E", Align = "center" };
+        var (timeLayer, timeX, _) = DrawText(timeText, timeFont, 0, 0, w);
+        var (dateLayer, dateX, _) = DrawText(dateText, dateFont, 0, 0, w);
+
+        int gapLogo = scaledLogo is not null ? (int)Math.Clamp(Math.Round(scaledLogo.Height * 0.24), 10, 30) : 0;
+        int gapDate = (int)Math.Clamp(Math.Round(datePx * 0.35), 4, 12);
+        int totalH = (scaledLogo?.Height ?? 0)
+            + (scaledLogo is not null && timeLayer is not null ? gapLogo : 0)
+            + (timeLayer?.Height ?? 0)
+            + (timeLayer is not null && dateLayer is not null ? gapDate : 0)
+            + (dateLayer?.Height ?? 0);
+
+        int y = Math.Max(0, (h - totalH) / 2);
+        if (scaledLogo is not null)
+        {
+            Raster.Composite(frame, scaledLogo, Math.Max(0, (w - scaledLogo.Width) / 2), y, 255);
+            y += scaledLogo.Height + gapLogo;
+        }
+        if (timeLayer is not null)
+        {
+            Raster.Composite(frame, timeLayer, timeX, y, 255);
+            y += timeLayer.Height + gapDate;
+        }
+        if (dateLayer is not null)
+        {
+            Raster.Composite(frame, dateLayer, dateX, y, 255);
+        }
+        return frame;
+    }
+
     private Bgra32Image RenderCore(OpenThemeDocument doc, IRenderData data, DateTime localNow, bool fillBackground)
     {
         ArgumentNullException.ThrowIfNull(doc);

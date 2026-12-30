@@ -246,12 +246,14 @@ internal sealed class SessionLiveDeviceSink : ILiveDeviceSink
     public void ApplyBrightness(string id, int percent)
     {
         if (!_sessions.SetBrightness(id, percent)) _runtime.EnqueueBrightness(id, percent);
+        BootServiceClient.SyncDisplayAsync(brightness: percent);
     }
 
     public void ApplyDisplay(string id, int rotation, int flip)
     {
         if (!_sessions.SetRotation(id, rotation)) _runtime.EnqueueRotation(id, rotation);
         _sessions.SetFlip(id, flip);
+        BootServiceClient.SyncDisplayAsync(rotation: rotation);
     }
 
     public void ApplyModes(string id, int startMode, int offlineMode) { }

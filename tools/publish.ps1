@@ -63,11 +63,21 @@ if ($rcEd -ne 0) { Fail 'dotnet publish of OpenTurzx.EditorApp failed' }
 $helperStage = Join-Path $outRoot "$name-helper-stage"
 if (Test-Path $helperStage) { Remove-Item $helperStage -Recurse -Force }
 $helperLock = Join-Path $work 'helper-publish.lock.json'; Remove-Item $helperLock -Force -ErrorAction SilentlyContinue
-$rc = Invoke-Publish (Join-Path $root 'src\OpenTurzx.Helper') $helperStage @('-p:PublishSingleFile=true', '-p:IncludeNativeLibrariesForSelfExtract=true', "-p:NuGetLockFilePath=$helperLock") 'true'
+$rc = Invoke-Publish (Join-Path $root 'src\OpenTurzx.Helper') $helperStage @('-p:PublishSingleFile=true', '-p:IncludeNativeLibrariesForSelfExtract=true', '-p:EnableCompressionInSingleFile=true', "-p:NuGetLockFilePath=$helperLock") 'true'
 if ($rc -ne 0) { Fail 'dotnet publish of OpenTurzx.Helper failed' }
 if ($rc -eq 0) { Copy-Item (Join-Path $helperStage 'OpenTURZX.Helper.exe') (Join-Path $out 'OpenTURZX.Helper.exe') -Force -ErrorAction SilentlyContinue }
 if (Test-Path $helperStage) { Remove-Item $helperStage -Recurse -Force }
 if (-not (Test-Path (Join-Path $out 'OpenTURZX.Helper.exe'))) { Fail 'OpenTURZX.Helper.exe missing from publish output (HLP11)' }
+
+# 1a2. Boot Service (v0.1.2): single-file self-contained pre-logon / lock-screen standby service
+$bootStage = Join-Path $work 'boot-stage'
+if (Test-Path $bootStage) { Remove-Item $bootStage -Recurse -Force }
+$bootLock = Join-Path $work 'boot-publish.lock.json'; Remove-Item $bootLock -Force -ErrorAction SilentlyContinue
+$rc = Invoke-Publish (Join-Path $root 'src\OpenTurzx.BootService') $bootStage @('-p:PublishSingleFile=true', '-p:IncludeNativeLibrariesForSelfExtract=true', '-p:EnableCompressionInSingleFile=true', "-p:NuGetLockFilePath=$bootLock") 'true'
+if ($rc -ne 0) { Fail 'dotnet publish of OpenTurzx.BootService failed' }
+if ($rc -eq 0) { Copy-Item (Join-Path $bootStage 'OpenTURZX.BootService.exe') (Join-Path $out 'OpenTURZX.BootService.exe') -Force -ErrorAction SilentlyContinue }
+if (Test-Path $bootStage) { Remove-Item $bootStage -Recurse -Force }
+if (-not (Test-Path (Join-Path $out 'OpenTURZX.BootService.exe'))) { Fail 'OpenTURZX.BootService.exe missing from publish output' }
 if (-not $WithSymbols) { Get-ChildItem $out -Recurse -Filter *.pdb | Remove-Item -Force }
 
 # 1b. FFmpeg (T322): pinned GPL build from third-party\ffmpeg.json, sha256 verified, shipped next to OpenTURZX.exe

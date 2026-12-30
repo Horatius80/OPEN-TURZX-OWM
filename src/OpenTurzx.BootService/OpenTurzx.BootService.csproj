@@ -1,0 +1,14 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Copyright (c) Open-TURZX-OWM contributors -->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>OpenTURZX.BootService</AssemblyName>
+    <RootNamespace>OpenTurzx.BootService</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)..\OpenTurzx.App\Shell\WinUsbBulkDevice.cs" Link="WinUsbBulkDevice.cs" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)../../src/OpenTurzx.Core/OpenTurzx.Core.csproj" />
+  </ItemGroup>
+</Project>
