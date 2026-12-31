@@ -262,11 +262,15 @@ public sealed class SerialTransport : IDeviceLink, IDeviceIdentity, IExitSequenc
         return false;
     }
 
+    // One _io hold: a frame Send must not run between the stop command and the port close.
     public void Close()
     {
-        if (_open) Command(0x96, Array.Empty<byte>());
-        _open = false;
-        _port.Close();
+        lock (_io)
+        {
+            if (_open) Command(0x96, Array.Empty<byte>());
+            _open = false;
+            _port.Close();
+        }
     }
 
     private int _lastRaw;

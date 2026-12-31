@@ -7,6 +7,7 @@ using System.IO.Pipes;
 using System.Runtime.InteropServices;
 using System.Security.Principal;
 using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
 using OpenTurzx.Core.Service;
 
@@ -74,6 +75,20 @@ internal static class BootServiceClient
         Send(new BootServiceRequest("release", Pid: Environment.ProcessId, Mode: mode));
     }
 
+    // A freshly installed service starts in Standby and would contend for the COM port
+    // the app already holds, so claim the panel again while the service comes up.
+    internal static bool ReclaimAfterInstall(Func<bool> claim, Func<bool> isLocked, Action<int> sleep)
+    {
+        const int Tries = 20;
+        for (int i = 0; i < Tries; i++)
+        {
+            if (i > 0) sleep(500);
+            if (isLocked()) return false;
+            if (claim()) return true;
+        }
+        return false;
+    }
+
     public static void SyncDisplayAsync(int? rotation = null, int? brightness = null, string? language = null, bool? use12Hour = null)
     {
         _ = Task.Run(() =>
@@ -138,6 +153,11 @@ internal static class BootServiceClient
             if (svcExe is null) return;
             string args = $"--install --user-sid \"{sid}\" --app-path \"{appExePath}\" --rotation {rotation} --brightness {brightness} --lang \"{language}\" --12h {(use12Hour ? 1 : 0)}";
             TryRunElevated(svcExe, args);
+            _ = Task.Run(() =>
+            {
+                try { ReclaimAfterInstall(Claim, IsWorkstationLocked, Thread.Sleep); }
+                catch (Exception ex) { Debug.WriteLine($"BootService re-claim failed: {ex.Message}"); }
+            });
         }
         else
         {

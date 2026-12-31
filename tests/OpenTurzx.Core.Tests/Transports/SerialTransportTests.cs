@@ -4,6 +4,8 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
+using System.Threading;
 using OpenTurzx.Core.Logging;
 using OpenTurzx.Core.Frames;
 using OpenTurzx.Core.Render;
@@ -50,11 +52,23 @@ public class SerialTransportTests
         public bool Open(SerialPortSettings settings)
         {
             OpenedWith = settings;
+            _closed = false;
             _trace.Add($"{_name}:open");
             return true;
         }
 
-        public void Close() => _trace.Add($"{_name}:close");
+        // Close race: hook after the close record; FailWhenClosed mimics the real adapter; FailNextWrites = one-shot failures.
+        public Action? OnClose { get; set; }
+        public bool FailWhenClosed { get; set; }
+        public int FailNextWrites { get; set; }
+        private volatile bool _closed;
+
+        public void Close()
+        {
+            _closed = true;
+            _trace.Add($"{_name}:close");
+            OnClose?.Invoke();
+        }
 
         // Index of the write that fails (not recorded); -1 = never fail.
         public int FailOnWriteIndex { get; set; } = -1;
@@ -65,6 +79,8 @@ public class SerialTransportTests
             lock (_gate)
             {
                 if (Writes.Count == FailOnWriteIndex) return false;
+                if (FailWhenClosed && _closed) return false;
+                if (FailNextWrites > 0) { FailNextWrites--; return false; }
                 Writes.Add((byte[])data.Clone());
                 _trace.Add($"{_name}:write");
             }
@@ -1452,5 +1468,123 @@ public class SerialTransportTests
         Assert.Equal(3, after.Length);
         Assert.All(after, w => Assert.NotEqual((byte)132, w[0]));
         Assert.All(after, w => Assert.All(w, b => Assert.True(b != 0xEF || w[2] != 0x69)));
+    }
+
+    [DllImport("kernel32.dll")]
+    private static extern IntPtr GetCurrentThread();
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern UIntPtr SetThreadAffinityMask(IntPtr thread, UIntPtr mask);
+
+    private static void PinCurrentThreadToFirstCpu() =>
+        Assert.NotEqual(UIntPtr.Zero, SetThreadAffinityMask(GetCurrentThread(), (UIntPtr)1u));
+
+    private static bool Blocked(Thread t) =>
+        SpinWait.SpinUntil(() => (t.ThreadState & System.Threading.ThreadState.WaitSleepJoin) != 0, 5000);
+
+    private static void AssertClosedForGood(List<string> trace)
+    {
+        var after = trace.SkipWhile(e => e != "port:close").Skip(1)
+            .Where(e => e is "port:open" or "port:write").ToArray();
+        Assert.True(after.Length == 0, "port used after Close: " + string.Join(",", after));
+    }
+
+    [Fact]
+    public void SerialTransport_CloseDuringFrameWrite_WaitsAndNeverReopens()
+    {
+        var rig = new Rig();
+        rig.Port.Replies.Enqueue(Text("chs_5inch.dev1_rom1.90"));
+        Assert.True(rig.Transport.Open());
+        rig.ClearLogs();
+        rig.Port.FailWhenClosed = true;
+        using var inWrite = new ManualResetEventSlim();
+        using var release = new ManualResetEventSlim();
+        rig.Port.OnWrite = _ =>
+        {
+            if (inWrite.IsSet) return;
+            inWrite.Set();
+            release.Wait(5000);
+        };
+        bool sent = false;
+        var sender = new Thread(() => sent = rig.Transport.Send(FrameDecisionKind.Full, new byte[500])) { IsBackground = true };
+        var closer = new Thread(rig.Transport.Close) { IsBackground = true };
+
+        sender.Start();
+        Assert.True(inWrite.Wait(5000));
+        closer.Start();
+        Assert.True(Blocked(closer));
+        Assert.DoesNotContain("port:close", rig.Trace);
+        release.Set();
+        Assert.True(sender.Join(5000));
+        Assert.True(closer.Join(5000));
+
+        Assert.True(sent);
+        Assert.Equal("port:close", rig.Trace[^1]);
+        AssertClosedForGood(rig.Trace);
+    }
+
+    // The sender queues on _io while Close sends op 0x96. Both threads share one CPU and the sender has the
+    // higher priority, so it runs as soon as _io is released: inside any gap Close leaves before it is done.
+    [Fact]
+    public void SerialTransport_SendWaitingDuringClose_ReturnsFalseAndLeavesPortClosed()
+    {
+        var rig = new Rig();
+        rig.Port.Replies.Enqueue(Text("chs_5inch.dev1_rom1.90"));
+        Assert.True(rig.Transport.Open());
+        rig.ClearLogs();
+        rig.Port.FailWhenClosed = true;
+        using var portClosed = new ManualResetEventSlim();
+        bool sent = true;
+        bool queued = false;
+        var sender = new Thread(() =>
+        {
+            PinCurrentThreadToFirstCpu();
+            sent = rig.Transport.Send(FrameDecisionKind.Full, new byte[500]);
+        }) { IsBackground = true, Priority = ThreadPriority.Highest };
+        rig.Port.OnClose = portClosed.Set;
+        rig.Port.OnWrite = data =>
+        {
+            if (Thread.CurrentThread == sender) portClosed.Wait(5000);
+            else if (data[0] == 0x96)
+            {
+                sender.Start();
+                queued = Blocked(sender);
+            }
+        };
+        var closer = new Thread(() =>
+        {
+            PinCurrentThreadToFirstCpu();
+            rig.Transport.Close();
+        }) { IsBackground = true };
+
+        closer.Start();
+        Assert.True(closer.Join(10000));
+        Assert.True(sender.Join(10000));
+
+        Assert.True(queued);
+        AssertClosedForGood(rig.Trace);
+        Assert.False(sent);
+    }
+
+    [Fact]
+    public void SerialTransport_CloseWithoutOpen_SendsNoStopCommandAndIsRepeatable()
+    {
+        var rig = new Rig();
+        rig.Transport.Close();
+        rig.Transport.Close();
+        Assert.Empty(rig.Port.Writes);
+        Assert.Equal(new[] { "port:close", "port:close" }, rig.Trace);
+    }
+
+    [Fact]
+    public void SerialTransport_WriteFailureWhileOpen_ClosesReopensAndResendsOnce()
+    {
+        var rig = new Rig();
+        rig.Port.Replies.Enqueue(Text("chs_5inch.dev1_rom1.90"));
+        Assert.True(rig.Transport.Open());
+        rig.ClearLogs();
+        rig.Port.FailNextWrites = 1;
+        Assert.True(rig.Transport.Send(FrameDecisionKind.Full, new byte[500]));
+        Assert.Equal(new[] { "port:close", "port:open" }, rig.Trace.Where(e => e is "port:close" or "port:open"));
     }
 }

@@ -41,8 +41,8 @@
       "layerId": "bg",
       "rotation": 0,
       "alpha": 255,
+      "source": "assets/2Future_HUD.mp4",
       "still": "assets/d57f896b569f339f5033ac1187c80dde.png",
-      "externalPath": null,
       "fit": "cover",
       "cropX": 0,
       "cropY": 0,
@@ -78,8 +78,7 @@
           "S_bitmap": "assets/f7963a24b3fa353a55a0ba59a5694bdb.png",
           "O_bitmap": "assets/f7963a24b3fa353a55a0ba59a5694bdb.png"
         }
-      },
-      "source": "assets/2Future_HUD.mp4"
+      }
     },
     {
       "kind": "bar",
@@ -733,7 +732,7 @@
       "kind": "bar",
       "id": "e019",
       "title": "Status Bar--Volume",
-      "x": 1690,
+      "x": 1688,
       "y": 24,
       "visible": true,
       "layerId": "layer-1",
@@ -750,19 +749,20 @@
         "history": 10
       },
       "direction": "ltr",
-      "length": 100,
+      "length": 99,
       "thickness": 18,
-      "cornerRadius": 3,
+      "cornerRadius": 4,
       "borderWidth": 1,
+      "knobSize": 10,
       "trackVisible": true,
       "trackFilled": false,
       "fillColor": "#80FFFF",
-      "trackColor": "#80FFFF",
+      "trackColor": "#7F00D2D2",
       "fillAlpha": 255,
       "trackAlpha": 255,
       "segments": {
-        "length": 0,
-        "gap": 0
+        "length": 8,
+        "gap": 2
       },
       "legacy": {
         "class": "GraphStatuBar",
@@ -862,19 +862,19 @@
         "history": 10
       },
       "direction": "rtl",
-      "length": 100,
+      "length": 99,
       "thickness": 25,
-      "cornerRadius": 0,
-      "borderWidth": 0,
-      "trackVisible": false,
+      "cornerRadius": 4,
+      "borderWidth": 1,
+      "trackVisible": true,
       "trackFilled": false,
       "fillColor": "#80FFFF",
-      "trackColor": "#000000",
+      "trackColor": "#7F00D2D2",
       "fillAlpha": 255,
       "trackAlpha": 255,
       "segments": {
-        "length": 0,
-        "gap": 0
+        "length": 8,
+        "gap": 2
       },
       "legacy": {
         "class": "GraphStatuBar",
@@ -974,19 +974,19 @@
         "history": 10
       },
       "direction": "ltr",
-      "length": 100,
+      "length": 99,
       "thickness": 25,
-      "cornerRadius": 0,
+      "cornerRadius": 4,
       "borderWidth": 1,
-      "trackVisible": false,
+      "trackVisible": true,
       "trackFilled": false,
       "fillColor": "#80FFFF",
-      "trackColor": "#000000",
+      "trackColor": "#7F00D2D2",
       "fillAlpha": 255,
       "trackAlpha": 255,
       "segments": {
-        "length": 0,
-        "gap": 0
+        "length": 7,
+        "gap": 3
       },
       "legacy": {
         "class": "GraphStatuBar",
@@ -1096,6 +1096,10 @@
       "trackColor": "#D3D3D3",
       "fillAlpha": 255,
       "trackAlpha": 255,
+      "segments": {
+        "arc": 15,
+        "gap": 4
+      },
       "border": false,
       "legacy": {
         "class": "GraphArchBar",
@@ -2842,7 +2846,7 @@
       "kind": "weather",
       "id": "e017",
       "title": "Data--Weather",
-      "x": 338,
+      "x": 201,
       "y": 17,
       "visible": true,
       "layerId": "layer-2",
@@ -2851,7 +2855,7 @@
       "field": "text",
       "unit": "",
       "fahrenheit": false,
-      "displayMode": "both",
+      "displayMode": "text",
       "iconSet": "colorFilled",
       "iconSize": 64,
       "iconPosition": "left",
@@ -2864,7 +2868,7 @@
         "size": 26,
         "bold": false,
         "letterSpacing": 0,
-        "align": "right",
+        "align": "center",
         "color": "#80FFFF"
       },
       "width": 0,
@@ -6737,6 +6741,37 @@
         "alignName": "Middle",
         "alignIndex": 1
       }
+    },
+    {
+      "kind": "weather",
+      "id": "weather-1",
+      "title": "",
+      "x": 16,
+      "y": 44,
+      "visible": true,
+      "layerId": "layer-2",
+      "rotation": 0,
+      "alpha": 255,
+      "field": "temperature",
+      "unit": "°C",
+      "fahrenheit": false,
+      "displayMode": "icon",
+      "iconSet": "monoOutline",
+      "iconSize": 64,
+      "iconPosition": "left",
+      "iconTextAlign": "center",
+      "iconGap": 8,
+      "iconColor": "#80FFFF",
+      "font": {
+        "family": "Segoe UI",
+        "fallback": [],
+        "size": 24,
+        "bold": false,
+        "letterSpacing": 0,
+        "align": "left",
+        "color": "#FFFFFF"
+      },
+      "width": 0
     }
   ],
   "meta": {

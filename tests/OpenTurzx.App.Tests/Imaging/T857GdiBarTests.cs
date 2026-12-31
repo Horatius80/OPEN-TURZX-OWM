@@ -139,9 +139,9 @@ public class T857GdiBarTests
         uint[] c = Placed(Layer(e, 1));
 
         AssertAlpha(c, 9, 19, true, 128, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 128, 0, 128, 255, 255);
-        AssertAlpha(c, 9, 10, true, 0, 76, 219, 255, 255);
+        AssertAlpha(c, 9, 10, true, 0, 16, 183, 255, 255);
         AssertAlpha(c, 21, 8, false, 0, 128, 255, 128, 0);
-        AssertAlpha(c, 55, 27, true, 255, 192, 120, 211, 255, 251, 24, 0);
+        AssertAlpha(c, 55, 27, true, 255, 192, 120, 211, 255, 247, 24, 0);
     }
 
     [Theory]
@@ -184,7 +184,6 @@ public class T857GdiBarTests
         var e = Bar(direction, 60, 20);
         e.CornerRadius = radius;
         e.Gradient = new OpenGradient { To = To };
-        e.Segments = new OpenBarSegments { Length = 5, Gap = 3 };
         e.FillAlpha = 100;
 
         uint[] actual = Placed(Layer(e, 0.5)); // F = 30
@@ -199,6 +198,35 @@ public class T857GdiBarTests
             using GraphicsPath path = Round(rect.X, rect.Y, rect.Width, rect.Height, radius);
             g.FillPath(brush, path);
         }), actual);
+    }
+
+    [Fact]
+    public void Gradient_WithSegments_DrawsSegmentedGradient()
+    {
+        var e = Bar("ltr", 60, 20);
+        e.Gradient = new OpenGradient { To = To };
+        e.Segments = new OpenBarSegments { Length = 8, Gap = 4 };
+        e.FillAlpha = 100;
+
+        uint[] actual = Placed(Layer(e, 0.5)); // F = 30
+
+        // Pixel at x=10 (inside first gap 8..12) must be transparent.
+        Assert.Equal(0u, actual[(At + 10) * Canvas + At + 10] >> 24);
+        // Pixel at x=4 (inside first segment 0..8) must be opaque.
+        Assert.Equal(255u, actual[(At + 10) * Canvas + At + 4] >> 24);
+    }
+
+    [Fact]
+    public void Segments_ZeroGap_HasNoForcedGap()
+    {
+        var e = Bar("ltr", 40, 12);
+        e.Segments = new OpenBarSegments { Length = 8, Gap = 0 };
+
+        uint[] actual = Placed(Layer(e, 1.0));
+
+        // Every pixel along x=1..38 at y=6 must be fully opaque (no 2 px gap at x=8..10).
+        for (int x = 1; x < 39; x++)
+            Assert.Equal(255u, actual[(At + 6) * Canvas + At + x] >> 24);
     }
 
     [Theory]
@@ -219,29 +247,39 @@ public class T857GdiBarTests
 
         AssertSame(Reference(g =>
         {
-            using var brush = new Gdi.SolidBrush(TrackC);
-            using var line = new Gdi.Pen(TrackC, 1);
-            // Inflated box is 32 long, 14 thick: blocks at 0, 8, 16, 24 from the start edge.
-            foreach (int a in new[] { 0, 8, 16, 24 })
+            var box = direction == "btt" ? new Gdi.Rectangle(0, 0, 12, 30) : new Gdi.Rectangle(0, 0, 30, 12);
+            using var clip = Round(0, 0, box.Width, box.Height, 2);
+            if (filled)
             {
-                Gdi.Rectangle block = direction switch
+                var st = g.Save();
+                g.SetClip(clip, CombineMode.Intersect);
+                using var brush = new Gdi.SolidBrush(TrackC);
+                // Track blocks aligned on box (0..30): 0..5, 8..13, 16..21, 24..29.
+                foreach (int a in new[] { 0, 8, 16, 24 })
                 {
-                    "ltr" => new Gdi.Rectangle(-1 + a, -1, 5, 14),
-                    "rtl" => new Gdi.Rectangle(31 - 5 - a, -1, 5, 14),
-                    _ => new Gdi.Rectangle(-1, 31 - 5 - a, 14, 5),
-                };
-                if (filled) g.FillRectangle(brush, block);
-                else g.DrawRectangle(line, block);
+                    Gdi.Rectangle block = direction switch
+                    {
+                        "ltr" => new Gdi.Rectangle(a, 0, 5, 12),
+                        "rtl" => new Gdi.Rectangle(30 - 5 - a, 0, 5, 12),
+                        _ => new Gdi.Rectangle(0, 30 - 5 - a, 12, 5),
+                    };
+                    g.FillRectangle(brush, block);
+                }
+                g.Restore(st);
             }
-            // Fill blocks: 0..5 and 8..13 from the start end; 16 is past F.
-            if (direction == "ltr") { Box(g, FillC, 0, 0, 5, 12, 0); Box(g, FillC, 8, 0, 5, 12, 0); }
-            if (direction == "rtl") { Box(g, FillC, 25, 0, 5, 12, 0); Box(g, FillC, 17, 0, 5, 12, 0); }
-            if (direction == "btt") { Box(g, FillC, 0, 25, 12, 5, 0); Box(g, FillC, 0, 17, 12, 5, 0); }
+            // Fill blocks clipped to rounded box: 0..5 and 8..13 from the start end; 16 is past F.
+            {
+                var st = g.Save();
+                g.SetClip(clip, CombineMode.Intersect);
+                if (direction == "ltr") { Box(g, FillC, 0, 0, 5, 12, 0); Box(g, FillC, 8, 0, 5, 12, 0); }
+                if (direction == "rtl") { Box(g, FillC, 25, 0, 5, 12, 0); Box(g, FillC, 17, 0, 5, 12, 0); }
+                if (direction == "btt") { Box(g, FillC, 0, 25, 12, 5, 0); Box(g, FillC, 0, 17, 12, 5, 0); }
+                g.Restore(st);
+            }
             if (!filled)
             {
                 using var pen = new Gdi.Pen(TrackC, 2);
-                using GraphicsPath path = direction == "btt" ? Round(0, 0, 12, 30, 2) : Round(0, 0, 30, 12, 2);
-                g.DrawPath(pen, path);
+                g.DrawPath(pen, clip);
             }
         }), actual);
     }

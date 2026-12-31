@@ -79,6 +79,7 @@ public partial class RailView : UserControl
         try
         {
             DeviceList.SelectedIndex = index;
+            if (index < 0) CloseEditMenu();
         }
         finally
         {
@@ -233,7 +234,7 @@ public partial class RailView : UserControl
     {
         e.Handled = true;
         var index = RowIndexOf(sender);
-        if (index >= 0)
+        if (index >= 0 && DeviceList.SelectedIndex == index)
         {
             RenameRequested?.Invoke(this, index);
         }
@@ -253,6 +254,8 @@ public partial class RailView : UserControl
     private void OnEditorClick(object sender, RoutedEventArgs e)
     {
         e.Handled = true;
+        var index = RowIndexOf(sender);
+        if (index < 0 || DeviceList.SelectedIndex != index) return;
         var themes = (DataContext as ShellModel)?.Themes;
         ActiveTrigger = sender as FrameworkElement;
         themes?.ToggleEditMenuCommand.Execute(null);

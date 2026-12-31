@@ -48,6 +48,8 @@ public interface IUninstallRegistry
 public interface IShortcutCreator
 {
     void Create(string shortcutPath, string targetPath, string arguments, string workingDirectory);
+    void Create(string shortcutPath, string targetPath, string arguments, string workingDirectory, string? iconPath)
+        => Create(shortcutPath, targetPath, arguments, workingDirectory);
     ShortcutInfo? Read(string shortcutPath);
     bool Exists(string shortcutPath);
     void Delete(string shortcutPath);

@@ -47,9 +47,15 @@ internal static class GdiRing
             g.DrawArc(pen, rect, (float)from, (float)sweep);
         }
 
-        // A stored 0 (or less) takes the default.
-        double block = e.Segments is { Arc: > 0 } a ? a.Arc : 15;
-        double gap = e.Segments is { Gap: > 0 } b ? b.Gap : 4;
+        // Legacy 0/0 falls back to 15 deg / 4 deg; custom Arc > 0 or Gap > 0 respects exact values (including Gap == 0).
+        double block = 0, gap = 0;
+        if (e.Segments is { } seg)
+        {
+            bool legacyDefault = seg.Arc <= 0 && seg.Gap <= 0;
+            block = seg.Arc > 0 ? seg.Arc : 15;
+            gap = legacyDefault ? 4 : Math.Max(0, seg.Gap);
+        }
+        double step = block + gap;
 
         int pad = width + 2;
         return GdiShapeLayer.Draw(-pad, -pad, diameter + 2 * pad, diameter + 2 * pad, g =>
@@ -65,20 +71,36 @@ internal static class GdiRing
                         Cap(g, trackColour, start + total);
                     }
                 }
-                else if (e.Segments.Arc > 0)
+                else if (gap <= 0)
                 {
-                    // A last incomplete block is not drawn.
-                    for (double pos = block, from = start; pos < total; pos += block + gap, from += block + gap)
-                        Arc(g, trackColour, from, block);
+                    Arc(g, trackColour, start, total);
+                }
+                else
+                {
+                    for (double offset = 0; offset < total; offset += step)
+                    {
+                        double segSweep = Math.Min(block, total - offset);
+                        double segStart = e.Reverse ? start + total - offset - segSweep : start + offset;
+                        Arc(g, trackColour, segStart, segSweep);
+                    }
                 }
             }
 
             if (e.Segments is not null)
             {
-                for (double offset = 0; offset < fill; offset += block + gap)
+                if (gap <= 0 && toColour is null)
                 {
-                    Gdi.Color colour = toColour is { } to ? Lerp(fillColour, to, offset / fill) : fillColour;
-                    Arc(g, colour, fillStart + offset, Math.Min(block, fill - offset));
+                    if (fill > 0) Arc(g, fillColour, fillStart, fill);
+                }
+                else
+                {
+                    for (double offset = 0; offset < fill; offset += step)
+                    {
+                        Gdi.Color colour = toColour is { } to ? Lerp(fillColour, to, offset / fill) : fillColour;
+                        double segSweep = Math.Min(block, fill - offset);
+                        double segStart = e.Reverse ? start + total - offset - segSweep : start + offset;
+                        Arc(g, colour, segStart, segSweep);
+                    }
                 }
             }
             else if (fill > 0)

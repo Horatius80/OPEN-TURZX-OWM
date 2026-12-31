@@ -51,6 +51,7 @@ public sealed class ShellActions : IShellActions
     private readonly Func<string> _exePath;
     private readonly Func<string> _desktopDir;
     private readonly Action<string, string?> _notice;
+    private readonly Func<string> _iconDir;
 
     public ShellActions(
         IFilePicker picker,
@@ -65,7 +66,8 @@ public sealed class ShellActions : IShellActions
         IShortcutCreator? shortcuts = null,
         Func<string>? exePath = null,
         Func<string>? desktopDir = null,
-        Action<string, string?>? notice = null)
+        Action<string, string?>? notice = null,
+        Func<string>? iconDir = null)
     {
         _savePath = savePath ?? DefaultSavePath;
         _notify = notify ?? (_ => { });
@@ -73,6 +75,7 @@ public sealed class ShellActions : IShellActions
         _exePath = exePath ?? (() => Environment.ProcessPath ?? "");
         _desktopDir = desktopDir ?? (() => Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory));
         _notice = notice ?? ((_, _) => { });
+        _iconDir = iconDir ?? (() => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "OpenTURZX"));
         _picker = picker;
         _launcher = launcher;
         _windows = windows;
@@ -151,12 +154,37 @@ public sealed class ShellActions : IShellActions
         if (_shortcuts == null || string.IsNullOrEmpty(exe)) { _notice("set.editorshortcut.error", null); return; }
         try
         {
-            _shortcuts.Create(Path.Combine(_desktopDir(), "OpenTURZX Editor.lnk"), exe, "--editor", Path.GetDirectoryName(exe) ?? "");
+            string? iconPath = EnsureEditorIconFile();
+            _shortcuts.Create(Path.Combine(_desktopDir(), "OpenTURZX Editor.lnk"), exe, "--editor", Path.GetDirectoryName(exe) ?? "", iconPath);
             _notice("set.editorshortcut.done", null);
         }
         catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is System.Runtime.InteropServices.COMException)
         {
             _notice("set.editorshortcut.error", ex.Message);
+        }
+    }
+
+    // Returns the editor icon file for the .lnk, or null when none can be provided (the shortcut then keeps the app icon).
+    private string? EnsureEditorIconFile()
+    {
+        string dst = "";
+        try
+        {
+            // Relative pack URI: an absolute one throws until the pack scheme is registered by an Application.
+            var info = System.Windows.Application.GetResourceStream(new Uri("/OpenTURZX;component/Assets/editor.ico", UriKind.Relative));
+            if (info?.Stream is null) return null;
+            using var src = info.Stream;
+            string dir = _iconDir();
+            Directory.CreateDirectory(dir);
+            dst = Path.Combine(dir, "editor.ico");
+            using var fs = File.Create(dst);
+            src.CopyTo(fs);
+            return dst;
+        }
+        catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+        {
+            // A locked or read-only icon file from an earlier run is still usable.
+            return File.Exists(dst) ? dst : null;
         }
     }
 

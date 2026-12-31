@@ -352,4 +352,78 @@ public class AutosaveRecoveryTests
         Assert.Equal(2, remaining.Count);
         Assert.DoesNotContain(remaining, e => e.Path == first.Path);
     }
+
+    // The file name carries local time; SavedAt must be the instant the copy was written.
+    [Fact]
+    public void Recovery_SavedAt_EqualsClockInstant()
+    {
+        var clock = new FakeClock { UtcNow = new DateTimeOffset(2026, 11, 15, 10, 0, 0, 123, TimeSpan.Zero) };
+        var fs = new FakeEditorFileSystem();
+        var autosave = new AutosaveService(fs, clock, RecoveryFolder);
+        var doc = EditorTestKit.NewDoc(clock, "a");
+
+        autosave.Tick(Key, doc, dirty: true, force: true);
+
+        RecoveryEntry entry = Assert.Single(autosave.ListRecovery());
+        Assert.Equal(clock.UtcNow, entry.SavedAt);
+        string localStamp = clock.UtcNow.ToLocalTime().ToString("yyyy-MM-dd_HH-mm-ss-fff", System.Globalization.CultureInfo.InvariantCulture);
+        Assert.Contains("_" + localStamp + "_", System.IO.Path.GetFileName(entry.Path), StringComparison.Ordinal);
+    }
+
+    // A key may contain '_' (theme key 2Future_HUD).
+    [Fact]
+    public void Recovery_KeyWithUnderscore_IsListedFoundAndDiscarded()
+    {
+        const string key = "2Future_HUD";
+        var clock = new FakeClock();
+        var fs = new FakeEditorFileSystem();
+        var autosave = new AutosaveService(fs, clock, RecoveryFolder);
+        var doc = EditorTestKit.NewDoc(clock, "a");
+        doc.Model.Name = key;
+
+        autosave.Tick(key, doc, dirty: true, force: true);
+
+        RecoveryEntry entry = Assert.Single(autosave.ListRecovery());
+        Assert.Equal(key, entry.RecoveryKey);
+        Assert.Equal(entry.Path, Assert.Single(autosave.RecoveryFiles(key)));
+
+        autosave.Discard(key);
+        Assert.Empty(fs.Files);
+    }
+
+    [Fact]
+    public void Recovery_KeyWithUnderscore_KeepTotalIsEnforced()
+    {
+        const string key = "2Future_HUD";
+        var clock = new FakeClock();
+        var fs = new FakeEditorFileSystem();
+        var autosave = new AutosaveService(fs, clock, RecoveryFolder);
+        var doc = EditorTestKit.NewDoc(clock, "a");
+        doc.Model.Name = key;
+
+        for (int i = 0; i < 5; i++)
+        {
+            autosave.Tick(key, doc, dirty: true, force: true);
+            clock.Advance(AutosaveService.Interval);
+        }
+
+        Assert.Equal(AutosaveService.KeepTotal, fs.Files.Count);
+        Assert.Equal(AutosaveService.KeepTotal, autosave.RecoveryFiles(key).Count);
+    }
+
+    [Theory]
+    [InlineData("theme_2026-11-15_10-00-00-000_.otheme")]
+    [InlineData("theme_2026-11-15_10-00-00-000.otheme")]
+    [InlineData("theme_2026-13-45_10-00-00-000_key.otheme")]
+    [InlineData("theme_2026-11-15_10-00-00_2Future_HUD.otheme")]
+    [InlineData("theme.otheme")]
+    public void Recovery_MalformedName_IsIgnored(string fileName)
+    {
+        var clock = new FakeClock();
+        var fs = new FakeEditorFileSystem();
+        fs.Files[System.IO.Path.Combine(RecoveryFolder, fileName)] = EditorTestKit.SaveBytes(EditorTestKit.NewDoc(clock, "a"));
+        var autosave = new AutosaveService(fs, clock, RecoveryFolder);
+
+        Assert.Empty(autosave.ListRecovery());
+    }
 }

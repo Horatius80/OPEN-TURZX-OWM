@@ -88,26 +88,30 @@ internal static class GdiBar
             ? new Gdi.Rectangle(reverse ? area.Right - start - size : area.Left + start, area.Top, size, area.Height)
             : new Gdi.Rectangle(area.Left, reverse ? area.Bottom - start - size : area.Top + start, area.Width, size);
 
+        bool hasSegments = e.Segments is not null;
+        int segLen = 0, segGap = 0;
+        if (e.Segments is { } seg)
+        {
+            bool legacyDefault = seg.Length <= 0 && seg.Gap <= 0;
+            segLen = seg.Length > 0 ? seg.Length : 10;
+            segGap = legacyDefault ? 2 : Math.Max(0, seg.Gap);
+        }
+        int segStep = segLen + segGap;
+
         int pad = Math.Max(border, e.KnobSize) + 2;
         return GdiShapeLayer.Draw(-pad, -pad, box.Width + 2 * pad, box.Height + 2 * pad, g =>
         {
             var inflated = Gdi.Rectangle.Inflate(box, border, border);
-            if (e.TrackVisible && e.TrackFilled && e.Segments is null)
+            if (e.TrackVisible && e.TrackFilled)
             {
                 using var brush = new Gdi.SolidBrush(trackColour);
-                Fill(g, brush, inflated, radius);
-            }
-            if (e.TrackVisible && e.Segments is { Length: > 0 } track)
-            {
-                using var brush = new Gdi.SolidBrush(trackColour);
-                using var pen = new Gdi.Pen(trackColour, 1);
-                int total = length + 2 * border;
-                int step = track.Length + (track.Gap > 0 ? track.Gap : 2);
-                for (int a = 0; a < total; a += step)
+                if (!hasSegments)
                 {
-                    Gdi.Rectangle block = Along(inflated, a, Math.Min(track.Length, total - a));
-                    if (e.TrackFilled) g.FillRectangle(brush, block);
-                    else g.DrawRectangle(pen, block);
+                    Fill(g, brush, inflated, radius);
+                }
+                else
+                {
+                    FillSegments(g, brush, box, length, segLen, segStep, radius, Along);
                 }
             }
 
@@ -119,22 +123,18 @@ internal static class GdiBar
                     using var brush = new LinearGradientBrush(filled, Gdi.Color.FromArgb(255, fillColour),
                         Gdi.Color.FromArgb(255, Colour(gradient.To, 255)),
                         horizontal ? LinearGradientMode.Vertical : LinearGradientMode.Horizontal);
-                    Fill(g, brush, filled, radius);
+                    if (hasSegments)
+                        FillSegments(g, brush, box, fill, segLen, segStep, radius, Along);
+                    else
+                        Fill(g, brush, filled, radius);
                 }
                 else
                 {
                     using var brush = new Gdi.SolidBrush(fillColour);
-                    if (e.Segments is { } segments)
-                    {
-                        int blockLength = segments.Length > 0 ? segments.Length : 10;
-                        int step = blockLength + (segments.Gap > 0 ? segments.Gap : 2);
-                        for (int a = 0; a < fill; a += step)
-                            g.FillRectangle(brush, Along(box, a, Math.Min(blockLength, fill - a)));
-                    }
+                    if (hasSegments)
+                        FillSegments(g, brush, box, fill, segLen, segStep, radius, Along);
                     else
-                    {
                         Fill(g, brush, filled, radius);
-                    }
                 }
             }
 
@@ -169,6 +169,45 @@ internal static class GdiBar
     // A stored alpha of 0 counts as opaque.
     private static Gdi.Color Colour(string colour, int alpha) =>
         Gdi.Color.FromArgb(unchecked((int)ShapeColour.Of(colour, alpha == 0 ? 255 : alpha)));
+
+    private static void FillSegments(Gdi.Graphics g, Gdi.Brush brush, Gdi.Rectangle box, int span, int segLen, int segStep, int radius,
+        Func<Gdi.Rectangle, int, int, Gdi.Rectangle> along)
+    {
+        if (span <= 0 || segLen <= 0) return;
+        // Gap == 0 means touching segments: draw one continuous fill to avoid half-pixel AA seams.
+        if (segStep <= segLen)
+        {
+            Gdi.Rectangle full = along(box, 0, span);
+            if (radius > 0)
+            {
+                var state = g.Save();
+                using GraphicsPath clip = Rounded(box, radius);
+                g.SetClip(clip, CombineMode.Intersect);
+                g.FillRectangle(brush, full);
+                g.Restore(state);
+            }
+            else
+            {
+                g.FillRectangle(brush, full);
+            }
+            return;
+        }
+
+        if (radius > 0)
+        {
+            var state = g.Save();
+            using GraphicsPath clip = Rounded(box, radius);
+            g.SetClip(clip, CombineMode.Intersect);
+            for (int a = 0; a < span; a += segStep)
+                g.FillRectangle(brush, along(box, a, Math.Min(segLen, span - a)));
+            g.Restore(state);
+        }
+        else
+        {
+            for (int a = 0; a < span; a += segStep)
+                g.FillRectangle(brush, along(box, a, Math.Min(segLen, span - a)));
+        }
+    }
 
     private static void Fill(Gdi.Graphics g, Gdi.Brush brush, Gdi.Rectangle rect, int radius)
     {

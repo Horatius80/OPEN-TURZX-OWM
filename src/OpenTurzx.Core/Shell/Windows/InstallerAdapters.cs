@@ -177,6 +177,9 @@ public sealed class ShellLinkCreator : IShortcutCreator
     private const int PathChars = 1024;
 
     public void Create(string shortcutPath, string targetPath, string arguments, string workingDirectory)
+        => Create(shortcutPath, targetPath, arguments, workingDirectory, null);
+
+    public void Create(string shortcutPath, string targetPath, string arguments, string workingDirectory, string? iconPath)
     {
         var obj = new ShellLinkCoClass();
         try
@@ -185,8 +188,8 @@ public sealed class ShellLinkCreator : IShortcutCreator
             link.SetPath(targetPath);
             link.SetArguments(arguments ?? string.Empty);
             link.SetWorkingDirectory(workingDirectory ?? string.Empty);
-            link.SetIconLocation(targetPath, 0);
-            link.SetDescription("OpenTURZX");
+            link.SetIconLocation(string.IsNullOrWhiteSpace(iconPath) ? targetPath : iconPath, 0);
+            link.SetDescription(string.IsNullOrWhiteSpace(iconPath) ? "OpenTURZX" : "OpenTURZX Editor");
             var dir = Path.GetDirectoryName(shortcutPath);
             if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
             ((IPersistFileW)obj).Save(shortcutPath, true);

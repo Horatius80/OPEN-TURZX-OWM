@@ -92,6 +92,8 @@
     <SolidColorBrush x:Key="S18.Br.FFE3E8F2" Color="#FF383838"/>
     <SolidColorBrush x:Key="S27.Br.ItemSel" Color="#FF1A5091"/>
     <SolidColorBrush x:Key="S18.Br.BtnFill" po:Freeze="True" Color="#FF2A5FA8"/>
+    <SolidColorBrush x:Key="S18.Br.BtnHover" po:Freeze="True" Color="#FF3672C2"/>
+    <SolidColorBrush x:Key="S18.Br.BtnPress" po:Freeze="True" Color="#FF1C4378"/>
     <SolidColorBrush x:Key="S18.Br.BtnText" Color="#FFF2F4F8"/>
     <SolidColorBrush x:Key="S18.Br.BtnOffFill" Color="#FF2F4A68"/>
     <SolidColorBrush x:Key="S18.Br.BtnOffText" Color="#FF6F7F98"/>

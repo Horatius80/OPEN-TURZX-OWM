@@ -7,11 +7,16 @@
         <ResourceDictionary.MergedDictionaries><ResourceDictionary Source="/OpenTURZX;component/Themes/CheckS21.xaml"/></ResourceDictionary.MergedDictionaries>
         <Style x:Key="S20.Focus"><Setter Property="Control.Template"><Setter.Value><ControlTemplate><Rectangle Margin="1" StrokeThickness="1" SnapsToDevicePixels="True" Stroke="{DynamicResource Tok.Accent}"/></ControlTemplate></Setter.Value></Setter></Style>
         <Style x:Key="S20.Btn" TargetType="Button">
-            <Setter Property="Foreground" Value="{DynamicResource S18.Br.BtnText}"/><Setter Property="FontSize" Value="22"/>
+            <Setter Property="Foreground" Value="{DynamicResource S18.Br.BtnText}"/><Setter Property="FontSize" Value="22"/><Setter Property="Cursor" Value="Hand"/>
             <Setter Property="FocusVisualStyle" Value="{StaticResource S20.Focus}"/>
             <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
-                <Border x:Name="Bd" Background="{DynamicResource S18.Br.BtnOffFill}" CornerRadius="4"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
-                <ControlTemplate.Triggers><Trigger Property="IsEnabled" Value="True"><Setter TargetName="Bd" Property="Background" Value="{DynamicResource S18.Br.BtnFill}"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter Property="Foreground" Value="{DynamicResource S18.Br.BtnOffText}"/></Trigger></ControlTemplate.Triggers>
+                <Border x:Name="Bd" Background="{DynamicResource S18.Br.BtnOffFill}" CornerRadius="4"><ContentPresenter x:Name="Cp" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                <ControlTemplate.Triggers>
+                    <Trigger Property="IsEnabled" Value="True"><Setter TargetName="Bd" Property="Background" Value="{DynamicResource S18.Br.BtnFill}"/></Trigger>
+                    <MultiTrigger><MultiTrigger.Conditions><Condition Property="IsEnabled" Value="True"/><Condition Property="IsMouseOver" Value="True"/></MultiTrigger.Conditions><Setter TargetName="Bd" Property="Background" Value="{DynamicResource S18.Br.BtnHover}"/></MultiTrigger>
+                    <MultiTrigger><MultiTrigger.Conditions><Condition Property="IsEnabled" Value="True"/><Condition Property="IsPressed" Value="True"/></MultiTrigger.Conditions><Setter TargetName="Bd" Property="Background" Value="{DynamicResource S18.Br.BtnPress}"/><Setter TargetName="Cp" Property="RenderTransform"><Setter.Value><TranslateTransform Y="1"/></Setter.Value></Setter></MultiTrigger>
+                    <Trigger Property="IsEnabled" Value="False"><Setter Property="Foreground" Value="{DynamicResource S18.Br.BtnOffText}"/><Setter Property="Cursor" Value="Arrow"/></Trigger>
+                </ControlTemplate.Triggers>
             </ControlTemplate></Setter.Value></Setter>
         </Style>
         <Style x:Key="S20.Combo" TargetType="ComboBox">

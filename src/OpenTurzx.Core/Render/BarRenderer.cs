@@ -33,8 +33,9 @@ internal static class BarRenderer
         uint trackC = WithAlpha(Raster.ParseColour(e.TrackColor), e.TrackAlpha);
         uint fillC = WithAlpha(Raster.ParseColour(e.FillColor), e.FillAlpha);
         uint gradTo = e.Gradient is null ? fillC : WithAlpha(Raster.ParseColour(e.Gradient.To), e.FillAlpha);
+        bool legacyDefault = e.Segments is { Length: <= 0, Gap: <= 0 };
         int segLen = e.Segments is null ? 0 : (e.Segments.Length > 0 ? e.Segments.Length : 10);
-        int segGap = e.Segments is null ? 0 : (e.Segments.Length > 0 ? Math.Max(0, e.Segments.Gap) : (e.Segments.Gap > 0 ? e.Segments.Gap : 2));
+        int segGap = e.Segments is null ? 0 : (legacyDefault ? 2 : Math.Max(0, e.Segments.Gap));
 
         // Axis coordinate a (0..L-1) measured from the fill start end.
         bool InBlock(int a) => segLen <= 0 || (a >= 0 && a < L && a % (segLen + segGap) < segLen);

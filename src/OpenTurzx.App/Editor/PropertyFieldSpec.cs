@@ -51,8 +51,8 @@ public static class PropertyFieldSpec
         I("binding.max", 1, int.MaxValue),
         I("thickness", e => (1, Math.Max(1, ((OpenRingElement)e).Diameter))),
         N("startAngle", 0, 356.4), N("sweep", 0, 360),
-        N("segments.arc", e => (0, ((OpenRingElement)e).Diameter)),
-        N("segments.gap", e => (0, ((OpenRingElement)e).Diameter)),
+        N("segments.arc", 0, 360),
+        N("segments.gap", 0, 360),
         C("roundCaps"), C("segments"), C("gradient"), C("thresholds"), C("reverse"), C("trackVisible"), C("border"),
     };
 
@@ -306,14 +306,14 @@ public static class PropertyFieldSpec
     {
         if (s_lastRingSegments.TryGetValue(id, out var last))
             return new OpenRingSegments { Arc = last.Arc, Gap = last.Gap };
-        return new OpenRingSegments();
+        return new OpenRingSegments { Arc = 15, Gap = 4 };
     }
 
     private static OpenBarSegments RestoreBarSegments(string id)
     {
         if (s_lastBarSegments.TryGetValue(id, out var last))
             return new OpenBarSegments { Length = last.Length, Gap = last.Gap };
-        return new OpenBarSegments();
+        return new OpenBarSegments { Length = 10, Gap = 2 };
     }
 
     private static object? Get(object root, string path)

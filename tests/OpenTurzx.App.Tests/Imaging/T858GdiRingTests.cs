@@ -165,15 +165,41 @@ public class T858GdiRingTests
     }
 
     [Fact]
-    public void Default_segments_have_no_track()
+    public void Default_segments_draw_aligned_track_and_fill_blocks()
     {
         var e = Ring();
         e.TrackVisible = true;
         e.Segments = new OpenRingSegments();
         AssertSame(Reference(g =>
         {
+            for (double off = 0; off < 360; off += 19)
+                Arc(g, TrackC, (float)(-90 + off), (float)Math.Min(15, 360 - off));
             foreach (var (start, sweep) in new[] { (-90, 15), (-71, 15), (-52, 15), (-33, 15), (-14, 14) })
                 Arc(g, FillC, start, sweep);
+        }), Placed(e, 0.25));
+    }
+
+    [Fact]
+    public void Segments_zero_gap_has_no_forced_gap()
+    {
+        var e = Ring();
+        e.Segments = new OpenRingSegments { Arc = 10, Gap = 0 };
+        AssertSame(Reference(g => Arc(g, FillC, -90, 90)), Placed(e, 0.25));
+    }
+
+    [Fact]
+    public void Reverse_segments_align_track_and_fill()
+    {
+        var e = Ring();
+        e.Reverse = true;
+        e.TrackVisible = true;
+        e.Segments = new OpenRingSegments { Arc = 10, Gap = 5 };
+        AssertSame(Reference(g =>
+        {
+            for (double off = 0; off < 360; off += 15)
+                Arc(g, TrackC, (float)(270 - off - Math.Min(10, 360 - off)), (float)Math.Min(10, 360 - off));
+            for (double off = 0; off < 90; off += 15)
+                Arc(g, FillC, (float)(270 - off - Math.Min(10, 90 - off)), (float)Math.Min(10, 90 - off));
         }), Placed(e, 0.25));
     }
 

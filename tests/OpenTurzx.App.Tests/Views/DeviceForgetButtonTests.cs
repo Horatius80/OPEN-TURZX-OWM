@@ -407,6 +407,7 @@ public class DeviceForgetButtonTests
         var (window, _, _) = ShowDevices(ui, ThreeRows(), new FakeDialogService());
         ui.Invoke(() =>
         {
+            SelectRow(window, 1);
             var icon = (Button)Icon(Row(window, 1), EditorId);
             ((IInvokeProvider)new ButtonAutomationPeer(icon).GetPattern(PatternInterface.Invoke)!).Invoke();
             window.Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
@@ -417,6 +418,136 @@ public class DeviceForgetButtonTests
             Assert.Equal(159, InRail(window, icon).X);
             Assert.InRange(m.X - at.X, 4, 6);
             Assert.InRange(m.Y - at.Y, 1, 5);
+            return true;
+        });
+    }
+
+    // Selects a rail row as a user click does (ListBox selection -> RailView.DeviceSelected) and settles layout.
+    private static void SelectRow(Window window, int row)
+    {
+        RailList(window).SelectedIndex = row;
+        Settle(window);
+        Assert.Equal(row, RailList(window).SelectedIndex);
+    }
+
+    private static void Settle(Window window)
+    {
+        window.Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+        window.UpdateLayout();
+    }
+
+    private static OpenTurzx.App.Views.RailView Rail(Window window) => (OpenTurzx.App.Views.RailView)RailOf(window);
+
+    private static bool MenuOpen(Window window) => ((ShellModel)window.DataContext).Themes.EditMenuOpen;
+
+    private static void RaiseClick(Window window, int row, string id)
+    {
+        ((Button)Icon(Row(window, row), id)).RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+        Settle(window);
+    }
+
+    private static void AssertIconsEnabledOnlyOn(Window window, int selected)
+    {
+        for (var row = 0; row < 3; row++)
+        {
+            Assert.Equal(row == selected, Icon(Row(window, row), EditorId).IsEnabled);
+            Assert.Equal(row == selected, Icon(Row(window, row), RenameId).IsEnabled);
+        }
+    }
+
+    // User decision 2026-12-30: editor and rename icons work only on the selected rail row.
+    [Fact]
+    public void EditorAndRename_AreEnabledOnlyOnSelectedRow()
+    {
+        using var ui = new UiSession();
+        var (window, _, _) = ShowDevices(ui, ThreeRows(), new FakeDialogService());
+        ui.Invoke(() =>
+        {
+            SelectRow(window, 0);
+            AssertIconsEnabledOnlyOn(window, 0);
+            SelectRow(window, 1);
+            AssertIconsEnabledOnlyOn(window, 1);
+            return true;
+        });
+    }
+
+    [Fact]
+    public void EditorAndRename_NothingSelected_AllDisabled()
+    {
+        using var ui = new UiSession();
+        var (window, _, _) = ShowDevices(ui, ThreeRows(), new FakeDialogService());
+        ui.Invoke(() =>
+        {
+            Rail(window).SetSelectedDevice(-1);
+            Settle(window);
+            Assert.Equal(-1, RailList(window).SelectedIndex);
+            AssertIconsEnabledOnlyOn(window, -1);
+            return true;
+        });
+    }
+
+    // RaiseEvent bypasses IsEnabled, so this checks the handler guard itself.
+    [Theory]
+    [InlineData(0, 1)]
+    [InlineData(1, 0)]
+    [InlineData(-1, 0)]
+    [InlineData(-1, 1)]
+    public void ClickOnUnselectedRow_OpensNoMenu_AndRequestsNoRename(int selected, int clicked)
+    {
+        using var ui = new UiSession();
+        var (window, _, _) = ShowDevices(ui, ThreeRows(), new FakeDialogService());
+        ui.Invoke(() =>
+        {
+            ((MainWindow)window).NameDialogShower = _ => { };
+            var renames = new List<int>();
+            Rail(window).RenameRequested += (_, index) => renames.Add(index);
+            if (selected < 0) Rail(window).SetSelectedDevice(-1);
+            else SelectRow(window, selected);
+            Settle(window);
+
+            RaiseClick(window, clicked, EditorId);
+            Assert.False(MenuOpen(window));
+            RaiseClick(window, clicked, RenameId);
+            Assert.Empty(renames);
+            Assert.Equal(selected, RailList(window).SelectedIndex);
+            return true;
+        });
+    }
+
+    // Positive control for the test above: the same raised click does act on the selected row.
+    [Fact]
+    public void ClickOnSelectedRow_OpensMenu_AndRequestsRename()
+    {
+        using var ui = new UiSession();
+        var (window, _, _) = ShowDevices(ui, ThreeRows(), new FakeDialogService());
+        ui.Invoke(() =>
+        {
+            ((MainWindow)window).NameDialogShower = _ => { };
+            var renames = new List<int>();
+            Rail(window).RenameRequested += (_, index) => renames.Add(index);
+            SelectRow(window, 1);
+
+            RaiseClick(window, 1, EditorId);
+            Assert.True(MenuOpen(window));
+            RaiseClick(window, 1, RenameId);
+            Assert.Equal(new[] { 1 }, renames);
+            return true;
+        });
+    }
+
+    [Fact]
+    public void OpenEditMenu_ClosesWhenSelectionIsCleared()
+    {
+        using var ui = new UiSession();
+        var (window, _, _) = ShowDevices(ui, ThreeRows(), new FakeDialogService());
+        ui.Invoke(() =>
+        {
+            SelectRow(window, 0);
+            RaiseClick(window, 0, EditorId);
+            Assert.True(MenuOpen(window));
+            Rail(window).SetSelectedDevice(-1);
+            Settle(window);
+            Assert.False(MenuOpen(window));
             return true;
         });
     }

@@ -315,6 +315,7 @@ internal sealed class MainWindowHost : IMainWindowHost
     private DeviceSessionManager? _sessions;
     private DeviceSessionConfigProvider? _configProvider;
     private IDeviceFileOps? _fileOps;
+    private Action<System.Windows.ReasonSessionEnding>? _noteSessionEnding;
     private OpenTurzx.Core.Logging.RollingLog? _appLog;
     private IDisposable? _unitsWire;
     private OpenTurzx.App.ViewModels.IDebounceScheduler? _settingsDebounce;
@@ -367,7 +368,7 @@ internal sealed class MainWindowHost : IMainWindowHost
             devices is null ? null : new DevicesJsonDeviceSettingsStore(settingsDir, devices.ConfigProvider),
             devices is null ? null : new SessionLiveDeviceSink(devices.Runtime, devices.Sessions, settingsDir, devices.Log),
             devices?.Weather?.Source, devices?.Weather?.Service, devices?.HelperLauncher,
-            new EngineInfoSource(devices?.Engine)) { _fileOps = devices is null ? null : new DeviceFileOpsAdapter(id => devices.Runtime.TryGetLink(id, out OpenTurzx.Core.Frames.IDeviceLink l) ? OpenTurzx.Core.Frames.LinkSeams.Find<OpenTurzx.Core.Transports.IDeviceFileLink>(l) : null), _configProvider = devices?.ConfigProvider, _sessions = devices?.Sessions, _appLog = devices?.Log, _settingsDebounce = settingsDebounce, _openEditor = openEditor, _devices = devices, _restarter = restarter };
+            new EngineInfoSource(devices?.Engine)) { _fileOps = devices is null ? null : new DeviceFileOpsAdapter(id => devices.Runtime.TryGetLink(id, out OpenTurzx.Core.Frames.IDeviceLink l) ? OpenTurzx.Core.Frames.LinkSeams.Find<OpenTurzx.Core.Transports.IDeviceFileLink>(l) : null), _configProvider = devices?.ConfigProvider, _sessions = devices?.Sessions, _appLog = devices?.Log, _settingsDebounce = settingsDebounce, _openEditor = openEditor, _devices = devices, _restarter = restarter, _noteSessionEnding = devices is null ? null : devices.NoteSessionEnding };
 
     public MainWindowHost(string settingsDir, string language, bool noActivate, OpenTurzx.App.ViewModels.IAutostartController? autostart = null, IDeviceSource? deviceSource = null, bool useRealLibrary = false, IFpsStatusSource? fpsStatus = null,
         IDeviceSettingsStore? detailStore = null, ILiveDeviceSink? detailSink = null, IWeatherStateSource? weatherSource = null,
@@ -669,7 +670,7 @@ internal sealed class MainWindowHost : IMainWindowHost
         }
         EventHandler onProcessExit = (_, _) => FlushNow();
         System.Windows.ExitEventHandler onAppExit = (_, _) => FlushNow();
-        System.Windows.SessionEndingCancelEventHandler onSessionEnd = (_, _) => { FlushNow(); OpenTurzx.App.App.CloseAllEditorsOnExit(w); OpenTurzx.App.AppBootstrap.SessionEndExit(OpenTurzx.App.AppBootstrap.Lifecycle, System.TimeSpan.FromSeconds(3)); };
+        System.Windows.SessionEndingCancelEventHandler onSessionEnd = (_, e) => { _noteSessionEnding?.Invoke(e.ReasonSessionEnding); FlushNow(); OpenTurzx.App.App.CloseAllEditorsOnExit(w); OpenTurzx.App.AppBootstrap.SessionEndExit(OpenTurzx.App.AppBootstrap.Lifecycle, System.TimeSpan.FromSeconds(3)); };
         AppDomain.CurrentDomain.ProcessExit += onProcessExit;
         var app = System.Windows.Application.Current;
         if (app is not null) { app.Exit += onAppExit; app.SessionEnding += onSessionEnd; }
@@ -2217,6 +2218,12 @@ internal sealed class ComposedDevices : IDisposable, IDeviceRuntime
     public bool EnableBootServiceHandoff { get; internal set; }
     private volatile bool _releasedForLock;
     internal void SetStartedLocked(bool locked) => _releasedForLock = locked;
+    // Test seam: every RELEASE to the BootService goes through here.
+    internal Action<string> ReleaseDisplay { get; set; } = mode => BootServiceClient.Release(mode);
+    // Logoff leaves the panel to the service (logo + clock on the sign-in screen); shutdown and Exit turn it off.
+    private volatile bool _loggingOff;
+    internal void NoteSessionEnding(System.Windows.ReasonSessionEnding reason) => _loggingOff = reason == System.Windows.ReasonSessionEnding.Logoff;
+    private string ExitReleaseMode => _loggingOff ? "standby" : "off";
 
     public ComposedDevices(DeviceRuntime runtime, DeviceSessionManager sessions, IDisposable? extra = null, IDisposable? more = null)
     {
@@ -2242,7 +2249,7 @@ internal sealed class ComposedDevices : IDisposable, IDeviceRuntime
                 Task.Run(async () =>
                 {
                     try { await Runtime.ReleaseAsync(false, CancellationToken.None).ConfigureAwait(false); } catch { }
-                    BootServiceClient.Release("standby");
+                    ReleaseDisplay("standby");
                 });
             }
             else if (e.Reason is Microsoft.Win32.SessionSwitchReason.SessionUnlock
@@ -2343,10 +2350,10 @@ internal sealed class ComposedDevices : IDisposable, IDeviceRuntime
     public async Task ReleaseAsync(bool forceOff, CancellationToken ct)
     {
         Sessions.Dispose();
-        try { await Runtime.ReleaseAsync(forceOff, ct).ConfigureAwait(false); }
+        try { await Runtime.ReleaseAsync(forceOff && !_loggingOff, ct).ConfigureAwait(false); }
         finally
         {
-            if (EnableBootServiceHandoff) BootServiceClient.Release("off");
+            if (EnableBootServiceHandoff) ReleaseDisplay(ExitReleaseMode);
             Finish();
         } // pipe EXIT / tray Exit reach here and never call Dispose: write "app stop", flush the log.
     }
@@ -2370,7 +2377,7 @@ internal sealed class ComposedDevices : IDisposable, IDeviceRuntime
     {
         Sessions.Dispose();
         try { Runtime.ReleaseAsync(false, CancellationToken.None).GetAwaiter().GetResult(); } catch (Exception) { }
-        if (EnableBootServiceHandoff) BootServiceClient.Release("off");
+        if (EnableBootServiceHandoff) ReleaseDisplay(ExitReleaseMode);
         Finish();
     }
 }

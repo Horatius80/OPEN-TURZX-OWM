@@ -568,12 +568,21 @@ public class DevicePageS18Tests
     public void EditMenu_FollowsClickedTrigger_Row2()
     {
         using var ui = new UiSession();
-        var s = Render(ui, SeededStore(), new FakeLiveDeviceSink(), ThemeMode.Light, 2);
+        var store = SeededStore();
+        store.Seed("dev-2", store.Load(DeviceId)); // selecting row 2 loads its settings
+        var s = Render(ui, store, new FakeLiveDeviceSink(), ThemeMode.Light, 2);
         ui.Invoke(() =>
         {
             var triggers = Walk((FrameworkElement)s.Win.Content).OfType<FrameworkElement>()
                 .Where(e => AutomationProperties.GetAutomationId(e) == "DevDetail.EditMenu.Trigger").ToList();
             Assert.Equal(2, triggers.Count);
+            // The editor icon is active only on the selected rail row: select row 2 as a click does.
+            var railList = (ListBox)Need(s, "Rail.DeviceList");
+            railList.SelectedIndex = 1;
+            s.Win.Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+            s.Win.UpdateLayout();
+            Assert.Equal(1, railList.SelectedIndex);
+            Assert.True(triggers[1].IsEnabled);
             var t2 = ScreenRect(triggers[1], s.Win);
             var t1 = ScreenRect(triggers[0], s.Win);
             ((System.Windows.Controls.Primitives.ButtonBase)triggers[1]).RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));

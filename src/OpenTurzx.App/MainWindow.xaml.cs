@@ -688,7 +688,9 @@ public partial class MainWindow : System.Windows.Window
         }
         else if (Shell is { } sh && sh.Devices.Rows.Count > 0)
         {
-            Rail.SetSelectedDevice(Math.Max(0, DeviceListBox.SelectedIndex));
+            // Highlight the model's selected device (rail picks never touch DeviceListBox); row 0 when nothing is selected.
+            var rows = sh.Devices.Rows;
+            Rail.SetSelectedDevice(Enumerable.Range(0, rows.Count).FirstOrDefault(i => rows[i].Id == sh.Devices.SelectedDeviceId));
         }
         SetHeaderText(page);
         UpdateLayout();

@@ -22,12 +22,14 @@
                     <Grid x:Name="Root" Background="Transparent">
                         <Border x:Name="Hv" IsHitTestVisible="False" Opacity="0" motion:UiMotion.FadeOpacity="0" Background="{DynamicResource Rail.Overlay.Low}"/>
                         <Border x:Name="Foc" IsHitTestVisible="False" Opacity="0" motion:UiMotion.FadeOpacity="0" Background="{DynamicResource Rail.Overlay.Mid}"/>
+                        <Border x:Name="Prs" IsHitTestVisible="False" Visibility="Collapsed" Background="{DynamicResource Rail.Overlay.High}"/>
                         <Border x:Name="Marker" Width="3" Height="20" CornerRadius="1.5" Margin="25,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center" Visibility="Collapsed" Background="{DynamicResource Rail.Ink}"/>
-                        <ContentPresenter Margin="60,0,0,0" VerticalAlignment="Center"/>
+                        <ContentPresenter x:Name="Cp" Margin="60,0,0,0" VerticalAlignment="Center"/>
                     </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="Tag" Value="Active"><Setter TargetName="Marker" Property="Visibility" Value="Visible"/></Trigger>
                         <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Hv" Property="motion:UiMotion.FadeOpacity" Value="1"/></Trigger>
+                        <Trigger Property="IsPressed" Value="True"><Setter TargetName="Prs" Property="Visibility" Value="Visible"/><Setter TargetName="Cp" Property="RenderTransform"><Setter.Value><TranslateTransform Y="1"/></Setter.Value></Setter></Trigger>
                         <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Hv" Property="motion:UiMotion.FadeOpacity" Value="0"/><Setter TargetName="Foc" Property="motion:UiMotion.FadeOpacity" Value="1"/></Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -58,11 +60,13 @@
             <Setter Property="Template"><Setter.Value>
                 <ControlTemplate TargetType="Button">
                     <Border x:Name="Bg" Background="{TemplateBinding Background}" CornerRadius="3">
-                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        <ContentPresenter x:Name="Cp" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bg" Property="Background" Value="{DynamicResource Rail.Overlay.Mid}"/></Trigger>
+                        <Trigger Property="IsPressed" Value="True"><Setter TargetName="Bg" Property="Background" Value="{DynamicResource Rail.Overlay.High}"/><Setter TargetName="Cp" Property="RenderTransform"><Setter.Value><TranslateTransform Y="1"/></Setter.Value></Setter></Trigger>
                         <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Bg" Property="Background" Value="{DynamicResource Rail.Overlay.High}"/></Trigger>
+                        <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.35"/><Setter Property="Cursor" Value="Arrow"/></Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value></Setter>
@@ -162,8 +166,10 @@
                         <TextBlock Text="{Binding Name}" FontFamily="{DynamicResource BodyFontRegular}" FontSize="16" Foreground="{DynamicResource Rail.Ink}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                                    ToolTip="{Binding StateKey, Converter={StaticResource StateTextC}}"/>
                         <Button Grid.Column="2" Style="{StaticResource RailSmallButton}" FontFamily="{DynamicResource Font.SystemIcons}" FontSize="20" Content="&#xE8AC;" Click="OnRenameClick"
+                                IsEnabled="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}"
                                 AutomationProperties.AutomationId="Rail.Device.Rename"/>
                         <local:RailNavButton x:Name="EditTrigger" Grid.Column="1" Style="{StaticResource RailSmallButton}" FontFamily="{DynamicResource Font.SystemIcons}" FontSize="19" Content="&#xE932;" Click="OnEditorClick"
+                                IsEnabled="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}"
                                 AutomationProperties.AutomationId="DevDetail.EditMenu.Trigger"/>
                         <Button Grid.Column="3" FontFamily="{DynamicResource Font.SystemIcons}" FontSize="19" Click="OnForgetClick"
                                 ToolTip="{Binding DataContext[dlg.confirm.forget.title], RelativeSource={RelativeSource AncestorType=ListBox}}"

@@ -42,9 +42,19 @@ public sealed class EditorShortcutNoticeTests
         var shown = new List<(string, string)>();
         var loc = Loc();
         var notice = MainWindowHost.BuildEditorNotice(loc, (t, m) => shown.Add((t, m)));
+        // Temp icon folder: the test must never write the user's %LOCALAPPDATA%\OpenTURZX\editor.ico.
+        var iconDir = Path.Combine(Path.GetTempPath(), "openturzx-notice-" + Guid.NewGuid().ToString("N"));
         var sa = new ShellActions(new P(), new L(), new W(), new U(), new S(), "s", "l",
-            shortcuts: new Creator { Throw = fail }, exePath: () => @"C:\a\app.exe", desktopDir: () => @"C:\d", notice: notice);
-        sa.CreateEditorShortcut();
+            shortcuts: new Creator { Throw = fail }, exePath: () => @"C:\a\app.exe", desktopDir: () => @"C:\d", notice: notice,
+            iconDir: () => iconDir);
+        try
+        {
+            sa.CreateEditorShortcut();
+        }
+        finally
+        {
+            if (Directory.Exists(iconDir)) Directory.Delete(iconDir, recursive: true);
+        }
         return shown;
     }
 

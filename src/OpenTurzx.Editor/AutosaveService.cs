@@ -247,33 +247,24 @@ public sealed class AutosaveService(IEditorFileSystem fileSystem, IEditorClock c
         key = string.Empty;
         at = default;
         // Pattern: <name>_<yyyy-MM-dd_HH-mm-ss-fff>_<key>
-        // The key must not contain '_' (MapKey hashes path keys but plain keys keep underscores).
-        // So the last '_' separates the stamp from the key.
-        int lastUnderscore = stem.LastIndexOf('_');
-        if (lastUnderscore < 0)
-        {
-            return false;
-        }
-        key = stem[(lastUnderscore + 1)..];
-        if (string.IsNullOrEmpty(key))
+        // SafeName never emits '_', so the first '_' ends the name; the key may contain '_'.
+        int nameEnd = stem.IndexOf('_');
+        if (nameEnd < 0)
         {
             return false;
         }
         // The stamp is exactly 23 chars: yyyy-MM-dd_HH-mm-ss-fff
         const int stampLen = 23;
-        if (lastUnderscore - stampLen < 1)
+        int keySep = nameEnd + 1 + stampLen; // position of the '_' before the key
+        if (keySep + 1 >= stem.Length || stem[keySep] != '_')
         {
             return false;
         }
-        int stampStart = lastUnderscore - stampLen - 1; // position of the '_' before the stamp
-        if (stem[stampStart] != '_')
-        {
-            return false;
-        }
-        string stamp = stem[(stampStart + 1)..lastUnderscore];
-        // The stamp is local time; store it with offset 0 so ordering stays stable (test machine offset may vary).
+        key = stem[(keySep + 1)..];
+        string stamp = stem[(nameEnd + 1)..keySep];
+        // The stamp is local time (see RecoveryFileName); return the UTC instant.
         if (DateTimeOffset.TryParseExact(stamp, "yyyy-MM-dd_HH-mm-ss-fff", Invariant,
-                DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out DateTimeOffset parsed))
+                DateTimeStyles.AssumeLocal | DateTimeStyles.AdjustToUniversal, out DateTimeOffset parsed))
         {
             at = parsed;
             return true;

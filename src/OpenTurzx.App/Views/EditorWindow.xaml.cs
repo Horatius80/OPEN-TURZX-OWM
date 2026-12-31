@@ -30,6 +30,10 @@ namespace OpenTurzx.App.Views;
 // this class only builds controls, forwards clicks and re-reads the document (S09 palette, S10 text keys).
 public partial class EditorWindow : Window
 {
+    // Autosave recovery folder; app tests point it at a temp folder.
+    internal static string DefaultRecoveryFolder { get; set; } =
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "OpenTURZX", "recovery");
+
     private readonly Dictionary<string, ToggleButton> _layerToggles = new(StringComparer.Ordinal);
     private readonly Dictionary<string, ToggleButton> _layerLockToggles = new(StringComparer.Ordinal);
     private string? _layersSignature;
@@ -85,8 +89,7 @@ public partial class EditorWindow : Window
             id => ExtraSensorValueLookup?.Invoke(id),
             () => SupportedHardwareKeysSource?.Invoke());
         _recoveryKey = themeKey ?? "new-" + Guid.NewGuid().ToString("N");
-        _autosave = new AutosaveService(_fs, new SystemEditorClock(),
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "OpenTURZX", "recovery"));
+        _autosave = new AutosaveService(_fs, new SystemEditorClock(), DefaultRecoveryFolder);
         _vm = new EditorViewModel(document, new ClipboardService(new WpfClipboardStore()), new SaveService(_fs, _autosave), _view, themeKey ?? string.Empty);
         _vm.GeometryContext = GeometryContext;
         _vm.ActionRequested += OnVmAction;
