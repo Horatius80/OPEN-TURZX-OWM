@@ -42,6 +42,42 @@ public class EditorValueRangeTests
         return null;
     }
 
+    // Fields with fixed values are choices, so an invalid value cannot be typed.
+    [Theory]
+    [InlineData("video", "fit", true)]
+    [InlineData("video", "turn", true)]
+    [InlineData("video", "portraitMode", false)]
+    [InlineData("weather", "field", true)]
+    public void FixedValueField_IsAChoice_NotFreeText(string kind, string field, bool list)
+    {
+        using var ui = new UiSession();
+        var window = ui.ShowOffscreen(() =>
+        {
+            var doc = new EditorDocument(new OpenThemeDocument { Name = "Test", Canvas = new OpenCanvas { Width = 320, Height = 240 } }, new FixedClock());
+            var el = ElementFactory.Create(doc, kind) ?? throw new InvalidOperationException(kind);
+            doc.Model.Elements = new List<OpenElement> { el };
+            doc.Selection.SelectOnly(el.Id);
+            var win = new EditorWindow(doc, "t353") { Loc = EnLoc() };
+            win.UpdateLayout();
+            return (Window)win;
+        });
+        ui.Invoke(() =>
+        {
+            var box = Find(window, "Edt.Prop." + field);
+            if (list)
+            {
+                var combo = Assert.IsType<ComboBox>(box);
+                Assert.False(combo.IsEditable);
+                Assert.True(combo.Items.Count > 1);
+            }
+            else
+            {
+                Assert.IsType<CheckBox>(box);
+            }
+            return true;
+        });
+    }
+
     // Types text into the box, presses Enter and returns what the status strip and the box show afterwards.
     private static (string Message, string Before, string After, bool Edited) Commit(string? kind, string field, string text)
     {
@@ -106,10 +142,6 @@ public class EditorValueRangeTests
     // T680: non-numeric text that fails to parse is reported like an unparsable number.
     [Theory]
     [InlineData("image", "source", "nosuchasset")]
-    [InlineData("video", "fit", "diagonal")]
-    [InlineData("video", "turn", "45")]
-    [InlineData("video", "portraitMode", "maybe")]
-    [InlineData("weather", "field", "pressure")]
     [InlineData("label", "font.fontAsset", "nosuchfont")]
     [InlineData(null, "name", "")]
     public void InvalidNonNumericText_ShowsMessage_AndKeepsValue(string? kind, string field, string text)
@@ -121,7 +153,6 @@ public class EditorValueRangeTests
     }
 
     [Theory]
-    [InlineData("video", "fit", "contain")]
     [InlineData("image", "title", "Logo")]
     public void ValidNonNumericText_IsApplied_WithoutInvalidMessage(string kind, string field, string text)
     {

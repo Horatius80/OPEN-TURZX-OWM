@@ -17,7 +17,9 @@ namespace OpenTurzx.Core.Tests.Shell;
 public sealed class MsgOnBootTests
 {
     private static readonly TimeSpan Settle = TimeSpan.FromMilliseconds(300);
-    private static readonly TimeSpan Limit = TimeSpan.FromSeconds(3);
+    // Upper bound for polling only; a met condition returns at once. The product runs the wait on the thread pool,
+    // which can take several seconds to pick it up while the whole suite is running.
+    private static readonly TimeSpan Limit = TimeSpan.FromSeconds(30);
 
     private sealed class Gate : IInstanceGate
     {

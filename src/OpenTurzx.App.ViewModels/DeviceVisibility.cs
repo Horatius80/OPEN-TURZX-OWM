@@ -105,5 +105,5 @@ public sealed class DeviceVisibilityModel
     public bool IsAllHidden(string card) => _cards.TryGetValue(card, out var c) && c.Total > 0 && c.Hidden == c.Total;
 
     // Placeholders mean "driver missing", not "all fans read 0 RPM".
-    public bool ShowFanPlaceholders(IReadOnlyCollection<SysInfoDeviceCandidate> fans, bool fanSensorsPresent) => !fanSensorsPresent;
+    public bool ShowFanPlaceholders(bool fanSensorsPresent) => !fanSensorsPresent;
 }

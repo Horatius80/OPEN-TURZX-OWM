@@ -284,7 +284,7 @@ public sealed class TelemetryEngine : IDisposable
     internal static int DefaultExtraIntervalMs(string key)
     {
         if (string.IsNullOrEmpty(key)) return 1000;
-        if (key is "cpu.model.full" or "gpu.model.full" or "ram.modules" or "ram.parts" or "net.adapters" or "disk.info")
+        if (key is "cpu.model.full" or "gpu.model.full" or "ram.modules" or "disk.info")
             return 60000;
         if (!key.StartsWith("extra.", StringComparison.OrdinalIgnoreCase)) return 1000;
         string rest = key.Substring(6);

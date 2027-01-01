@@ -199,7 +199,7 @@ public class DevicePageS18ThemeListTests
     }
 
     [Fact]
-    public void MotivyList_LandscapeThumb_240Wide_AspectKept_NameBelowLeftAligned()
+    public void MotivyList_LandscapeThumb_252Wide_AspectKept_NameBelowLeftAligned()
     {
         using var ui = new UiSession();
         var r = Build(ui, Themes);
@@ -212,8 +212,8 @@ public class DevicePageS18ThemeListTests
             var img = thumbs[0];
             var bs0 = (BitmapSource)img.Source;
             var ir = ScreenRect(img, r.Win);
-            Near(ir.Width, 240, 1, "landscape thumb width");
-            Near(ir.Height, 240.0 * bs0.PixelHeight / bs0.PixelWidth, 2, "landscape thumb height keeps aspect");
+            Near(ir.Width, 252, 1, "landscape thumb width");
+            Near(ir.Height, 252.0 * bs0.PixelHeight / bs0.PixelWidth, 2, "landscape thumb height keeps aspect");
             var name = Walk(list).OfType<TextBlock>().First(t => !string.IsNullOrEmpty(t.Text));
             var nr = ScreenRect(name, r.Win);
             Assert.True(nr.Top >= ir.Bottom - 1, $"name top {nr.Top:0.##} must be under thumb bottom {ir.Bottom:0.##}");

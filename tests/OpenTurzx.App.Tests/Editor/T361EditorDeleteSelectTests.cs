@@ -14,6 +14,7 @@ using OpenTurzx.App.Editor.Dialogs;
 using OpenTurzx.App.Editor.Infrastructure;
 using OpenTurzx.App.Tests.Views;
 using OpenTurzx.App.Views;
+using OpenTurzx.Core.Library;
 using OpenTurzx.Core.OpenTheme;
 using OpenTurzx.Editor;
 using Xunit;
@@ -164,10 +165,11 @@ public class T361EditorDeleteSelectTests
     }
 
     [Fact]
-    public void EditorDeleteSelect_LoadTheme_Dialog_AnyFileFromThemesFolder()
+    public void EditorDeleteSelect_LoadTheme_Dialog_ThemeFilesFromLibraryFolder()
     {
-        var themes = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "OpenTURZX", "themes");
-        var expected = Directory.Exists(themes) ? themes : Path.GetTempPath();
+        var themes = LibraryFolders.DefaultThemesDir;
+        var sized = Path.Combine(themes, ThemeLibrary.ResolutionFolderName(320, 240));
+        var expected = Directory.Exists(sized) ? sized : Directory.Exists(themes) ? themes : Path.GetTempPath();
         using var ui = new UiSession();
         var opener = Opener();
         try
@@ -181,7 +183,8 @@ public class T361EditorDeleteSelectTests
                 return (dialog.Filter, dialog.InitialDirectory);
             });
 
-            Assert.Equal("*.*|*.*", filter);
+            const string types = "theme.json;*.openturzx;*.otheme;*.zip;*.turtheme";
+            Assert.Equal(types + "|" + types + "|All files (*.*)|*.*", filter);
             Assert.Equal(expected, folder);
         }
         finally

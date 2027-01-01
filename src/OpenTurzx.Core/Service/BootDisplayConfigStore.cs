@@ -34,6 +34,9 @@ public sealed class BootDisplayConfigStore
         _path = string.IsNullOrWhiteSpace(filePath) ? DefaultPath() : filePath;
     }
 
+    // Optional log seam; warnings are written when the file is damaged or unreadable.
+    public OpenTurzx.Core.Logging.RollingLog? Log { get; init; }
+
     public string FilePath => _path;
 
     public static string DefaultDir() =>
@@ -59,14 +62,38 @@ public sealed class BootDisplayConfigStore
                     RegisteredApps = cfg.RegisteredApps ?? Array.Empty<BootRegisteredApp>(),
                 };
         }
+        catch (JsonException ex)
+        {
+            // Invalid content: keep the old bytes once in <name>.bad, then continue with defaults.
+            KeepBadCopy(ex);
+            return new BootDisplayConfig(RegisteredApps: Array.Empty<BootRegisteredApp>());
+        }
         catch
         {
+            // Cannot be read now: defaults for this call, Save() checks the file again.
             return new BootDisplayConfig(RegisteredApps: Array.Empty<BootRegisteredApp>());
         }
     }
 
+    // Copies the current file to <name>.bad (replacing an older copy) and logs one line. Best effort.
+    private void KeepBadCopy(Exception ex)
+    {
+        try
+        {
+            File.Copy(_path, _path + ".bad", overwrite: true);
+            Log?.Write(OpenTurzx.Core.Logging.LogLevel.Warn, "bootcfg", "damaged config copied to " + _path + ".bad: " + ex.Message);
+        }
+        catch { }
+    }
+
     public void Save(BootDisplayConfig config)
     {
+        // A file that exists but cannot be read now must not be overwritten with defaults.
+        if (File.Exists(_path) && !CanRead())
+        {
+            Log?.Write(OpenTurzx.Core.Logging.LogLevel.Warn, "bootcfg", "save skipped, config unreadable: " + _path);
+            return;
+        }
         var dir = Path.GetDirectoryName(_path);
         if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
         var normalized = config with
@@ -93,6 +120,18 @@ public sealed class BootDisplayConfigStore
         var next = cfg with { RegisteredApps = list };
         Save(next);
         return next;
+    }
+
+    // Claim only saves a new or moved app path. True when something was written.
+    public bool RecordClaim(string? userSid, string? appPath, Func<string, bool> isAllowedPath)
+    {
+        if (string.IsNullOrWhiteSpace(userSid) || string.IsNullOrWhiteSpace(appPath)) return false;
+        var known = Load().RegisteredApps ?? Array.Empty<BootRegisteredApp>();
+        if (known.Any(a => string.Equals(a.UserSid, userSid, StringComparison.OrdinalIgnoreCase)
+                        && string.Equals(a.ExePath, appPath, StringComparison.OrdinalIgnoreCase))) return false;
+        if (!isAllowedPath(appPath)) return false;
+        UpsertApp(userSid, appPath);
+        return true;
     }
 
     // Removes a user's autostart registration; returns the updated config (0 registered apps => ready for uninstall).
@@ -134,6 +173,20 @@ public sealed class BootDisplayConfigStore
             catch { }
         }
         return false;
+    }
+
+    // True when the file is missing (a save may create it) or can be opened for reading right now.
+    private bool CanRead()
+    {
+        try
+        {
+            using var fs = File.Open(_path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+            return true;
+        }
+        catch (FileNotFoundException) { return true; }
+        catch (DirectoryNotFoundException) { return true; }
+        catch (IOException) { return false; }
+        catch (UnauthorizedAccessException) { return false; }
     }
 
     private static int NormalizeRotation(int deg)

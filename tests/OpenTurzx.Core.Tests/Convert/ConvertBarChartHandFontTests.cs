@@ -287,6 +287,31 @@ public class ConvertBarChartHandFontTests
         Assert.Equal(2, back.SplitBlankWidth);
     }
 
+    /// <summary>Spec S05 3.2(1): a file with sub-sections switched off still holds their widths, and they survive.</summary>
+    [Fact]
+    public void C11_BarAndRing_SplitWidthsSurviveWhenSegmentsAreOff()
+    {
+        var bar = (TurthemeStatuBar)StatuBarItem(0) with { UseSubsection = false };
+        var ring = new TurthemeArchBar
+        {
+            TypeName = "ArchBar", DisplayName = "Ring", AcceptDataList = new List<string>(), MData = DataOf("CPULOAD"),
+            ArchWidth = 11, Diameter = 100, Height = 100, TotalAngel = 270, FrontAlpha = 255, BackAlpha = 255,
+            FrontColor = Col(0xFFFF0000), BackColor = Col(0xFF202020),
+            UseBlock = false, SplitBlockWidth = 16, SplitBlankWidth = 5,
+        };
+        ConvertResult toOt = ToOt(BuildTur("4.1.1.2", "Bar", 960, 320, 30, bar, ring));
+        List<TurthemeItem> back = LoadTur(OutputOf(ToTur(OutputOf(toOt)))).Items.ToList();
+
+        TurthemeStatuBar barBack = Assert.Single(back.OfType<TurthemeStatuBar>());
+        Assert.False(barBack.UseSubsection);
+        Assert.Equal(10, barBack.SplitBlockWidth);
+        Assert.Equal(2, barBack.SplitBlankWidth);
+        TurthemeArchBar ringBack = Assert.Single(back.OfType<TurthemeArchBar>());
+        Assert.False(ringBack.UseBlock);
+        Assert.Equal(16, ringBack.SplitBlockWidth);
+        Assert.Equal(5, ringBack.SplitBlankWidth);
+    }
+
     [Fact]
     public void C11_Bar_OtToTur_DirectionAndSegmentsWriteExactTurFields()
     {

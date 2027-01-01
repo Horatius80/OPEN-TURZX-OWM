@@ -63,7 +63,7 @@ public class E05AddDataE2ETests
     private static int UndoDepth(UiSession ui, EditorWindow w) => ui.Invoke(() => w.Document!.History.UndoDepth);
     private static int Count(UiSession ui, EditorWindow w) => ui.Invoke(() => w.Document!.Elements.Count);
     private static int LayerCount(UiSession ui, EditorWindow w) =>
-        ui.Invoke(() => ((ItemsControl)(EditorE2EKit.FindById(w, "Edt.Layers") ?? throw new InvalidOperationException("Edt.Layers"))).Items.Count);
+        ui.Invoke(() => EditorE2EKit.ElementRowCount(w));
     private static string Text(UiSession ui, EditorWindow w, string id) =>
         ui.Invoke(() => ((TextBlock)(EditorE2EKit.FindById(w, id) ?? throw new InvalidOperationException(id))).Text);
     private static bool LayerSelected(UiSession ui, EditorWindow w, int n) =>
@@ -124,7 +124,7 @@ public class E05AddDataE2ETests
             Assert.Equal(n0 + 1, Count(ui, w));
             Assert.Equal("label", ui.Invoke(() => w.Document!.Elements.Last().Kind));
             Assert.Equal(n0 + 1, LayerCount(ui, w));
-            Assert.Equal("label", Text(ui, w, "Edt.Layers.0.Kind"));
+            Assert.Equal(EditorE2EKit.KindName(ui, w, "label"), Text(ui, w, "Edt.Layers.0.Kind"));
             Assert.True(LayerSelected(ui, w, 0));
             var id = ui.Invoke(() => w.Document!.Elements.Last().Id);
             Assert.Equal(new[] { id }, ui.Invoke(() => w.Document!.Selection.Ids.ToArray()));
@@ -266,7 +266,7 @@ public class E05AddDataE2ETests
                 Assert.Equal((before.Binding!.Key, before.Binding.Sub, before.Binding.ShowUnit, before.Binding.Decimals, before.Binding.Unit),
                     (after.Binding!.Key, after.Binding.Sub, after.Binding.ShowUnit, after.Binding.Decimals, after.Binding.Unit));
                 Assert.Equal("center", after.Font.Align);
-                Assert.Equal("label", Text(ui, w2, "Edt.Layers.0.Kind"));
+                Assert.Equal(EditorE2EKit.KindName(ui, w2, "label"), Text(ui, w2, "Edt.Layers.0.Kind"));
                 ui.Invoke(() => { ((ListBoxItem)EditorE2EKit.FindById(w2, "Edt.Layers.0")!).IsSelected = true; return true; }); // no SelectionItem peer on detached item
                 Assert.Equal(PickText(ui, w), PickText(ui, w2));
             }
@@ -296,7 +296,7 @@ public class E05AddDataE2ETests
             Assert.True(LayerSelected(ui, w, 0));
             Assert.False(LayerSelected(ui, w, 1));
             Assert.Equal(second, ui.Invoke(() => w.Document!.Selection.Ids.Single()));
-            Assert.Equal("label", Text(ui, w, "Edt.Layers.0.Kind"));
+            Assert.Equal(EditorE2EKit.KindName(ui, w, "label"), Text(ui, w, "Edt.Layers.0.Kind"));
             Assert.Equal(("label", "CPUCLOCK_G"), (Top(ui, w).Kind, Top(ui, w).Binding?.Key));
             Assert.Equal(second, Top(ui, w).Id);
             Assert.All(ui.Invoke(() => w.Document!.Elements.Where(e => e.Id == first || e.Id == second).ToArray()),

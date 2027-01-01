@@ -33,11 +33,11 @@ public class T060DialogShotTests
         "The previous theme has been restored and your layout was not changed. Please check that the drive is still connected and has free space, then import the theme again. " +
         "If the problem persists, copy the details below and attach them to a bug report. Exception: System.IO.InvalidDataException: Bad PNG chunk CRC at offset 0x0001F3A2 (stream length 98304 bytes).";
 
-    private static LocalizationService Loc()
+    private static LocalizationService Loc(string language = "en")
     {
         var d = new DirectoryInfo(AppContext.BaseDirectory);
         while (d is not null && !Directory.Exists(Path.Combine(d.FullName, "lang"))) d = d.Parent;
-        return new LocalizationService(new LocalizationOptions { ShippedDir = Path.Combine(d!.FullName, "lang"), Setting = "en" });
+        return new LocalizationService(new LocalizationOptions { ShippedDir = Path.Combine(d!.FullName, "lang"), Setting = language });
     }
 
     private static IEnumerable<T> All<T>(DependencyObject root) where T : DependencyObject
@@ -49,8 +49,15 @@ public class T060DialogShotTests
 
     private static string Hex(Brush? b) => b is SolidColorBrush s ? $"#{s.Color.R:X2}{s.Color.G:X2}{s.Color.B:X2}" : "none";
 
+    private static bool InScrollViewer(DependencyObject element)
+    {
+        for (var p = LogicalTreeHelper.GetParent(element); p is not null; p = LogicalTreeHelper.GetParent(p))
+            if (p is ScrollViewer) return true;
+        return false;
+    }
+
     // Renders the window to PNG, measures sizes/buttons/text colours into a sidecar, asserts no trimmed or clipped text.
-    private static void ShotWindow(Func<Window> make, ThemeMode mode, string file, Action<Window>? sizeAssert)
+    private static void ShotWindow(Func<Window> make, ThemeMode mode, string file, Action<Window>? sizeAssert, bool scrolls = false)
     {
         var dir = Environment.GetEnvironmentVariable("OPENTURZX_SCREENSHOT_DIR");
         Assert.False(string.IsNullOrWhiteSpace(dir));
@@ -76,7 +83,9 @@ public class T060DialogShotTests
                 if (tb.Text.StartsWith("[!", StringComparison.Ordinal)) bad.Add("missing-key:" + tb.Text);
                 if (tb.TextTrimming != TextTrimming.None && tb.DesiredSize.Width > tb.ActualWidth + 0.5) bad.Add("trimmed-w:" + tb.Text[..Math.Min(20, tb.Text.Length)]);
                 var r = tb.TransformToAncestor(content).TransformBounds(new Rect(0, 0, tb.ActualWidth, tb.ActualHeight));
-                if (r.Bottom > content.ActualHeight + 0.5 || r.Right > content.ActualWidth + 0.5) bad.Add("clipped:" + tb.Text[..Math.Min(20, tb.Text.Length)]);
+                // A scrolling list holds text below the visible area; only its width can be cut.
+                var below = r.Bottom > content.ActualHeight + 0.5 && !(scrolls && InScrollViewer(tb));
+                if (below || r.Right > content.ActualWidth + 0.5) bad.Add("clipped:" + tb.Text[..Math.Min(20, tb.Text.Length)]);
                 lines.Add($"text '{tb.Text[..Math.Min(24, tb.Text.Length)]}' fg={Hex(tb.Foreground)} x={r.X:0}..{r.Right:0} y={r.Y:0}..{r.Bottom:0}");
             }
             foreach (var b in All<Button>(w))
@@ -117,12 +126,12 @@ public class T060DialogShotTests
     [InlineData(ThemeMode.Dark, "dark")]
     [InlineData(ThemeMode.Light, "light")]
     public void ConfirmLong(ThemeMode m, string n) => ShotLiteral(DialogWindow.CreateConfirm,
-        "Delete the selected theme and all of its imported assets? This removes the folder from your library and cannot be undone. Your active layout will switch back to the default theme afterwards.", m, $"T060-confirm-long-{n}.png");
+        "Forget the selected device and all of its saved settings? This removes the device from your list and cannot be undone. Its active layout will switch back to the default layout afterwards.", m, $"T060-confirm-long-{n}.png");
 
     [Theory]
     [InlineData(ThemeMode.Dark, "dark")]
     [InlineData(ThemeMode.Light, "light")]
-    public void ConfirmShort(ThemeMode m, string n) => Shot("Dlg.Confirm", "dlg.confirm.delete.title", "dlg.confirm.delete.msg", m, $"T237-confirm-short-{n}.png");
+    public void ConfirmShort(ThemeMode m, string n) => Shot("Dlg.Confirm", "dlg.confirm.wxkey.title", "dlg.confirm.wxkey.msg", m, $"T237-confirm-short-{n}.png");
 
     [Theory]
     [InlineData(ThemeMode.Dark, "dark")]
@@ -139,6 +148,33 @@ public class T060DialogShotTests
         Assert.Equal(700, w.Width);
         Assert.Equal(680, w.Height);
     });
+
+    // T1579: approved pictures T1577 (cs).
+    private static void InCzech(Action shot)
+    {
+        var previous = InfoLoc.Shared;
+        try
+        {
+            InfoLoc.Shared = Loc("cs");
+            shot();
+        }
+        finally
+        {
+            InfoLoc.Shared = previous;
+        }
+    }
+
+    [Theory]
+    [InlineData(ThemeMode.Dark, "dark")]
+    [InlineData(ThemeMode.Light, "light")]
+    public void AboutChangelogButton(ThemeMode m, string n) => InCzech(() => ShotWindow(
+        () => new AboutWindow { DataContext = new InfoLoc(), Title = InfoLoc.Shared!.Get("nav.about.label") }, m, $"T1579-about-changelog-{n}.png", null));
+
+    [Theory]
+    [InlineData(ThemeMode.Dark, "dark")]
+    [InlineData(ThemeMode.Light, "light")]
+    public void ChangelogHistory(ThemeMode m, string n) => InCzech(() => ShotWindow(
+        () => new ChangelogWindow(), m, $"T1579-changelog-window-{n}.png", null, scrolls: true));
 
     [Theory]
     [InlineData(ThemeMode.Dark, "dark")]

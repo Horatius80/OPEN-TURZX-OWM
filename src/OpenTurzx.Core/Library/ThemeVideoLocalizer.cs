@@ -2,6 +2,7 @@
 // Copyright (c) Open-TURZX-OWM contributors
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
@@ -97,7 +98,7 @@ public sealed class ThemeVideoLocalizer
                     ? Directory.EnumerateFiles(Path.Combine(folder, "source"), "*.turtheme").FirstOrDefault() : null;
                 if (Localize(folder, source)) n++;
             }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+            catch (Exception ex) { LogFailure(id, ex); } // one bad theme must not end the pass
         }
         return n;
     }
@@ -139,4 +140,10 @@ public sealed class ThemeVideoLocalizer
     private static string? Str(JsonNode? n) => n is JsonValue v && v.TryGetValue(out string? s) ? s : null;
 
     private static int Int(JsonNode? n) => n is JsonValue v && v.TryGetValue(out int i) ? i : 0;
+
+    public static void LogFailure(string themeId, Exception ex)
+    {
+        try { Trace.TraceWarning($"theme video not copied ({themeId}): {ex.GetType().Name}"); }
+        catch { /* tracing must never throw */ }
+    }
 }

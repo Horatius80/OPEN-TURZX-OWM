@@ -418,4 +418,122 @@ public sealed class SettingsStoreRobustnessTests : IDisposable
         Assert.False(File.Exists(oldDevicesTmp), "orphan devices tmp older than 1 minute must be deleted on Load");
         Assert.True(File.Exists(freshTmp), "fresh tmp file must be kept on Load");
     }
+
+    private static FileStream Lock(string path) => new(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+
+    [Fact]
+    public void KnownDevices_LockedFile_ReturnsLastKnownList_FromNewStore()
+    {
+        Seed();
+        var first = new SettingsStore(_dir).KnownDevices();
+        using var locker = Lock(DevicesFile);
+
+        var again = new SettingsStore(_dir).KnownDevices();
+
+        Assert.Equal(2, again.Count);
+        Assert.Equal(first, again);
+    }
+
+    [Fact]
+    public void KnownDevices_LockedFile_NeverRead_ReturnsEmpty()
+    {
+        File.WriteAllText(DevicesFile, "{ \"devices\": { \"dev-x\": {} } }");
+        using var locker = Lock(DevicesFile);
+
+        Assert.Empty(new SettingsStore(_dir).KnownDevices());
+    }
+
+    [Fact]
+    public void ForgetDevice_LockedFile_FreshStore_ReturnsFalse_AndLosesNothing()
+    {
+        Seed();
+        var store = new SettingsStore(_dir) { RetryDelay = _ => { } };
+        byte[] before = File.ReadAllBytes(DevicesFile);
+        using (Lock(DevicesFile))
+        {
+            Assert.False(store.ForgetDevice(DeviceId));
+        }
+
+        Assert.False(store.HasPendingChanges);
+        Assert.Equal(before, File.ReadAllBytes(DevicesFile));
+    }
+
+    [Fact]
+    public void ForgetDevice_LockedFile_LoadedStore_StaysPending_ThenRemovesOnlyThatId()
+    {
+        Seed();
+        var store = new SettingsStore(_dir) { RetryDelay = _ => { } };
+        store.Load();
+        using (Lock(DevicesFile))
+        {
+            Assert.True(store.ForgetDevice(DeviceId));
+            Assert.True(store.HasPendingChanges);
+        }
+
+        store.Save();
+
+        JsonNode? devices = ParseFile(DevicesFile);
+        Assert.Null(DeviceRecord(devices, DeviceId));
+        Assert.NotNull(DeviceRecord(devices, OtherDeviceId));
+    }
+
+    [Fact]
+    public void Save_LockedDevicesJson_ReturnsFalse_LogsOnce_ThenSucceedsAfterUnlock()
+    {
+        Seed();
+        var log = new List<string>();
+        var store = new SettingsStore(_dir, new SettingsStoreOptions { Log = log.Add }) { RetryDelay = _ => { } };
+        store.Load();
+        byte[] before = File.ReadAllBytes(DevicesFile);
+        store.SetDeviceField(DeviceId, "activeThemeId", JsonValue.Create("t9"));
+        using (Lock(DevicesFile))
+        {
+            Assert.False(store.Save());
+        }
+
+        Assert.Single(log);
+        Assert.Contains(_dir, log[0]);
+        Assert.True(store.HasPendingChanges);
+        Assert.Equal(before, File.ReadAllBytes(DevicesFile));
+
+        Assert.True(store.Save());
+        JsonNode? devices = ParseFile(DevicesFile);
+        Assert.Equal("\"t9\"", DeviceRecord(devices, DeviceId)?["activeThemeId"]?.ToJsonString());
+        Assert.NotNull(DeviceRecord(devices, OtherDeviceId));
+    }
+
+    [Fact]
+    public void Save_LockedSettingsJson_ReturnsFalse_LogsOnce()
+    {
+        Seed();
+        var log = new List<string>();
+        var store = new SettingsStore(_dir, new SettingsStoreOptions { Log = log.Add }) { RetryDelay = _ => { } };
+        store.Load();
+        store.Model.Set("language", JsonValue.Create("sk"));
+        using (Lock(SettingsFile))
+        {
+            Assert.False(store.Save());
+        }
+
+        Assert.Single(log);
+    }
+
+    [Fact]
+    public void Save_Normal_ReturnsTrue_NoLog_SameContentOnSecondSave()
+    {
+        Seed();
+        var log = new List<string>();
+        var store = new SettingsStore(_dir, new SettingsStoreOptions { Log = log.Add });
+        store.Load();
+        store.Model.Set("language", JsonValue.Create("sk"));
+
+        Assert.True(store.Save());
+        byte[] settings = File.ReadAllBytes(SettingsFile);
+        byte[] devices = File.ReadAllBytes(DevicesFile);
+        Assert.True(store.Save());
+
+        Assert.Empty(log);
+        Assert.Equal(settings, File.ReadAllBytes(SettingsFile));
+        Assert.Equal(devices, File.ReadAllBytes(DevicesFile));
+    }
 }

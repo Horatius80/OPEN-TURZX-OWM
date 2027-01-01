@@ -30,7 +30,11 @@ internal sealed class LibraryThemeSource : IThemeLibrary
         {
             var f = Path.Combine(Lib.ThemeLibrary.ResolveFolder(_root, id), "content.sha256");
             try { return File.Exists(f) && string.Equals(File.ReadAllText(f).Trim(), hash, StringComparison.Ordinal); }
-            catch (IOException) { return false; }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                System.Diagnostics.Trace.TraceWarning("theme hash not readable: " + ex.GetType().Name);
+                return false;
+            }
         });
 
     public IReadOnlyList<string> Themes => _lib.ThemeIds().ToList();
@@ -47,13 +51,6 @@ internal sealed class LibraryThemeSource : IThemeLibrary
         {
             return key;
         }
-    }
-
-    public bool Delete(string name)
-    {
-        if (!_lib.ThemeIds().Contains(name)) return false;
-        _lib.Delete(name);
-        return true;
     }
 
     public string Duplicate(string name) => _lib.Duplicate(name);
@@ -77,22 +74,6 @@ internal sealed class LibraryThemeSource : IThemeLibrary
         if (r.Errors.Count > 0 && r.Imported == 0) return new ThemeImportOutcome(ThemeImportStatus.Failed, r.Errors[0].Message);
         if (r.Imported == 0 && r.Skipped > 0) return new ThemeImportOutcome(ThemeImportStatus.Duplicate, null);
         return new ThemeImportOutcome(ThemeImportStatus.Imported, null);
-    }
-}
-
-internal sealed class RecycleBinSink : Lib.IRecycleSink
-{
-    public void Recycle(string folderPath)
-    {
-        try
-        {
-            Microsoft.VisualBasic.FileIO.FileSystem.DeleteDirectory(folderPath,
-                Microsoft.VisualBasic.FileIO.UIOption.OnlyErrorDialogs, Microsoft.VisualBasic.FileIO.RecycleOption.SendToRecycleBin);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
-        {
-            // Core falls back to a plain delete when the folder still exists.
-        }
     }
 }
 

@@ -26,6 +26,8 @@ public class DeviceFileOpsAdapterTests
         // When set, every call is recorded and then throws this exception (transport failure / disconnect).
         public Exception? Throw;
         public DeviceFileOutcome UploadOutcome { get; set; } = DeviceFileOutcome.Ok;
+        // When set, the upload stays pending until this completes.
+        public TaskCompletionSource<DeviceFileOutcome>? Pending;
         private void Record(string call) { Calls.Add(call); if (Throw is not null) throw Throw; }
         public Task<StorageInfo?> ReadStorageAsync(CancellationToken ct)
         {
@@ -35,7 +37,17 @@ public class DeviceFileOpsAdapterTests
         public Task<IReadOnlyList<string>?> ListAsync(string folder, CancellationToken ct) { Record("list:" + folder); return Task.FromResult<IReadOnlyList<string>?>(Lists.TryGetValue(folder, out var names) ? names : new[] { "a.mp4" }); }
         public Task<bool> DeleteAsync(string path, CancellationToken ct) { Record("delete:" + path); return Task.FromResult(FailDelete is null || !path.EndsWith(FailDelete, StringComparison.Ordinal)); }
         public Task<long> SizeAsync(string path, CancellationToken ct) => Task.FromResult(0L);
-        public Task<DeviceFileOutcome> UploadAsync(string path, byte[] data, CancellationToken ct) { Record("upload:" + path + ":" + data.Length); return Task.FromResult(UploadOutcome); }
+        public Task<DeviceFileOutcome> UploadAsync(string path, byte[] data, CancellationToken ct) { Record("upload:" + path + ":" + data.Length); return Pending?.Task ?? Task.FromResult(UploadOutcome); }
+        public List<bool> Purge { get; } = new();
+        public DeviceFit? Fit { get; set; }
+        public List<(string Path, long Length)> FitCalls { get; } = new();
+        public Task<DeviceFileOutcome> UploadAsync(string path, byte[] data, bool allowPurge, CancellationToken ct) { Purge.Add(allowPurge); return UploadAsync(path, data, ct); }
+        public Task<DeviceFit?> QueryFitAsync(string path, long length, CancellationToken ct)
+        {
+            FitCalls.Add((path, length));
+            if (Throw is not null) throw Throw;
+            return Task.FromResult(Fit);
+        }
         public Task<bool> PlayVideoAsync(string path, bool themeVideo, CancellationToken ct) { Record("video:" + path); return Task.FromResult(true); }
         public Task<bool> PlayImageAsync(string path, CancellationToken ct) { Record("image:" + path); return Task.FromResult(true); }
         public bool StopOk { get; set; } = true;
@@ -372,5 +384,159 @@ public class DeviceFileOpsAdapterTests
         var link = new FakeLink { Throw = canceled ? new OperationCanceledException() : new IOException("transport lost"), StopThrows = stopThrows };
         Assert.False(await Ops(link).ClearCacheAsync("d1"));
         Assert.Equal(stopThrows ? new[] { "stop" } : new[] { "stop", "list:" + Sd }, link.Calls);
+    }
+
+    // Guard with the manager's contract: null = an upload already runs, else the release action.
+    private sealed class Guard
+    {
+        public bool Busy;
+        public Action? Begin(string id)
+        {
+            if (Busy) return null;
+            Busy = true;
+            return () => Busy = false;
+        }
+    }
+
+    private static string TempClip()
+    {
+        var path = Path.Combine(Path.GetTempPath(), "dfo-" + Guid.NewGuid().ToString("N") + ".mp4");
+        File.WriteAllBytes(path, new byte[3]);
+        return path;
+    }
+
+    [Fact]
+    public async Task Upload_WhileOneIsPending_IsRefusedWithoutTouchingTheLink()
+    {
+        var link = new FakeLink { Pending = new TaskCompletionSource<DeviceFileOutcome>(TaskCreationOptions.RunContinuationsAsynchronously) };
+        var guard = new Guard();
+        var ops = new DeviceFileOpsAdapter(_ => link, guard.Begin);
+        var tmp = TempClip();
+
+        var first = ops.UploadAsync("d1", @"internal\Video\", tmp);
+        Assert.True(guard.Busy);
+        Assert.False(await ops.UploadAsync("d1", @"internal\Video\", tmp));
+        Assert.True(guard.Busy);
+        link.Pending.SetResult(DeviceFileOutcome.Ok);
+
+        Assert.True(await first);
+        Assert.False(guard.Busy);
+        Assert.Single(link.Calls);
+        File.Delete(tmp);
+    }
+
+    [Theory]
+    [InlineData("ok")]
+    [InlineData("busy")]
+    [InlineData("cancel")]
+    [InlineData("throw")]
+    [InlineData("missing")]
+    public async Task Upload_AnyEnd_ReleasesTheGuard(string end)
+    {
+        var link = new FakeLink();
+        if (end == "busy") link.UploadOutcome = DeviceFileOutcome.NoRoom;
+        if (end == "cancel") link.Throw = new OperationCanceledException();
+        if (end == "throw") link.Throw = new NotSupportedException();
+        var guard = new Guard();
+        var released = 0;
+        var ops = new DeviceFileOpsAdapter(_ => link, id => guard.Begin(id) is { } done ? () => { released++; done(); } : null);
+        var tmp = end == "missing" ? Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".mp4") : TempClip();
+
+        Assert.Equal(end == "ok", await ops.UploadAsync("d1", @"internal\Video\", tmp));
+
+        Assert.Equal(1, released);
+        Assert.False(guard.Busy);
+        File.Delete(tmp);
+    }
+
+    // A link that overrides neither the fit query nor the purge upload.
+    private sealed class PlainLink : IDeviceFileLink
+    {
+        private readonly FakeLink _inner = new();
+        public List<string> Calls => _inner.Calls;
+        public Task<StorageInfo?> ReadStorageAsync(CancellationToken ct) => _inner.ReadStorageAsync(ct);
+        public Task<IReadOnlyList<string>?> ListAsync(string folder, CancellationToken ct) => _inner.ListAsync(folder, ct);
+        public Task<bool> DeleteAsync(string path, CancellationToken ct) => _inner.DeleteAsync(path, ct);
+        public Task<long> SizeAsync(string path, CancellationToken ct) => _inner.SizeAsync(path, ct);
+        public Task<DeviceFileOutcome> UploadAsync(string path, byte[] data, CancellationToken ct) => _inner.UploadAsync(path, data, ct);
+        public Task<bool> PlayVideoAsync(string path, bool themeVideo, CancellationToken ct) => _inner.PlayVideoAsync(path, themeVideo, ct);
+        public Task<bool> PlayImageAsync(string path, CancellationToken ct) => _inner.PlayImageAsync(path, ct);
+        public Task<bool> StopAsync(CancellationToken ct) => _inner.StopAsync(ct);
+    }
+
+    private static IDeviceFileOps Ops(IDeviceFileLink link, Func<string, Action?>? guard = null) =>
+        new DeviceFileOpsAdapter(id => id == "d1" ? link : null, guard);
+
+    [Fact]
+    public async Task Upload_PassesAllowPurgeToTheLink()
+    {
+        var link = new FakeLink();
+        var ops = Ops(link);
+        var tmp = TempClip();
+
+        Assert.True(await ops.UploadAsync("d1", @"internal\Video\", tmp, true));
+        Assert.True(await ops.UploadAsync("d1", @"internal\Video\", tmp, false));
+        Assert.True(await ops.UploadAsync("d1", @"internal\Video\", tmp));
+
+        Assert.Equal(new[] { true, false, false }, link.Purge);
+        File.Delete(tmp);
+    }
+
+    [Theory]
+    [InlineData(DeviceFit.Fits, 3)]
+    [InlineData(DeviceFit.FitsAfterPurge, 3)]
+    [InlineData(DeviceFit.NoRoom, 3)]
+    [InlineData(null, 3)]
+    [InlineData(DeviceFit.Fits, 0)]
+    public async Task QueryFit_PassesResultPathAndLength(DeviceFit? fit, int size)
+    {
+        var link = new FakeLink { Fit = fit };
+        var guard = new Guard();
+        var tmp = TempClip();
+        File.WriteAllBytes(tmp, new byte[size]);
+
+        Assert.Equal(fit, await Ops(link, guard.Begin).QueryFitAsync("d1", @"internal\Video\", tmp));
+
+        Assert.Equal(("/mnt/UDISK/video/" + Path.GetFileName(tmp), (long)size), Assert.Single(link.FitCalls));
+        Assert.False(guard.Busy);
+        File.Delete(tmp);
+    }
+
+    [Theory]
+    [InlineData("id")]
+    [InlineData("root")]
+    [InlineData("txt")]
+    [InlineData("busy")]
+    [InlineData("missing")]
+    [InlineData("throw")]
+    public async Task QueryFit_RefusedOrFailed_IsNull(string end)
+    {
+        var link = new FakeLink { Fit = DeviceFit.Fits };
+        if (end == "throw") link.Throw = new NotSupportedException();
+        var guard = new Guard { Busy = end == "busy" };
+        var released = 0;
+        var ops = Ops(link, id => guard.Begin(id) is { } done ? () => { released++; done(); } : null);
+        var tmp = TempClip();
+        var path = end == "txt" ? tmp + ".txt" : end == "missing" ? tmp + ".gone.mp4" : tmp;
+
+        Assert.Null(await ops.QueryFitAsync(end == "id" ? "d2" : "d1", end == "root" ? "nope" : @"internal\Video\", path));
+
+        Assert.Equal(end == "throw" ? 1 : 0, link.FitCalls.Count);
+        Assert.Equal(end is "missing" or "throw" ? 1 : 0, released);
+        File.Delete(tmp);
+    }
+
+    [Fact]
+    public async Task LinkWithoutOverrides_FitIsNullAndPurgeUploadStillWorks()
+    {
+        var link = new PlainLink();
+        var ops = Ops(link);
+        var tmp = TempClip();
+
+        Assert.Null(await ops.QueryFitAsync("d1", @"internal\Video\", tmp));
+        Assert.True(await ops.UploadAsync("d1", @"internal\Video\", tmp, true));
+
+        Assert.Equal("upload:/mnt/UDISK/video/" + Path.GetFileName(tmp) + ":3", Assert.Single(link.Calls));
+        File.Delete(tmp);
     }
 }

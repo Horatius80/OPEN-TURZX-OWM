@@ -35,7 +35,8 @@
       <a href="#pocasi">6. Počasí OWM &amp; vzhled</a>
       <a href="#motivy">7. Balíček motivů</a>
       <a href="#slozky">8. Složky, videa &amp; O aplikaci</a>
-      <a href="#faq">9. Řešení potíží</a>
+      <a href="#aktualizace">9. Aktualizace</a>
+      <a href="#faq">10. Řešení potíží</a>
     </aside>
 
     <main class="content">
@@ -49,15 +50,15 @@
         <div class="steps-4">
           <div class="step-tile">
             <b>Windows 10 / 11 (64-bit)</b>
-            <span>Stáhněte ZIP z GitHub Releases a rozbalte do libovolné složky (např. <code>C:\Apps\OpenTURZX\</code>).</span>
+            <span>Stáhněte <code>OpenTURZX-&lt;verze&gt;-win-x64.zip</code> z GitHub Releases a rozbalte do libovolné složky (např. <code>C:\Apps\OpenTURZX\</code>). Aplikace potřebuje .NET 10 Desktop Runtime (x64) a spouští se s oprávněním správce.</span>
           </div>
           <div class="step-tile">
             <b>Ovladač PawnIO</b>
-            <span>Nainstalujte podepsaný ovladač z <a href="https://pawnio.eu/" target="_blank" rel="noopener">pawnio.eu</a> pro čtení teplot CPU, VRM, RAM a ventilátorů bez blokace anti-cheatem.</span>
+            <span>Nainstalujte podepsaný ovladač z <a href="https://pawnio.eu/" target="_blank" rel="noopener">pawnio.eu</a> pro čtení otáček ventilátorů, teplot a dalších senzorů.</span>
           </div>
           <div class="step-tile">
             <b>Připojte USB displej</b>
-            <span>Připojte TURZX displej do USB portu. Při startu jej aplikace automaticky rozpozná na úvodní obrazovce.</span>
+            <span>Připojte displej TURZX do USB portu. Aplikace ho po spuštění sama rozpozná.</span>
           </div>
           <div class="step-tile">
             <b>Spusťte OpenTURZX.exe</b>
@@ -77,7 +78,7 @@
           <li><strong>CPU &amp; GPU:</strong> aktuální vytížení, teplota, takt a živý graf historie.</li>
           <li><strong>RAM &amp; Úložiště:</strong> využitá paměť a zaplnění připojených disků.</li>
           <li><strong>Síť:</strong> okamžitá rychlost stahování a odesílání vybraného adaptéru.</li>
-          <li><strong>Levý panel:</strong> rychlé přepínání mezi kartami <em>Informace</em>, <em>Nastavení</em>, <em>Systém</em> a připojeným displejem (např. <code>Turzx 8.8"</code>).</li>
+          <li><strong>Levý panel:</strong> rychlé přepínání mezi kartami <em>Informace</em>, <em>Nastavení</em>, <em>Systém</em> a připojeným displejem (např. <code>Turzx 8.8"</code>). Dole je číslo verze s ikonou obnovení, kterou ručně zkontrolujete aktualizace.</li>
         </ul>
       </section>
 
@@ -111,7 +112,7 @@
         <ul class="clean-list" style="margin-top:14px;">
           <li><strong>CPU:</strong> celkové zatížení, nejzatíženější jádro (<em>Max. jádro</em>), takt, teplota, <code>CCD1 / CCD2</code>, příkon (W) a napětí (V).</li>
           <li><strong>GPU:</strong> celková <code>VRAM</code> (např. <code>16 GiB</code>), zatížení, <em>Video Engine</em>, takt jádra i <code>VRAM</code>, teplota <em>Hot Spot / VRAM</em>, příkon a otáčky ventilátoru v <code>RPM</code>.</li>
-          <li><strong>Základní deska &amp; RAM:</strong> teplota <code>VRM</code> a čipsetu (<code>PCH</code>), přehled modulů RAM a <em>Využito / Volná</em>.</li>
+          <li><strong>Základní deska &amp; RAM:</strong> teplota <code>VRM</code> a čipsetu (<code>PCH</code>), počet paměťových modulů (liší-li se, jsou vypsány jednotlivě) a <em>Využito / Volná</em>.</li>
           <li><strong>Úložiště, Síť &amp; Ventilátory:</strong> volné místo + zdraví SSD (S.M.A.R.T.), grafy <em>Staženo / Odesláno</em> a všechny detekované ventilátory (CPU, OPT, pumpa, skříň).</li>
         </ul>
       </section>
@@ -122,12 +123,12 @@
           <div>
             <ul class="clean-list">
               <li><strong>Síťové rozhraní &amp; Jednotky sítě:</strong> zvolte sledovaný adaptér a přepněte mezi bajty (<code>KiB/s, MiB/s</code>) a bity (<code>Kb/s, Mb/s</code>).</li>
-              <li><strong>CPU senzory (Teplota / Napětí / Využití):</strong> výběr celkového zdroje teploty CPU — <code>CPU (Tctl/Tdie / Package)</code>, <code>CPU Die (average)</code> nebo <code>CPU Max (Core / CCD)</code> s okamžitým přepnutím bez restartu. Aplikace i helper navíc běží s prioritou <code>AboveNormal</code> a odolnými timeouty, takže displej nezamrzá ani při 100 % stress-test zátěži PC.</li>
+              <li><strong>CPU senzory (Teplota / Napětí / Využití):</strong> výběr celkového zdroje teploty CPU — <code>CPU (Tctl/Tdie / Package)</code>, <code>CPU Die (average)</code> nebo <code>CPU Max (Core / CCD)</code> s okamžitým přepnutím bez restartu. Aplikace běží se zvýšenou prioritou, aby se displej obnovoval i při velké zátěži počítače.</li>
               <li><strong>GPU &amp; Ventilátory:</strong> volba sledované grafiky a tlačítko <strong>Volby</strong> pro výběr dostupných kanálů ventilátorů na základní desce.</li>
               <li><strong>Model CPU / GPU / Velikost RAM:</strong> při zaškrtnutí <em>Auto</em> se doplní automaticky; po odškrtnutí můžete zadat vlastní popisek.</li>
-              <li><strong>Import &amp; Obnovit motivy:</strong> importuje <code>.openturzx</code>, <code>.otheme</code>, <code>.zip</code> i <code>.turtheme</code>; tlačítko <strong>Obnovit</strong> na hlavní kartě zařízení znovu naskenuje i seznam motivů na disku.</li>
+              <li><strong>Import motivů:</strong> importuje <code>.openturzx</code>, <code>.otheme</code>, <code>.zip</code> i <code>.turtheme</code>; tlačítko <strong>Obnovit</strong> na kartě displeje znovu načte seznam motivů z disku.</li>
             </ul>
-            <div class="tip"><strong>Poznámka:</strong> Položky označené hvězdičkou dole vyžadují po uložení restart aplikace; ostatní se projeví ihned.</div>
+            <div class="tip"><strong>Poznámka:</strong> Některá nastavení vyžadují restart softwaru, ostatní se projeví okamžitě.</div>
           </div>
           <figure class="shot">
             <img src="images/guide/app-settings-sensors.png" alt="Nastavení — levý sloupec se senzory a importem motivů" />
@@ -144,9 +145,13 @@
               <li><strong>Počasí OWM:</strong> klikněte na modré tlačítko <strong>Počasí OWM</strong> a vložte zdarma získaný API klíč z <a href="https://openweathermap.org/api" target="_blank" rel="noopener">openweathermap.org</a>.</li>
               <li><strong>Výběr města:</strong> napište město do pole <em>Zadejte město</em> → <strong>Hledat</strong> → vyberte z rozbalovacího seznamu.</li>
               <li><strong>Jazyk rozhraní:</strong> podpora 13 jazyků (včetně <code>Čeština</code>, <code>Slovenčina</code>, <code>Українська</code>) nebo <em>Automatické</em> dle Windows.</li>
-              <li><strong>Volby provozu &amp; FPS displeje:</strong> <em>Automatický start</em> (současně registruje volitelnou službu <code>OpenTURZX.BootService</code>, která před přihlášením do Windows i při zamknutí <code>Win+L</code> a po odhlášení zobrazuje diskrétní 3% logo + živé hodiny a datum s čistým předáním displeje mezi uživateli), <em>Imperiální jednotky</em> (<code>°F</code>), <em>Zakázat HDD</em> (nebudí spící disky), <em>Zpoždění spuštění</em> a 2krokový posuvník <strong>FPS displeje</strong> (<code>1 FPS</code> úsporný / <code>4 FPS</code> plynulý pro 5&quot;, 8.8&quot;, 9.2&quot; sériové displeje; menší USB displeje automaticky drží svůj HW limit 1 FPS). Při startu displej zobrazí logo s lokalizovaným textem <em>NAČÍTÁM …</em>, dokud nejsou všechna data plně připravena.</li>
+              <li><em>Spuštění:</em> <em>Automatický start</em> (zároveň nainstaluje volitelnou službu, která před přihlášením do Windows, při zamknutí <code>Win+L</code> a po odhlášení zobrazuje logo, hodiny a datum s jasem 3 %), <em>Zpoždění spuštění</em> a <em>Zakázat HDD</em> (nebudí spící disky).</li>
+              <li><em>Jednotky:</em> <em>Imperiální jednotky</em> (<code>°F</code>).</li>
+              <li><em>FPS displeje:</em> posuvník <strong>FPS displeje</strong> má dva kroky: úsporný <code>1 FPS</code> a plynulý <code>4 FPS</code> pro sériové displeje 5&quot;, 8.8&quot; a 9.2&quot;. Menší USB displeje zůstávají na 1 FPS.</li>
+              <li><em>Načítací obrazovka:</em> po spuštění displej ukazuje logo a text <em>NAČÍTÁM …</em>, dokud nejsou data připravena.</li>
               <li><strong>Vzhled aplikace:</strong> přepínač <em>Světlý / Tmavý / Systémový</em>, <em>Animace v aplikaci</em> a 4stupňová <strong>Váha písma</strong>.</li>
               <li><strong>Spodní nástroje:</strong> <em>Vytvořit zástupce editoru</em> na ploše, <em>Vymazat cache</em> a <em>Stáhnout log</em> pro podporu.</li>
+              <li><strong>Další volby:</strong> <em>Kontrolovat aktualizace</em> (ve výchozím stavu vypnuto), <em>Kompatibilní spuštění</em> (pokud se počítač po restartu nemůže znovu připojit k displeji), <em>Tipy při startu</em> a <em>Krátké názvy</em>.</li>
             </ul>
           </div>
           <figure class="shot">
@@ -158,7 +163,7 @@
 
       <section id="motivy" class="section-card">
         <h2><span class="step-num">7</span> Balíček motivů pro 8.8&quot; displej (1920×480)</h2>
-        <p>Na stránce <a href="https://github.com/Horatius80/OPEN-TURZX-OWM/releases" target="_blank" rel="noopener">GitHub Releases</a> je k dispozici samostatný balíček <code>OpenTURZX-Themes-4801920-v0.1.3.1.zip</code> se třemi motivy pro širokoúhlé 8.8&quot; displeje (<code>1920×480</code>) zabalenými jako samostatné soubory <code>.openturzx</code>. Stačí je jednoduše naimportovat přes <em>Nastavení → Import motivů</em> — všechny motivy lze dále upravovat v <a href="editor.html">Theme Studio Editoru</a>.</p>
+        <p>Na stránce <a href="https://github.com/Horatius80/OPEN-TURZX-OWM/releases" target="_blank" rel="noopener">GitHub Releases</a> je k dispozici samostatný balíček <code>OpenTURZX-Themes-4801920-v&lt;verze&gt;.zip</code> se třemi motivy pro širokoúhlé 8.8&quot; displeje (<code>1920×480</code>) zabalenými jako samostatné soubory <code>.openturzx</code>. Stačí je jednoduše naimportovat přes <em>Nastavení → Import motivů</em> — všechny motivy lze dále upravovat v <a href="editor.html">Theme Studio Editoru</a>.</p>
 
         <h3 style="margin:18px 0 8px;">SilverGadgets</h3>
         <figure class="shot">
@@ -188,7 +193,7 @@
           <figcaption>GT Cockpit 3D Carbon — funkční ukázka nových analogových ručičkových ukazatelů, ciferníků, stupnic a sdílených prahů ve 3D karbonovém kokpitu.</figcaption>
         </figure>
         <ul class="clean-list" style="margin-top:12px;">
-          <li><strong>Účel motivu:</strong> slouží primárně jako živá ukázka různorodosti nových prvků z <code>v0.1.3</code> — kombinuje 7 stylů ručiček (klasický, sportovní, tenký, technický, sci-fi čepel a plovoucí šipka/obdélník), všechna 4 pozadí ciferníku i všechny 4 styly stupnic.</li>
+          <li><strong>Účel motivu:</strong> slouží jako živá ukázka analogových prvků — kombinuje 7 stylů ručiček (klasický, sportovní, tenký, technický, sci-fi čepel a plovoucí šipka/obdélník), všechna 4 pozadí ciferníku i všechny 4 styly stupnic.</li>
           <li><strong>Synchronizace &amp; vlastní MAX hodnota:</strong> hlavní budíky CPU/GPU kombinují ručičku se synchronizovaným kruhovým prstencem, zatímco <code>CPU PWR (195 W)</code> a <code>FPS (240)</code> demonstrují vlastní <em>MAX hodnotu</em> a sdílené barevné prahy.</li>
         </ul>
       </section>
@@ -210,12 +215,18 @@
         </div>
       </section>
 
+      <section id="aktualizace" class="section-card">
+        <h2><span class="step-num">9</span> Aktualizace aplikace</h2>
+        <p>Kontrola aktualizací je ve výchozím stavu vypnutá. Po zaškrtnutí <strong>Kontrolovat aktualizace</strong> v Nastavení se aplikace nejvýše jednou denně podívá, zda je na GitHubu nové vydání. Kdykoli ji můžete zkontrolovat i ručně ikonou obnovení vpravo od čísla verze v levém panelu. Existuje-li novější verze, ikonu nahradí podtržený odkaz <strong>Je k dispozici verze X</strong>. Otevře okno se stručným přehledem změn a tlačítky <strong>Přeskočit verzi</strong>, <strong>Později</strong> a <strong>Aktualizovat</strong>. Dokud nekliknete na <strong>Aktualizovat</strong>, nic se nestahuje, a bez zaškrtnuté volby nebo kliknutí na ikonu se aplikace GitHubu na aktualizace neptá.</p>
+        <p>Během aktualizace se aplikace zavře a znovu spustí. Vlastní motivy a nastavení zůstávají. Pokud se nová verze nespustí, obnoví se předchozí.</p>
+      </section>
+
       <section id="faq" class="section-card">
-        <h2><span class="step-num">9</span> Rychlé řešení potíží</h2>
+        <h2><span class="step-num">10</span> Rychlé řešení potíží</h2>
         <table class="mini-table">
           <thead><tr><th>Situace</th><th>Řešení</th></tr></thead>
           <tbody>
-            <tr><td><strong>Displej se nezobrazí</strong></td><td>Ukončete originální aplikaci TURZX, zkontrolujte USB kabel a klikněte na <em>Obnovit</em>.</td></tr>
+            <tr><td><strong>Displej se nezobrazí</strong></td><td>Ukončete originální aplikaci TURZX i další programy, které displej používají (stav „Zaneprázdněno“), zkontrolujte USB kabel a klikněte na <em>Obnovit</em>.</td></tr>
             <tr><td><strong>Chybí teplota CPU nebo VRM</strong></td><td>Nainstalujte ovladač <strong>PawnIO</strong> (<a href="https://pawnio.eu/" target="_blank" rel="noopener">pawnio.eu</a>) a restartujte aplikaci.</td></tr>
             <tr><td><strong>Počasí neukazuje data</strong></td><td>Zkontrolujte zadaný OpenWeatherMap API klíč v <em>Počasí OWM</em> a vybrané město. Nový klíč se na OWM aktivuje do 15–60 minut.</td></tr>
             <tr><td><strong>Vlastní motiv potřebuje úpravu</strong></td><td>Na kartě displeje klikněte na ikonu tužky → <em>Upravit aktuální motiv</em> (<a href="editor.html">Příručka editoru →</a>).</td></tr>

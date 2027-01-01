@@ -15,7 +15,7 @@ using OpenTurzx.Core.Render;
 namespace OpenTurzx.App.Imaging;
 
 // S03 sec 3.4 single-line text rasterizer over WPF (S12 D12). Renders on one lazily-created persistent background STA worker.
-public sealed class WpfTextRasterizer : ITextRasterizer, IShapeRasterizer, IDisposable
+public sealed class WpfTextRasterizer : IThemeFontSource, ITextRasterizer, IShapeRasterizer, IDisposable
 {
     // Test hook: counts worker threads created (incremented only at worker creation).
     internal static int ThreadsCreated;
@@ -24,6 +24,15 @@ public sealed class WpfTextRasterizer : ITextRasterizer, IShapeRasterizer, IDisp
     private BlockingCollection<Action>? _queue;
     private Thread? _worker;
     private bool _disposed;
+    private readonly WpfFontCatalog _fonts = new();
+
+    // Theme font resolution (FontResolver); registered asset families count as installed.
+    public bool IsInstalled(string family) =>
+        !string.IsNullOrWhiteSpace(family) && (WpfFontCatalog.AssetFamilies.ContainsKey(family.Trim()) || _fonts.IsInstalled(family));
+
+    public bool TryLoadAsset(string assetName, byte[] bytes, out string family) => _fonts.TryLoadAsset(assetName, bytes, out family);
+
+    public int FontsVersion => WpfFontCatalog.AssetFamilies.Count;
 
     public Bgra32Image? Draw(string text, string family, double sizePx, uint argb) => Draw(text, family, sizePx, argb, false);
 
@@ -97,8 +106,8 @@ public sealed class WpfTextRasterizer : ITextRasterizer, IShapeRasterizer, IDisp
 
     private static Bgra32Image? Render(string text, string family, double sizePx, uint argb, bool bold)
     {
-        FontFamily ff = WpfFontCatalog.AssetFamilies.TryGetValue(family, out var folder)
-            ? new FontFamily(folder, "./#" + family)
+        FontFamily ff = WpfFontCatalog.TryGetAsset(family, out var folder, out string declared)
+            ? new FontFamily(folder, "./#" + declared)
             : new FontFamily(family);
         var color = Color.FromArgb((byte)(argb >> 24), (byte)(argb >> 16), (byte)(argb >> 8), (byte)argb);
         var brush = new SolidColorBrush(color);

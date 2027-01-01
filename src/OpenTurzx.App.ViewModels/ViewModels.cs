@@ -230,7 +230,6 @@ public sealed class SettingsViewModel : System.ComponentModel.INotifyPropertyCha
     {
         switch (controlId)
         {
-            case "Set.Update.CheckNow": _shell?.CheckUpdateNow(); break;
             case "Abt.Link.VendorThemes": _shell?.OpenVendorThemePack(); break;
             case "Abt.Link.Project": _shell?.OpenProjectPage(); break;
             case "Abt.Link.PawnIo": _shell?.OpenPawnIoPage(); break;
@@ -375,6 +374,8 @@ public sealed class SettingsViewModel : System.ComponentModel.INotifyPropertyCha
     public System.Windows.Input.ICommand CreateEditorShortcutCommand { get; }
     public System.Windows.Input.ICommand ClearCacheCommand { get; }
 
+    public const string StandbyNotInstalledReason = "standby-not-installed";
+
     // Autostart apply goes first: it is the only step that can refuse, so a refusal leaves nothing queued.
     private void Save()
     {
@@ -382,14 +383,16 @@ public sealed class SettingsViewModel : System.ComponentModel.INotifyPropertyCha
         lock (_gate) { form = _form.ToArray(); }
         var toggled = form.Any(kv => kv.Key == "shell.autostart");
         var on = IsOn("Set.General.Autostart");
-        if (_autostart is not null && (toggled || (on && form.Any(kv => kv.Key == "shell.autostartDelaySec")))
-            && !_autostart.Apply(on, CurrentDelay(null)).Succeeded)
+        var applied = _autostart is not null && (toggled || (on && form.Any(kv => kv.Key == "shell.autostartDelaySec")))
+            ? _autostart.Apply(on, CurrentDelay(null)) : null;
+        if (applied is { Succeeded: false })
         {
             if (toggled) { lock (_gate) { _form.Remove("shell.autostart"); } } // refused toggle reverts
             SaveMessage = toggled ? "set.error.autostart" : "Set.General.AutostartDelay.Error";
             Notify();
             return;
         }
+        if (toggled && on && applied?.Reason == StandbyNotInstalledReason) _ = ShowStandbyFailedAsync();
         string? restartKey = null, restartValue = null;
         try
         {
@@ -413,6 +416,7 @@ public sealed class SettingsViewModel : System.ComponentModel.INotifyPropertyCha
                 lock (_gate) { _form.Remove(key); }
             }
             FlushAsync().GetAwaiter().GetResult();
+            if (!_store.SaveIfPending()) { SaveMessage = "set.error.save"; Notify(); return; }
             if (_cityDirty && _selectedCity is { } city) SaveCity(city);
             SaveMessage = "set.saved";
         }
@@ -538,7 +542,27 @@ public sealed class SettingsViewModel : System.ComponentModel.INotifyPropertyCha
 
     public bool HasUnsaved
     {
-        get { lock (_gate) { return _cityDirty || _form.Any(kv => kv.Value != _store.Read(kv.Key)); } }
+        get
+        {
+            lock (_gate)
+            {
+                // A model box on Auto holds "" while a never written override reads null: the same state.
+                return _cityDirty || _form.Any(kv => kv.Value != (_store.Read(kv.Key)
+                    ?? (kv.Key.StartsWith("telemetry.modelOverride.", StringComparison.Ordinal) ? string.Empty : null)));
+            }
+        }
+    }
+
+    private async Task ShowStandbyFailedAsync()
+    {
+        try
+        {
+            await _dialogs.ConfirmAsync(new ConfirmRequest("Dlg.Notice", "set.general.autostart.label", "set.error.standby", DialogButton.Ok, "common.close.btn"));
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine(ex);
+        }
     }
 
     public async Task<bool> ConfirmExitAsync()
@@ -559,8 +583,10 @@ public sealed class SettingsViewModel : System.ComponentModel.INotifyPropertyCha
             {
                 // Yes is a Save: a held autostart change is applied too; a refused one is not stored.
                 var toggled = items.Any(kv => kv.Key == "shell.autostart");
-                if (_autostart is not null && (toggled || (on && items.Any(kv => kv.Key == "shell.autostartDelaySec")))
-                    && !_autostart.Apply(on, delay).Succeeded)
+                var applied = _autostart is not null && (toggled || (on && items.Any(kv => kv.Key == "shell.autostartDelaySec")))
+                    ? _autostart.Apply(on, delay) : null;
+                var standbyFailed = toggled && on && applied?.Reason == StandbyNotInstalledReason;
+                if (applied is { Succeeded: false })
                 {
                     var refused = toggled ? "shell.autostart" : "shell.autostartDelaySec";
                     items = items.Where(kv => kv.Key != refused).ToArray();
@@ -568,11 +594,13 @@ public sealed class SettingsViewModel : System.ComponentModel.INotifyPropertyCha
                 foreach (var kv in items) Queue(kv.Key, kv.Value);
                 await FlushAsync();
                 if (city is not null) SaveCity(city);
-                SaveMessage = "set.saved";
+                SaveMessage = _store.SaveIfPending() ? "set.saved" : "set.error.save";
+                if (standbyFailed) await ShowStandbyFailedAsync();
             }
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            System.Diagnostics.Trace.TraceError($"exit save failed: {ex.GetType().Name}");
             SaveMessage = "set.error.save"; // exit proceeds regardless
         }
         finally
@@ -597,6 +625,7 @@ public sealed class SettingsViewModel : System.ComponentModel.INotifyPropertyCha
             }
             Queue(key, current);
             await FlushAsync();
+            if (!_store.SaveIfPending()) { SaveMessage = "set.error.save"; return; }
             lock (_gate) { if (_form.TryGetValue(key, out var now) && now == current) _form.Remove(key); }
             SaveMessage = "set.saved";
             if (_restarter is not null)

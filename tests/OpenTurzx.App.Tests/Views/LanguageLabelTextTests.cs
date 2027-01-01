@@ -32,7 +32,7 @@ public class LanguageLabelTextTests
     [InlineData("sk", "Jazyk rozhrania")]
     [InlineData("en", "Interface language")]
     [InlineData("de", "Oberflächensprache")] // "Sprache der Oberfläche" = 147.8 px
-    [InlineData("fr", "Langue de l’interface")]
+    [InlineData("fr", "Langue interface")]
     [InlineData("hu", "Felület nyelve")]
     [InlineData("ja", "表示言語")]
     [InlineData("ko", "표시 언어")]

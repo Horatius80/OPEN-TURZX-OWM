@@ -47,7 +47,7 @@ public class MainWindowDeviceButtonsT702Tests
         return Path.Combine(d!.FullName, "lang");
     }
 
-    private static Window Open(UiSession ui, ThemeMode mode, string lang = "cs", DeviceConnectionState state = DeviceConnectionState.Connected, FakeDialogService? dialogs = null, IDeviceFileOps? ops = null)
+    private static Window Open(UiSession ui, ThemeMode mode, string lang = "cs", DeviceConnectionState state = DeviceConnectionState.Connected, FakeDialogService? dialogs = null, IDeviceFileOps? ops = null, Action<FakeDeviceSource>? onDevices = null)
     {
         var loc = new OpenTurzx.Core.Localization.LocalizationService(new OpenTurzx.Core.Localization.LocalizationOptions { ShippedDir = LangDir(), Setting = lang });
         InfoLoc.Shared = loc;
@@ -55,6 +55,7 @@ public class MainWindowDeviceButtonsT702Tests
         var store = new FakeDeviceSettingsStore();
         store.Seed(DeviceId, new DeviceSettingsDto("TURZX 88inch", 50, false, 5, 0, 0, 0, 0, null, Array.Empty<ScheduleRowDto>()));
         var devices = new FakeDeviceSource(new DeviceInfo(DeviceId, "TURZX 88inch", state, 0, IsDesktopCapable: true));
+        onDevices?.Invoke(devices);
         var list = new DeviceListViewModel(devices, dialogs, store, new FakeLiveDeviceSink(), new FakeDebounceClock()) { FileOps = ops };
         var themes = new ThemeLibraryViewModel(devices, new FakeThemeLibrary("1.2_ENGv309"), dialogs);
         var settings = new SettingsViewModel(new FakeAppSettingsStore(), new FakeFpsStatusSource(FpsState.Off), dialogs);
@@ -151,7 +152,9 @@ public class MainWindowDeviceButtonsT702Tests
         using var ui = new UiSession();
         var dialogs = new FakeDialogService { Answer = answer };
         var ops = new CountingOps();
-        var w = Open(ui, ThemeMode.Light, dialogs: dialogs, ops: ops);
+        FakeDeviceSource? source = null;
+        var w = Open(ui, ThemeMode.Light, dialogs: dialogs, ops: ops, onDevices: d => source = d);
+        int subscribers = source!.ChangedSubscribers;
         ui.Invoke(() =>
         {
             var peer = UIElementAutomationPeer.CreatePeerForElement(Need(w, Clear));
@@ -161,6 +164,7 @@ public class MainWindowDeviceButtonsT702Tests
         ui.Invoke(() => { w.Dispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle); return true; });
         Assert.Equal("dev.sub.clear.title", Assert.Single(dialogs.Requests).Title);
         Assert.Equal(calls, ops.Cleared.Count);
+        Assert.Equal(subscribers, source.ChangedSubscribers);
     }
 
     [Theory]

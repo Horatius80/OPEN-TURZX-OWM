@@ -31,11 +31,6 @@ public sealed record ThemeImportResult(int Imported, int Skipped, IReadOnlyList<
 // S08 sec 5.2 archive limits (defaults = spec values).
 public sealed record ImportLimits(int MaxEntries = 5000, long MaxTotalBytes = 512L * 1024 * 1024);
 
-public interface IRecycleSink
-{
-    void Recycle(string folderPath);
-}
-
 public sealed class ThemeLibrary
 {
     private const string ThemeFile = "theme.json";   // plain JSON (S08 sec 5.1); assets live in <id>/assets/
@@ -47,14 +42,11 @@ public sealed class ThemeLibrary
     private readonly object _gate = new(); // one lock: import (pool thread) vs rescan/list (UI)
     private string _root;
     private readonly Dictionary<string, (long Size, DateTime Mtime)> _seen = new(StringComparer.OrdinalIgnoreCase);
-    private readonly IRecycleSink _recycle;
     private readonly ImportLimits _limits;
-    private readonly Dictionary<string, string> _active = new(StringComparer.Ordinal);
 
-    public ThemeLibrary(string root, IRecycleSink recycle, ImportLimits? limits = null)
+    public ThemeLibrary(string root, ImportLimits? limits = null)
     {
         _root = Path.GetFullPath(root);
-        _recycle = recycle ?? throw new ArgumentNullException(nameof(recycle));
         _limits = limits ?? new ImportLimits();
     }
 
@@ -109,6 +101,7 @@ public sealed class ThemeLibrary
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
+                _seen.Remove(fi.FullName); // e.g. locked: try again on the next rescan
                 errors.Add(new ThemeImportError(fi.FullName, ImportRejectReason.Unreadable, ex.Message));
             }
         }
@@ -331,7 +324,12 @@ public sealed class ThemeLibrary
                 WriteIndented = true,
                 Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
             }));
-            Directory.Move(tmp, Path.Combine(_root, id));
+            // Same placement as an import: the canvas resolution folder, else the source theme's own folder.
+            string baseDir = ReadThemeMeta(Path.Combine(tmp, ThemeFile)).Canvas is { } size
+                ? Path.Combine(_root, ResolutionFolderName(size.Width, size.Height))
+                : Path.GetDirectoryName(src)!;
+            Directory.CreateDirectory(baseDir);
+            Directory.Move(tmp, Path.Combine(baseDir, id));
         }
         catch
         {
@@ -409,29 +407,6 @@ public sealed class ThemeLibrary
         foreach (string d in Directory.EnumerateDirectories(src)) CopyDir(d, Path.Combine(dst, Path.GetFileName(d)));
     }
 
-    public void SetActive(string deviceId, string themeId) => _active[deviceId] = themeId;
-
-    public string? ActiveThemeOf(string deviceId) => _active.TryGetValue(deviceId, out string? t) ? t : null;
-
-    public void Delete(string themeId)
-    {
-        if (string.IsNullOrEmpty(themeId) || themeId != Path.GetFileName(themeId) || themeId.StartsWith('.'))
-            throw new ArgumentException("invalid theme id", nameof(themeId));
-        string folder = Path.GetFullPath(FindThemeFolder(themeId) ?? Path.Combine(_root, themeId));
-        if (!folder.StartsWith(_root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
-            throw new ArgumentException("theme outside library", nameof(themeId));
-        if (!Directory.Exists(folder)) return;
-
-        // No playlist (SC-6): devices that showed the deleted theme fall back to none.
-        string? next = null;
-        _recycle.Recycle(folder);
-        if (Directory.Exists(folder)) Directory.Delete(folder, recursive: true);
-        foreach (string dev in _active.Where(kv => kv.Value == themeId).Select(kv => kv.Key).ToList())
-        {
-            if (next is null) _active.Remove(dev); else _active[dev] = next;
-        }
-    }
-
     // Returns 1 when skipped as duplicate, else 0; appends to ids/errors.
     private int ImportTurthemeCore(string path, DuplicatePolicy policy, List<string> ids, List<ThemeImportError> errors, List<ThemeImportError> warnings,
         (int Width, int Height)? resolution = null)
@@ -453,13 +428,14 @@ public sealed class ThemeLibrary
             {
                 ids.Add(id);
                 try { Videos?.Localize(ResolveFolder(_root, id), path); }
-                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { ThemeVideoLocalizer.LogFailure(id, ex); }
                 foreach (ConvertDiagnostic w in cr.Warnings.Concat(cr.Losses))
                     warnings.Add(new ThemeImportError(path, null, w.Code + ": " + w.Message));
             }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
+            _seen.Remove(path);
             errors.Add(new ThemeImportError(path, ImportRejectReason.Unreadable, ex.Message));
         }
         return 0;
@@ -509,8 +485,7 @@ public sealed class ThemeLibrary
             }
             var (themeName, canvasSize) = ReadThemeMeta(Path.Combine(tmp, ThemeFile));
             string? resolvedName = themeName ?? (sourceName is not null ? Path.GetFileNameWithoutExtension(sourceName) : null);
-            var folderRes = resolution is { } res ? (canvasSize ?? res) : ((int Width, int Height)?)null;
-            string baseDir = folderRes is { } fr ? Path.Combine(_root, ResolutionFolderName(fr.Width, fr.Height)) : _root;
+            string baseDir = (canvasSize ?? resolution) is { } size ? Path.Combine(_root, ResolutionFolderName(size.Width, size.Height)) : _root;
             Directory.CreateDirectory(baseDir);
             string baseId = SanitizeFolderName(resolvedName, hash[..12]);
             id = baseId;

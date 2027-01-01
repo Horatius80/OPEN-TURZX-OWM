@@ -120,7 +120,7 @@ public class S18VmFixTests
     }
 
     [Fact]
-    public async Task A_RebuildingThemeItems_DoesNotApplyTheme()
+    public void A_RebuildingThemeItems_DoesNotApplyTheme()
     {
         var src = new FakeDeviceSource(new DeviceInfo("dev-1", "Panel A", DeviceConnectionState.Connected, 0));
         var dialogs = new FakeDialogService { Answer = true };
@@ -130,14 +130,20 @@ public class S18VmFixTests
             new SettingsViewModel(new FakeAppSettingsStore(), new FakeFpsStatusSource(FpsState.Off), dialogs),
             new WeatherViewModel(new FakeWeatherStateSource(WeatherState.NoKey), new FakeAppSettingsStore(), dialogs),
             new BannerViewModel(new NullBalloonSink(), () => DateTimeOffset.UnixEpoch), null);
+        var rebuilt = 0;
         // A combo may push a transient selection while its ItemsSource is rebuilt.
         shell.ThemeItems.CollectionChanged += (_, e) =>
         {
-            if (e.NewItems is { Count: > 0 }) shell.ActiveThemeItem = (ThemeItem)e.NewItems[0]!;
+            if (e.NewItems is { Count: > 0 })
+            {
+                rebuilt++;
+                shell.ActiveThemeItem = (ThemeItem)e.NewItems[0]!;
+            }
         };
 
-        await themes.DeleteAsync(2);
+        themes.RefreshList();
 
+        Assert.True(rebuilt > 0);
         Assert.Equal(0, applier.Calls);
         // a user selection afterwards still applies
         shell.ActiveThemeItem = shell.ThemeItems[1];

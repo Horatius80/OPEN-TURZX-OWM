@@ -18,8 +18,14 @@ public interface IPngEncoder
     byte[] Encode(Bgra32Image image);
 }
 
+// Optional seam: links that take a whole image instead of delta payloads.
+public interface IDeviceImageLink
+{
+    bool SendImage(Bgra32Image image, bool videoOverlay);
+}
+
 // S01 4.4-4.6 over IBulkDevice + IDelay + IJpegEncoder + IPngEncoder. Implements IDeviceLink.
-public sealed class Transport207 : IDeviceLink, IDeviceFileLink, IDeviceVideoStartLink
+public sealed class Transport207 : IDeviceLink, IDeviceFileLink, IDeviceVideoStartLink, IDeviceImageLink
 {
     private static readonly byte[] Key = { 0x73, 0x6C, 0x76, 0x33, 0x74, 0x75, 0x7A, 0x78 };
     private const int CommandSize = 512;

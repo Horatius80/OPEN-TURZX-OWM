@@ -33,6 +33,8 @@ public sealed class S19LibraryRootWireTests : IDisposable
     public void Resolve_DefaultIsAppdataThemes_NotSettingsDirThemes()
     {
         string expected = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "OpenTURZX", "themes");
-        Assert.Equal(expected, LibraryPaths.Resolve(_dir));
+        // The test process redirects the default, so the shipped value is checked as the product defined it.
+        Assert.Equal(expected, OpenTurzx.App.Tests.Guard.LibraryRootIsolation.ShippedDefault);
+        Assert.Equal(OpenTurzx.Core.Library.LibraryFolders.DefaultThemesDir, LibraryPaths.Resolve(_dir));
     }
 }

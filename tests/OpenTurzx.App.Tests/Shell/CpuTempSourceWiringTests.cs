@@ -50,7 +50,13 @@ public sealed class CpuTempSourceWiringTests : IDisposable
             return entries;
         });
 
-        Assert.Equal(new[] { "auto", TelemetryCatalogue.CpuTempDefaultSource }, offered);
+        Assert.Equal(new[]
+        {
+            "auto",
+            TelemetryCatalogue.CpuTempTctlTdieSource,
+            TelemetryCatalogue.CpuTempDieAverageSource,
+            TelemetryCatalogue.CpuTempCoreMaxSource,
+        }, offered);
     }
 
     [Theory]

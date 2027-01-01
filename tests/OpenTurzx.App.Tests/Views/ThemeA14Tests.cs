@@ -29,8 +29,8 @@ public class ThemeA14Tests
     private static readonly string[] PageNavIds = { "Nav.Info", "Nav.Device", "Nav.Settings" };
     private static readonly string[] DialogIds = { "Dlg.Confirm", "Dlg.Error" };
     private static readonly ThemeMode[] Modes = { ThemeMode.Dark, ThemeMode.Light };
-    private const string TitleKey = "dlg.confirm.delete.btn";
-    private const string MessageKey = "dlg.confirm.delete.msg";
+    private const string TitleKey = "dlg.confirm.wxkey.title";
+    private const string MessageKey = "dlg.confirm.wxkey.msg";
 
     // TH1 minimum palette key set. Both Themes\Dark.xaml and Themes\Light.xaml must define each key.
     private static readonly string[] RequiredPaletteKeys =

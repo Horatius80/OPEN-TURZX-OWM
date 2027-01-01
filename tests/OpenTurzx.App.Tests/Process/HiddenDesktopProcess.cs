@@ -92,13 +92,42 @@ internal sealed class HiddenDesktopProcess : IDisposable
             var cmd = new StringBuilder("\"" + exePath + "\"");
             if (!string.IsNullOrEmpty(args)) cmd.Append(' ').Append(args);
 
-            bool ok = CreateProcessW(exePath, cmd, IntPtr.Zero, IntPtr.Zero, true,
-                CREATE_UNICODE_ENVIRONMENT, env, Path.GetDirectoryName(exePath), ref si, out var pi);
-            int err = Marshal.GetLastWin32Error();
-            if (!ok) throw new Win32Exception(err, "CreateProcess");
-            _process = pi.hProcess;
-            _thread = pi.hThread;
-            ProcessId = pi.dwProcessId;
+            // Try setting __COMPAT_LAYER=RunAsInvoker in the child's environment to avoid UAC elevation prompt
+            // Build a modified environment block with __COMPAT_LAYER added/overridden
+            IntPtr compatEnv = IntPtr.Zero;
+            try
+            {
+                // Build child environment with __COMPAT_LAYER=RunAsInvoker
+                var compatSb = new StringBuilder();
+                foreach (System.Collections.DictionaryEntry e in Environment.GetEnvironmentVariables())
+                {
+                    var k = (string)e.Key;
+                    if (string.Equals(k, "OPENTURZX_INSTANCE_SUFFIX", StringComparison.OrdinalIgnoreCase)) continue;
+                    if (string.Equals(k, "__COMPAT_LAYER", StringComparison.OrdinalIgnoreCase)) continue;
+                    if (extraEnv != null && extraEnv.ContainsKey(k)) continue;
+                    compatSb.Append(k).Append('=').Append((string?)e.Value).Append('\0');
+                }
+                if (extraEnv != null) foreach (var kv in extraEnv) compatSb.Append(kv.Key).Append('=').Append(kv.Value).Append('\0');
+                compatSb.Append("OPENTURZX_INSTANCE_SUFFIX=").Append(envSuffix).Append('\0');
+                compatSb.Append("__COMPAT_LAYER=RunAsInvoker\0\0");
+                compatEnv = Marshal.StringToHGlobalUni(compatSb.ToString());
+
+                bool ok = CreateProcessW(exePath, cmd, IntPtr.Zero, IntPtr.Zero, true,
+                    CREATE_UNICODE_ENVIRONMENT, compatEnv, Path.GetDirectoryName(exePath), ref si, out var pi);
+                int err = Marshal.GetLastWin32Error();
+                if (!ok)
+                {
+                    var ex = new Win32Exception(err, $"CreateProcess failed with error {err}");
+                    throw ex;
+                }
+                _process = pi.hProcess;
+                _thread = pi.hThread;
+                ProcessId = pi.dwProcessId;
+            }
+            finally
+            {
+                if (compatEnv != IntPtr.Zero) Marshal.FreeHGlobal(compatEnv);
+            }
         }
         finally
         {

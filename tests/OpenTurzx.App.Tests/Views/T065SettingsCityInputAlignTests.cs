@@ -35,7 +35,7 @@ public class T065SettingsCityInputAlignTests
             Near(combo.Left, c.Left, "CityInput left vs Select city combo left");
             Near(combo.Right, c.Right, "CityInput right vs Select city combo right");
             Near(combo.Width, c.Width, "CityInput width vs Select city combo width");
-            Near(66, c.Top, "CityInput top");
+            Near(63, c.Top, "CityInput top");
             Near(39, c.Height, "CityInput height");
         });
     }

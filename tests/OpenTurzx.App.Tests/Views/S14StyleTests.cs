@@ -256,7 +256,8 @@ public class S14StyleTests
         foreach (var setter in brushSetters)
         {
             var prop = setter.Property!.Name;
-            if (setter.Value is DynamicResourceExtension dyn && dyn.ResourceKey is string key && key.StartsWith("Tok.", StringComparison.Ordinal))
+            if (setter.Value is DynamicResourceExtension dyn && dyn.ResourceKey is string key && 
+                (key.StartsWith("Tok.", StringComparison.Ordinal) || key.StartsWith("S18.Br.", StringComparison.Ordinal))) // both sets follow the theme
             {
                 if (host.TryFindResource(key) is not SolidColorBrush)
                 {
@@ -265,7 +266,7 @@ public class S14StyleTests
             }
             else
             {
-                issues.Add($"{name}.{prop}: not a Tok.* DynamicResource ({setter.Value?.GetType().Name ?? "null"})");
+                issues.Add($"{name}.{prop}: not a Tok.* or S18.Br.* DynamicResource ({setter.Value?.GetType().Name ?? "null"})");
             }
         }
 

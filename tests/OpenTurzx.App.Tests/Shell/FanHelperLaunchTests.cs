@@ -43,15 +43,15 @@ public sealed class FanHelperLaunchTests : IDisposable
         Assert.Equal(FanStatus.Missing, sensors.Current.Status);
     }
 
-    // (b) PawnIO installed + no fan demand -> helper not launched.
+    // (b) PawnIO installed -> the helper is launched once at startup, before any fan demand.
     [Fact]
-    public void PawnIoInstalled_NoFanDemand_DoesNotLaunchHelper()
+    public void PawnIoInstalled_LaunchesHelperOnce_AtStartup()
     {
         var launcher = new WireLauncher(new ElevatedLaunchResult(new WireProcess(HelperPid), 0));
         using ComposedDevices devices = Compose(launcher, pawnIoInstalled: true);
         IFanSensors sensors = FanSeam(devices);
         Assert.IsType<HelperFpsClient>(sensors);
-        Assert.Empty(launcher.Requests);
+        Assert.Single(launcher.Requests); // warm-up during the splash, so the values are there when the window opens
     }
 
     // (c) PawnIO installed + fan demand + UAC declined (1223) -> Status Declined; no re-prompt in the same session.

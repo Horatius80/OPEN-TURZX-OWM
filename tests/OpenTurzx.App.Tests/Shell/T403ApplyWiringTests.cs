@@ -488,6 +488,39 @@ public sealed class T403ApplyWiringTests : IDisposable
         });
     }
 
+    // Themes live in their resolution folder; those an earlier version left in the root stay and keep working there.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void LibraryThemeInEitherLayout_SavesAndRestoresInPlace(bool inRoot)
+    {
+        using var ui = UiSession.OnApplicationThread();
+        ui.Invoke<bool>(() =>
+        {
+            Compose(new[] { ("dev1", "abc") });
+            var id = Add("Ok").Id!;
+            var folder = Path.Combine(_root, OpenTurzx.Core.Library.ThemeLibrary.ResolutionFolderName(480, 1920), id);
+            Assert.True(File.Exists(Path.Combine(folder, "theme.json")), folder);
+            if (inRoot)
+            {
+                Directory.Move(folder, Path.Combine(_root, id));
+                folder = Path.Combine(_root, id);
+            }
+            EditorWindow.LibraryKeepRestoreCopy!(id);
+
+            Assert.Null(EditorWindow.LibrarySave!(id, Theme("Changed", true)));
+            Assert.Equal("Changed", OpenThemeLoader.LoadFolder(folder).Name);
+            Assert.True(EditorWindow.LibraryHasRestoreCopy!(id));
+            var restored = EditorWindow.LibraryRestore!(id);
+
+            Assert.Null(restored.Error);
+            Assert.Equal("Ok", restored.Model!.Name);
+            Assert.Equal("Ok", OpenThemeLoader.LoadFolder(folder).Name);
+            Assert.Equal(new[] { Path.Combine(folder, "theme.json") }, Directory.GetFiles(_root, "theme.json", SearchOption.AllDirectories));
+            return true;
+        });
+    }
+
     // T723: a new theme suggests a file name that is free in the library.
     [Theory]
     [InlineData("", "Ok")]
@@ -537,7 +570,7 @@ public sealed class T403ApplyWiringTests : IDisposable
         return EditorWindow.LibraryAdd!(file);
     }
 
-    private string NameOf(string id) => OpenThemeLoader.LoadFolder(Path.Combine(_root, id)).Name;
+    private string NameOf(string id) => OpenThemeLoader.LoadFolder(OpenTurzx.Core.Library.ThemeLibrary.ResolveFolder(_root, id)).Name;
 
     // T722: saving from the editor renders a new preview from the saved content.
     [Fact]
@@ -549,7 +582,7 @@ public sealed class T403ApplyWiringTests : IDisposable
         var saved = File.ReadAllBytes(Path.Combine(_root, "abc", "preview.png"));
         AssertRendered(saved);
         var export = Path.Combine(_dir, "out.otheme");
-        new ThemeLibrary(_root, new RecycleBinSink()).ExportOpenFormat("abc", export);
+        new ThemeLibrary(_root).ExportOpenFormat("abc", export);
         using var fs = File.OpenRead(export);
         var exported = OpenThemeLoader.Load(fs);
         Assert.Equal(saved, exported.Assets[exported.Preview!]);

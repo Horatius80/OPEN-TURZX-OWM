@@ -56,6 +56,7 @@ public sealed class FpsTargetSelector
 
     private const double SilenceMs = 2000.0;
     private const double StableMs = 1000.0;
+    private const double ForgetMs = 60000.0;
     private const double Eps = 1e-6;
 
     private static readonly HashSet<string> BuiltIn = new(StringComparer.OrdinalIgnoreCase)
@@ -74,6 +75,7 @@ public sealed class FpsTargetSelector
 
     private readonly Dictionary<int, Dictionary<long, List<double>>> _frames = new();
     private readonly Dictionary<int, long> _stream = new();
+    private readonly Dictionary<int, string> _names = new();
     private int? _current;
     private int? _pending;
     private double _pendingSince;
@@ -101,8 +103,7 @@ public sealed class FpsTargetSelector
     // Game-exit / process-end event (S13 4.4, F13).
     public void ProcessEnded(int pid)
     {
-        _frames.Remove(pid);
-        _stream.Remove(pid);
+        Forget(pid);
         if (_current == pid)
         {
             _current = null;
@@ -110,6 +111,56 @@ public sealed class FpsTargetSelector
         if (_pending == pid)
         {
             _pending = null;
+        }
+    }
+
+    internal int SampleCount
+    {
+        get
+        {
+            int n = 0;
+            foreach (var chains in _frames.Values)
+                foreach (var list in chains.Values)
+                    n += list.Count;
+            return n;
+        }
+    }
+
+    private void Forget(int pid)
+    {
+        _frames.Remove(pid);
+        _stream.Remove(pid);
+        _names.Remove(pid);
+    }
+
+    // An unknown name is not kept, so it is asked for again.
+    private string? NameOf(int pid)
+    {
+        if (_names.TryGetValue(pid, out var known)) return known;
+        var name = Processes.ExeName(pid);
+        if (name != null) _names[pid] = name;
+        return name;
+    }
+
+    // Samples older than the silence limit no longer change any result; the newest one stays to measure the silence.
+    private void DropOld(double now)
+    {
+        foreach (var pid in new List<int>(_frames.Keys))
+        {
+            var chains = _frames[pid];
+            foreach (var id in new List<long>(chains.Keys))
+            {
+                var list = chains[id];
+                if (now - list[^1] > ForgetMs)
+                {
+                    chains.Remove(id);
+                    continue;
+                }
+                int old = 0;
+                while (old < list.Count - 1 && list[old] < now - SilenceMs) old++;
+                list.RemoveRange(0, old);
+            }
+            if (chains.Count == 0) Forget(pid);
         }
     }
 
@@ -215,7 +266,7 @@ public sealed class FpsTargetSelector
             chosen = prev;
         }
         _stream[pid] = chosen;
-        string name = Processes.ExeName(pid) ?? ("pid:" + pid);
+        string name = NameOf(pid) ?? ("pid:" + pid);
         return new FpsTargetResult(pid, chosen, name, rates.TryGetValue(chosen, out var fps) ? fps : 0.0);
     }
 
@@ -223,6 +274,7 @@ public sealed class FpsTargetSelector
     public FpsTargetResult Select(double nowMs)
     {
         var none = new FpsTargetResult(null, null, string.Empty, 0.0);
+        DropOld(nowMs);
         if (Options.Mode == FpsMode.Off)
         {
             _current = null;
@@ -246,7 +298,7 @@ public sealed class FpsTargetSelector
             {
                 foreach (var pid in cands)
                 {
-                    var name = Processes.ExeName(pid);
+                    var name = NameOf(pid);
                     if (name == null || !string.Equals(name, Options.PinnedExe, StringComparison.OrdinalIgnoreCase)
                         || Ignored(pid, name, true))
                     {
@@ -264,7 +316,7 @@ public sealed class FpsTargetSelector
             return pick is int p ? Report(p, nowMs) : none;
         }
 
-        cands.RemoveAll(pid => Ignored(pid, Processes.ExeName(pid), false));
+        cands.RemoveAll(pid => Ignored(pid, NameOf(pid), false));
 
         // Foreground pid covering the monitor (fullscreen or >= 98%) and the plain foreground rule both pick the
         // foreground pid when it presents; otherwise no new desired target.

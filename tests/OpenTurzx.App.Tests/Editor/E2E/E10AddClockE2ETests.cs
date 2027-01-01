@@ -138,7 +138,7 @@ public class E10AddClockE2ETests
                 Assert.Equal((0d, 360d), ((double)h.StartAngle, (double)h.Sweep));
                 Assert.False(h.Smooth);
             }
-            for (int i = 0; i < 3; i++) Assert.Equal("hand", Text(ui, w, $"Edt.Layers.{i}.Kind"));
+            for (int i = 0; i < 3; i++) Assert.Equal(EditorE2EKit.KindName(ui, w, "hand"), Text(ui, w, $"Edt.Layers.{i}.Kind"));
         }
         finally { EditorE2EKit.CloseAll(ui, opener, w); }
     }

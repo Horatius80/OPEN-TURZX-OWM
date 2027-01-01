@@ -205,6 +205,74 @@ public sealed class InstallerAdaptersTests : IDisposable
         Assert.True(File.Exists(locked));
     }
 
+    private static void MakeJunction(string link, string target)
+    {
+        var psi = new System.Diagnostics.ProcessStartInfo("cmd.exe", $"/c mklink /J \"{link}\" \"{target}\"")
+        {
+            UseShellExecute = false,
+            CreateNoWindow = true
+        };
+        using var proc = System.Diagnostics.Process.Start(psi)!;
+        proc.WaitForExit();
+        Assert.Equal(0, proc.ExitCode);
+        Assert.True(File.GetAttributes(link).HasFlag(FileAttributes.ReparsePoint));
+    }
+
+    [Fact]
+    public void FileSystem_Junction_IsNotEntered_AndTargetSurvivesRemoval()
+    {
+        var fs = new WindowsInstallFileSystem();
+        var root = Path.Combine(_dir, "install");
+        var target = Path.Combine(_dir, "target");
+        var normal = Path.Combine(root, "normal.txt");
+        var secret = Path.Combine(target, "secret.txt");
+        Directory.CreateDirectory(root);
+        Directory.CreateDirectory(target);
+        File.WriteAllText(normal, "data");
+        File.WriteAllText(secret, "data");
+        MakeJunction(Path.Combine(root, "link"), target);
+
+        var files = fs.ListFiles(root);
+        Assert.Equal(new[] { normal }, files);
+        foreach (var f in files) fs.DeleteFile(f);
+        fs.DeleteDirectory(root);
+
+        Assert.True(File.Exists(secret));
+        Assert.False(Directory.Exists(root));
+    }
+
+    [Fact]
+    public void FileSystem_ListFiles_KeepsNestedHiddenAndSystemFiles()
+    {
+        var fs = new WindowsInstallFileSystem();
+        var root = Path.Combine(_dir, "plain");
+        var hiddenDir = Path.Combine(root, "a", "hidden");
+        Directory.CreateDirectory(hiddenDir);
+        Directory.CreateDirectory(Path.Combine(root, "empty"));
+        File.SetAttributes(hiddenDir, FileAttributes.Directory | FileAttributes.Hidden);
+        var top = Path.Combine(root, "top.txt");
+        var deep = Path.Combine(hiddenDir, "deep.txt");
+        var sys = Path.Combine(root, "a", "sys.txt");
+        foreach (var f in new[] { top, deep, sys }) File.WriteAllText(f, "data");
+        File.SetAttributes(deep, FileAttributes.Hidden);
+        File.SetAttributes(sys, FileAttributes.System | FileAttributes.Hidden);
+
+        Assert.Equal(new[] { sys, deep, top }.OrderBy(f => f), fs.ListFiles(root).OrderBy(f => f));
+    }
+
+    [Fact]
+    public void FileSystem_ListFiles_RootJunction_IsStillListed()
+    {
+        var fs = new WindowsInstallFileSystem();
+        var target = Path.Combine(_dir, "real");
+        var root = Path.Combine(_dir, "rootlink");
+        Directory.CreateDirectory(target);
+        File.WriteAllText(Path.Combine(target, "a.txt"), "data");
+        MakeJunction(root, target);
+
+        Assert.Equal(new[] { Path.Combine(root, "a.txt") }, fs.ListFiles(root));
+    }
+
     // ---- HkcuUninstallRegistry ----
     [Fact]
     public void Registry_WriteReadDelete_RoundTrips()

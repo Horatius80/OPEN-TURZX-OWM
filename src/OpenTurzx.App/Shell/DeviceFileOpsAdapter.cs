@@ -15,7 +15,14 @@ internal sealed class DeviceFileOpsAdapter : IDeviceFileOps
 {
     private readonly Func<string, IDeviceFileLink?> _find;
 
-    public DeviceFileOpsAdapter(Func<string, IDeviceFileLink?> find) => _find = find;
+    // Called before an upload: null = one already runs on that panel, else the action that releases it.
+    private readonly Func<string, Action?>? _uploadGuard;
+
+    public DeviceFileOpsAdapter(Func<string, IDeviceFileLink?> find, Func<string, Action?>? uploadGuard = null)
+    {
+        _find = find;
+        _uploadGuard = uploadGuard;
+    }
 
     // Sub-page root labels -> S01 5.1 device folders.
     internal static string? DevicePath(string root) => root switch
@@ -56,16 +63,43 @@ internal sealed class DeviceFileOpsAdapter : IDeviceFileOps
     private static bool IsUploadable(string path) =>
         Path.GetExtension(path).ToLowerInvariant() is ".png" or ".jpg" or ".jpeg" or ".bmp" or ".mp4" or ".gif" or ".h264";
 
-    public async Task<bool> UploadAsync(string id, string root, string localPath)
+    public async Task<DeviceFit?> QueryFitAsync(string id, string root, string localPath)
     {
+        Action? release = null;
         try
         {
-            return IsUploadable(localPath) && _find(id) is { } l && DevicePath(root) is { } p
-                && await l.UploadAsync(p + Path.GetFileName(localPath), await File.ReadAllBytesAsync(localPath), CancellationToken.None) == DeviceFileOutcome.Ok;
+            if (!IsUploadable(localPath) || _find(id) is not { } l || DevicePath(root) is not { } p) return null;
+            if (_uploadGuard is not null && (release = _uploadGuard(id)) is null) return null;
+            return await l.QueryFitAsync(p + Path.GetFileName(localPath), new FileInfo(localPath).Length, CancellationToken.None);
+        }
+        catch (Exception)
+        {
+            return null;
+        }
+        finally
+        {
+            release?.Invoke();
+        }
+    }
+
+    public Task<bool> UploadAsync(string id, string root, string localPath) => UploadAsync(id, root, localPath, false);
+
+    public async Task<bool> UploadAsync(string id, string root, string localPath, bool allowPurge)
+    {
+        Action? release = null;
+        try
+        {
+            if (!IsUploadable(localPath) || _find(id) is not { } l || DevicePath(root) is not { } p) return false;
+            if (_uploadGuard is not null && (release = _uploadGuard(id)) is null) return false;
+            return await l.UploadAsync(p + Path.GetFileName(localPath), await File.ReadAllBytesAsync(localPath), allowPurge, CancellationToken.None) == DeviceFileOutcome.Ok;
         }
         catch (Exception)
         {
             return false;
+        }
+        finally
+        {
+            release?.Invoke();
         }
     }
 

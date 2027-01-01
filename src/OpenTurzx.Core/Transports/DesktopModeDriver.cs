@@ -43,7 +43,7 @@ public sealed class DesktopModeDriver
         }
         catch (Exception ex)
         {
-            Trace.WriteLine($"[DesktopModeDriver] IsDriverPresent PnP probe threw: {ex.Message}");
+            Trace.TraceWarning($"[DesktopModeDriver] IsDriverPresent PnP probe threw: {ex.Message}");
         }
 
         try
@@ -58,7 +58,7 @@ public sealed class DesktopModeDriver
         }
         catch (Exception ex)
         {
-            Trace.WriteLine($"[DesktopModeDriver] IsDriverPresent file probe threw: {ex.Message}");
+            Trace.TraceWarning($"[DesktopModeDriver] IsDriverPresent file probe threw: {ex.Message}");
         }
 
         Trace.WriteLine("[DesktopModeDriver] IsDriverPresent: absent");
@@ -92,7 +92,7 @@ public sealed class DesktopModeDriver
         }
         catch (Exception ex)
         {
-            Trace.WriteLine($"[DesktopModeDriver] InstallDriver failed: {ex.Message}");
+            Trace.TraceWarning($"[DesktopModeDriver] InstallDriver failed: {ex.Message}");
             return DriverInstallResult.Failed;
         }
     }

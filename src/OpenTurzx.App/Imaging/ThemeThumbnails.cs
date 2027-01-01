@@ -2,6 +2,7 @@
 // Copyright (c) Open-TURZX-OWM contributors
 using System;
 using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
 using System.Windows.Media;
@@ -24,11 +25,57 @@ internal static class ThemeThumbnails
     public static Func<OpenTurzx.Core.Telemetry.NetUnitMode> NetUnitSource { get; set; } = () => OpenTurzx.Core.Telemetry.NetUnitMode.Bytes;
 
     // One renderer per unit mode: the renderer's own cache key has no mode. One render time, so clocks do not differ between modes.
-    private static readonly ConcurrentDictionary<OpenTurzx.Core.Telemetry.NetUnitMode, OpenTurzx.App.Imaging.ThemeThumbnailRenderer> Renderers = new();
+    private static readonly Dictionary<OpenTurzx.Core.Telemetry.NetUnitMode, SharedRenderer> Renderers = new();
     private static readonly DateTime RenderTime = DateTime.Now;
     private static readonly ConcurrentDictionary<string, BitmapSource> PathCache = new(StringComparer.Ordinal);
 
-    internal static void ClearCache() { PathCache.Clear(); Renderers.Clear(); }
+    // Users and Retired are guarded by the lock on Renderers.
+    internal sealed class SharedRenderer
+    {
+        public SharedRenderer(OpenTurzx.Core.Telemetry.NetUnitMode mode) => Renderer = NewRenderer(mode, Text);
+
+        public OpenTurzx.App.Imaging.WpfTextRasterizer Text { get; } = new();
+        public OpenTurzx.App.Imaging.ThemeThumbnailRenderer Renderer { get; }
+        public int Users { get; set; }
+        public bool Retired { get; set; }
+    }
+
+    internal static SharedRenderer Rent(OpenTurzx.Core.Telemetry.NetUnitMode mode)
+    {
+        lock (Renderers)
+        {
+            if (!Renderers.TryGetValue(mode, out var shared)) Renderers[mode] = shared = new SharedRenderer(mode);
+            shared.Users++;
+            return shared;
+        }
+    }
+
+    internal static void Return(SharedRenderer shared)
+    {
+        lock (Renderers)
+        {
+            shared.Users--;
+            if (!shared.Retired || shared.Users > 0) return;
+        }
+        shared.Text.Dispose();
+    }
+
+    // A renderer still drawing is stopped by its last Return.
+    internal static void ClearCache()
+    {
+        PathCache.Clear();
+        var idle = new List<SharedRenderer>();
+        lock (Renderers)
+        {
+            foreach (var shared in Renderers.Values)
+            {
+                shared.Retired = true;
+                if (shared.Users == 0) idle.Add(shared);
+            }
+            Renderers.Clear();
+        }
+        foreach (var shared in idle) shared.Text.Dispose();
+    }
 
     public static ImageSource PlaceholderImage { get; } = ToBitmap(OpenTurzx.App.Imaging.ThemeThumbnailRenderer.Placeholder(Width, Height));
 
@@ -38,13 +85,17 @@ internal static class ThemeThumbnails
     // dispatcher: target element's dispatcher; defaults to the calling thread's (the UI thread that builds the gallery).
     private static readonly System.Threading.SemaphoreSlim LoadGate = new(4, 4);
 
-    public static void Load(ThemeItem item, string key, System.Windows.Threading.Dispatcher? dispatcher = null)
+    public static void Load(ThemeItem item, string key, System.Windows.Threading.Dispatcher? dispatcher = null) =>
+        _ = LoadAsync(item, key, dispatcher);
+
+    // The task is returned so a test can prove that a refused theme does not fault it.
+    internal static Task LoadAsync(ThemeItem item, string key, System.Windows.Threading.Dispatcher? dispatcher = null)
     {
         var folderOf = FolderOf;
-        if (folderOf is null) return;
+        if (folderOf is null) return Task.CompletedTask;
         dispatcher ??= System.Windows.Threading.Dispatcher.CurrentDispatcher;
         var mode = NetUnitSource();
-        _ = Task.Run(async () =>
+        return Task.Run(async () =>
         {
             await LoadGate.WaitAsync().ConfigureAwait(false);
             try
@@ -63,14 +114,16 @@ internal static class ThemeThumbnails
                 string cacheKey = dir + "|" + Directory.GetLastWriteTimeUtc(dir).Ticks + "|" + w + "x" + h + "|" + mode;
                 if (!PathCache.TryGetValue(cacheKey, out BitmapSource? bmp))
                 {
-                    bmp = ToBitmap(Renderers.GetOrAdd(mode, NewRenderer).Get(doc, w, h));
+                    var shared = Rent(mode);
+                    try { bmp = ToBitmap(shared.Renderer.Get(doc, w, h)); }
+                    finally { Return(shared); }
                     PathCache[cacheKey] = bmp;
                 }
                 string chip = doc.Canvas.Width + "\u00D7" + doc.Canvas.Height;
                 int cw = doc.Canvas.Width, ch = doc.Canvas.Height;
                 _ = dispatcher.BeginInvoke(() => { item.Chips = new[] { chip }; item.SetPanelSize(cw, ch); item.IsPortrait = portrait; if (mode == NetUnitSource()) item.Thumbnail = bmp; });
             }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or System.Text.Json.JsonException or InvalidOperationException)
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or System.Text.Json.JsonException or InvalidOperationException or OpenThemeLoadException)
             {
                 // invalid theme keeps the placeholder thumbnail
             }
@@ -85,8 +138,8 @@ internal static class ThemeThumbnails
         return bmp;
     }
 
-    private static OpenTurzx.App.Imaging.ThemeThumbnailRenderer NewRenderer(OpenTurzx.Core.Telemetry.NetUnitMode mode) => new(
+    private static OpenTurzx.App.Imaging.ThemeThumbnailRenderer NewRenderer(OpenTurzx.Core.Telemetry.NetUnitMode mode, OpenTurzx.App.Imaging.WpfTextRasterizer text) => new(
         // A-148: a video theme shows the still cut from the video at import.
-        new OpenThemeRenderer(new OpenTurzx.App.Imaging.WicImageDecoder(), new OpenTurzx.App.Imaging.WpfTextRasterizer()) { DrawVideoStill = true, NetModeSource = () => mode },
+        new OpenThemeRenderer(new OpenTurzx.App.Imaging.WicImageDecoder(), text) { DrawVideoStill = true, NetModeSource = () => mode },
         new OpenTurzx.Editor.TelemetrySampleSource(OpenTurzx.Editor.TelemetrySourceMode.Fake), RenderTime);
 }

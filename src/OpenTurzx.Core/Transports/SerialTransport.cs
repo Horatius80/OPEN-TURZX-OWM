@@ -10,6 +10,7 @@ using System.Threading.Tasks;
 using System.Text.RegularExpressions;
 using OpenTurzx.Core.Frames;
 using OpenTurzx.Core.Render;
+using static OpenTurzx.Core.Transports.TransportValues;
 
 namespace OpenTurzx.Core.Transports;
 
@@ -130,6 +131,7 @@ public interface IInitialBrightnessLink
 public sealed class SerialTransport : IDeviceLink, IDeviceIdentity, IExitSequenceLink, IDeviceMaintenanceLink, IDeviceFileLink, OpenTurzx.Core.Frames.IDeviceStatusPollLink, IVideoOverlayLink, IDeviceVideoStartLink, IInitialBrightnessLink
 {
     private const int WriteTimeout = 5000, HandshakeRead = 1000, PollRead = 1000, DrainRead = 50, ReplySize = 1024, ConnectTries = 7;
+    private const int UploadSlice = 1000, LostPortPause = 200, NandSilence = 240000, SdSilence = 10000;
     private static readonly SerialPortSettings Line = new(115200, 8, SerialParity.None, 1, true, true);
     private readonly ISerialPort _port;
     private readonly ISerialPort _companion;
@@ -139,9 +141,15 @@ public sealed class SerialTransport : IDeviceLink, IDeviceIdentity, IExitSequenc
     private int _imageFlip, _sleepDelay; // last op 125 values (0/0 until sent)
     private int _brightness = 100; // UNVERIFIED default until SetBrightness
     private int _missedPolls;
+    private int _handshakeReplyLength; // last handshake reply, for the log
     private int _sequence; // UNVERIFIED: op 204 sequence counter, incremented per delta frame
     private bool _open;
     private readonly object _io = new(); // serializes file ops against the frame pump
+
+    // Time source of the upload silence limit (test seam).
+    internal Func<long> Clock { get; init; } = () => Environment.TickCount64;
+    private CancellationTokenSource? _uploadCts; // running upload, so Close can cancel it
+    private readonly object _uploadGate = new();
 
     public SerialTransport(ISerialPort port, ISerialPort companion, IDelay delay, IUsbDeviceRestarter restarter, FrameDeviceSettings settings)
     {
@@ -176,6 +184,7 @@ public sealed class SerialTransport : IDeviceLink, IDeviceIdentity, IExitSequenc
         {
             Tx(SerialProtocol.BuildCommand(1, 1, 0, new byte[] { 0xC5, 0xD3 }));
             string text = ReadReply(tries);
+            _handshakeReplyLength = text.Length;
             bool accepted = text.Contains("chs_5inch.dev1", StringComparison.Ordinal)
                 || (Panel != null && text.Contains(Panel.Name, StringComparison.Ordinal));
             if (accepted)
@@ -248,7 +257,12 @@ public sealed class SerialTransport : IDeviceLink, IDeviceIdentity, IExitSequenc
                 _restarter.Restart();
                 _delay.Sleep(4000);
             }
-            if (!_port.Open(Line)) continue;
+            if (!_port.Open(Line))
+            {
+                LogFailedTry(attempt, $"port not opened, fault={OpenTurzx.Core.Transports.Windows.SerialPortAdapter.LastFault ?? "none"}");
+                continue;
+            }
+            long started = Clock();
             if (Handshake(1))
             {
                 _open = true;
@@ -257,14 +271,21 @@ public sealed class SerialTransport : IDeviceLink, IDeviceIdentity, IExitSequenc
                 Command(0x7B, new[] { ToWire(_brightness) });
                 return true;
             }
+            LogFailedTry(attempt, $"handshake, reply len={_handshakeReplyLength}, ms={Clock() - started}");
         }
         ConnectionLost = true;
         return false;
     }
 
+    // Never reply text, port name or path.
+    private void LogFailedTry(int attempt, string reason) =>
+        Log?.Write(OpenTurzx.Core.Logging.LogLevel.Info, "serial", $"open try {attempt} failed: {reason}");
+
     // One _io hold: a frame Send must not run between the stop command and the port close.
     public void Close()
     {
+        // Cancel first: a running upload holds _io.
+        lock (_uploadGate) _uploadCts?.Cancel();
         lock (_io)
         {
             if (_open) Command(0x96, Array.Empty<byte>());
@@ -320,9 +341,6 @@ public sealed class SerialTransport : IDeviceLink, IDeviceIdentity, IExitSequenc
     private bool Command(byte op, byte[] payload)
         => Tx(SerialProtocol.BuildCommand(op, IsArgOneOp(op) ? 1u : 0u, 0, payload));
 
-    // T921: percent 0-100 becomes the wire byte 0-255 used by op 123 and op 125.
-    private static byte ToWire(int percent) => (byte)Math.Round(Math.Clamp(percent, 0, 100) * 255 / 100.0, MidpointRounding.AwayFromZero);
-
     // T999: stores only; Open() sends it in its op 123.
     public void PresetBrightness(int percent) => _brightness = Math.Clamp(percent, 0, 100);
 
@@ -334,7 +352,7 @@ public sealed class SerialTransport : IDeviceLink, IDeviceIdentity, IExitSequenc
     }
 
     // UNVERIFIED: value mapping; degrees / 90 (0..3).
-    public bool SetRotation(int degrees) => Command(0x81, new[] { (byte)(((degrees / 90) % 4 + 4) % 4) });
+    public bool SetRotation(int degrees) => Command(0x81, new[] { QuarterTurns(degrees) });
 
     // S01 2.7: op 131; skipped when sleep mode is on (0.10).
     public bool PowerOff() => !_settings.SleepMode && Command(131, Array.Empty<byte>());
@@ -408,7 +426,7 @@ public sealed class SerialTransport : IDeviceLink, IDeviceIdentity, IExitSequenc
             if (RestartFull(payload)) return true;
             // S01 0.8: close, reopen, resend once.
             _port.Close();
-            if (!_port.Open(Line)) return false;
+            if (!Reopen()) return false;
             return RestartFull(payload);
         }
         else
@@ -425,8 +443,15 @@ public sealed class SerialTransport : IDeviceLink, IDeviceIdentity, IExitSequenc
         if (Bulk(op, header, data)) return true;
         // S01 0.8: close, reopen, resend once.
         _port.Close();
-        if (!_port.Open(Line)) return false;
+        if (!Reopen()) return false;
         return Bulk(op, header, data);
+    }
+
+    // Another program may take the port between close and open: a failed send, not an error.
+    private bool Reopen()
+    {
+        try { return _port.Open(Line); }
+        catch (UnauthorizedAccessException) { return false; }
     }
 
     // S01 2.6a restart sequence before a Full: sync, brightness, full twice, discard one reply.
@@ -582,22 +607,64 @@ public sealed class SerialTransport : IDeviceLink, IDeviceIdentity, IExitSequenc
         return false;
     }, ct);
 
-    public Task<DeviceFileOutcome> UploadAsync(string path, byte[] data, CancellationToken ct)
-        => Io(() => UploadLocked(path, data, ct), ct);
+    public Task<DeviceFileOutcome> UploadAsync(string path, byte[] data, CancellationToken ct) => UploadAsync(path, data, false, ct);
 
-    // S01 5.3 (wide gate): space check (+ one purge), stop-and-wait, list, create, bulk, file_rev_done poll, size verify.
-    private DeviceFileOutcome UploadLocked(string path, byte[] data, CancellationToken ct)
+    public Task<DeviceFileOutcome> UploadAsync(string path, byte[] data, bool allowPurge, CancellationToken ct)
+        => Io(() =>
+        {
+            using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            lock (_uploadGate) _uploadCts = cts;
+            try { return UploadLocked(path, data, allowPurge, ct, cts.Token); }
+            finally { lock (_uploadGate) _uploadCts = null; }
+        }, ct);
+
+    public Task<DeviceFit?> QueryFitAsync(string path, long length, CancellationToken ct) => Io<DeviceFit?>(() =>
+    {
+        var info = StorageLocked();
+        if (info is null) return null;
+        if (length < FreeBytes(path, info)) return DeviceFit.Fits;
+        return PlanPurgeLocked(path, length, info, ct, ct).Fit;
+    }, ct);
+
+    private static long FreeBytes(string path, StorageInfo info)
+        => (path.StartsWith("/mnt/SDCARD/", StringComparison.Ordinal) ? info.SdFree : info.InternalFree) * 1024;
+
+    // For a file that does not fit now: the videos a purge deletes, and whether that makes enough room.
+    private (DeviceFit Fit, List<string> Files) PlanPurgeLocked(string path, long length, StorageInfo info, CancellationToken ct, CancellationToken upload)
+    {
+        bool sd = path.StartsWith("/mnt/SDCARD/", StringComparison.Ordinal);
+        var files = new List<string>();
+        long freed = 0;
+        foreach (var folder in IsWide ? new[] { "/mnt/SDCARD/video/", "/mnt/UDISK/video/" } : new[] { "/mnt/SDCARD/video/" })
+        {
+            // Only files on the target's storage free room there.
+            bool counts = folder.StartsWith("/mnt/SDCARD/", StringComparison.Ordinal) ? sd : !sd && IsWide;
+            foreach (var n in ListLocked(folder, 1) ?? new List<string>())
+            {
+                files.Add(folder + n);
+                if (!counts) continue;
+                ct.ThrowIfCancellationRequested();
+                upload.ThrowIfCancellationRequested();
+                freed += Math.Max(0, SizeLocked(folder + n, 1));
+            }
+        }
+        return (length < FreeBytes(path, info) + freed ? DeviceFit.FitsAfterPurge : DeviceFit.NoRoom, files);
+    }
+
+    // S01 5.3 (wide gate): space check (+ one allowed purge), stop-and-wait, list, create, bulk, file_rev_done poll, size verify.
+    private DeviceFileOutcome UploadLocked(string path, byte[] data, bool allowPurge, CancellationToken ct, CancellationToken upload)
     {
         bool sd = path.StartsWith("/mnt/SDCARD/", StringComparison.Ordinal);
         for (int attempt = 0; ; attempt++)
         {
             var info = StorageLocked();
             if (info is null) return DeviceFileOutcome.StorageFailed;
-            if (data.Length < (sd ? info.SdFree : info.InternalFree) * 1024) break;
-            if (attempt > 0) return DeviceFileOutcome.NoRoom;
-            foreach (var folder in IsWide ? new[] { "/mnt/SDCARD/video/", "/mnt/UDISK/video/" } : new[] { "/mnt/SDCARD/video/" })
-                foreach (var n in ListLocked(folder, 1) ?? new List<string>())
-                    Tx(SerialProtocol.BuildCommand(102, (uint)(folder.Length + n.Length), 0, Ascii(folder + n)));
+            if (data.Length < FreeBytes(path, info)) break;
+            if (!allowPurge || attempt > 0) return DeviceFileOutcome.NoRoom;
+            var (fit, files) = PlanPurgeLocked(path, data.Length, info, ct, upload);
+            if (fit == DeviceFit.NoRoom) return DeviceFileOutcome.NoRoom;
+            foreach (var file in files)
+                Tx(SerialProtocol.BuildCommand(102, (uint)file.Length, 0, Ascii(file)));
             _delay.Sleep(1000);
         }
         if (!StopLocked()) return DeviceFileOutcome.StopFailed;
@@ -605,15 +672,40 @@ public sealed class SerialTransport : IDeviceLink, IDeviceIdentity, IExitSequenc
         var create = Ascii(path).Concat(new[] { (byte)data.Length, (byte)(data.Length >> 8), (byte)(data.Length >> 16), (byte)(data.Length >> 24) }).ToArray();
         if (!Ask(111, (uint)path.Length, 0, create, 3000).Contains("create_success", StringComparison.Ordinal)) return DeviceFileOutcome.CreateFailed;
         if (!Packets(data)) return DeviceFileOutcome.Failed;
-        bool done = false;
-        for (int p = 0; p < (IsWide ? 15 : 1) && !done; p++)
+        if (!WaitForUploadDone(sd, ct, upload)) return DeviceFileOutcome.NoCompletion;
+        return SizeLocked(path, 3) == data.Length ? DeviceFileOutcome.Ok : DeviceFileOutcome.SizeMismatch;
+    }
+
+    // Waits for file_rev_done in short reads. Any reply restarts the silence window.
+    private bool WaitForUploadDone(bool sd, CancellationToken ct, CancellationToken upload)
+    {
+        long window = sd ? SdSilence : NandSilence;
+        long since = Clock();
+        int polls = IsWide ? 15 : 1;
+        for (int p = 0; p < polls;)
         {
             ct.ThrowIfCancellationRequested();
-            done = ReadText(sd ? 10000 : 240000).Contains("file_rev_done", StringComparison.Ordinal);
-            if (!done && p > 0) _delay.Sleep(200); // UNVERIFIED: test pins 2 sleeps of 200 total (stop-and-wait uses one), so no gap after the first miss
+            upload.ThrowIfCancellationRequested();
+            long asked = Clock();
+            byte[] raw = _port.Read(ReplySize, UploadSlice);
+            // A lost port fails at once instead of using the timeout; without a pause the wait would spin.
+            if (raw.Length == 0 && Clock() - asked < UploadSlice / 2) _delay.Sleep(LostPortPause);
+            string reply = Encoding.UTF8.GetString(raw).Replace("\0", string.Empty);
+            if (reply.Contains("file_rev_done", StringComparison.Ordinal)) return true;
+            if (reply.Length > 0)
+            {
+                since = Clock();
+                p = 0;
+            }
+            else if (Clock() - since >= window)
+            {
+                if (!sd) return false; // internal storage: one window only
+                if (p > 0) _delay.Sleep(200);
+                p++;
+                since = Clock();
+            }
         }
-        if (!done) return DeviceFileOutcome.NoCompletion;
-        return SizeLocked(path, 3) == data.Length ? DeviceFileOutcome.Ok : DeviceFileOutcome.SizeMismatch;
+        return false;
     }
 
     // S01 2.6a: 68inch/62inch panels skip the delta-tick poll.

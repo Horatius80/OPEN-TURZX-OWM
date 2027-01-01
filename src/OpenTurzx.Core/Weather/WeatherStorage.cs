@@ -91,6 +91,9 @@ public sealed class WeatherStorage
         _protector = protector ?? throw new ArgumentNullException(nameof(protector));
     }
 
+    // Told the exception name when the stored reading cannot be read.
+    public Action<string>? ReadFailed { get; init; }
+
     public string SettingsPath => Path.Combine(_folder, SettingsFile);
 
     private string LastGoodPath => Path.Combine(_folder, LastGoodFile);
@@ -197,7 +200,7 @@ public sealed class WeatherStorage
                 if (d is not null) return d;
             }
         }
-        catch (Exception e) when (e is JsonException or IOException) { }
+        catch (Exception e) when (e is JsonException or IOException) { ReadFailed?.Invoke(e.GetType().Name); }
         return new Dictionary<string, LastGoodEntry>(StringComparer.Ordinal);
     }
 

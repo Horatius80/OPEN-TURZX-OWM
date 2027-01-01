@@ -32,11 +32,22 @@ public class S01FileOpsTests
         // Left-over input already pending on the port; a real port hands it out before any new reply.
         public Queue<string> Stale { get; } = new();
 
+        // Fake clock: each counted read advances it by its timeout.
+        public long Now { get; private set; }
+
+        // Set = a read with no scripted reply really blocks, like a silent panel (bounded so no test can hang).
+        public ManualResetEventSlim? Waiting { get; set; }
+
+        // Set = the port is gone: a read fails at once, without using any of its timeout.
+        public bool Lost { get; set; }
+
+        public void Advance(int ms) => Now += ms;
+
+        public bool Closed { get; private set; }
+
         public bool Open(SerialPortSettings settings) => true;
 
-        public void Close()
-        {
-        }
+        public void Close() => Closed = true;
 
         public bool Write(byte[] data, int timeoutMs)
         {
@@ -51,6 +62,17 @@ public class S01FileOpsTests
             // T967: the 50 ms drain finds nothing pending; scripted replies arrive only after the command.
             if (timeoutMs == 50) return Array.Empty<byte>();
             ReadTimeouts.Add(timeoutMs);
+            if (Lost && Replies.Count == 0)
+            {
+                if (ReadTimeouts.Count > 5000) throw new InvalidOperationException("the wait spins on a lost port");
+                return Array.Empty<byte>();
+            }
+            Now += timeoutMs;
+            if (Replies.Count == 0 && Waiting != null)
+            {
+                Waiting.Set();
+                Thread.Sleep(Math.Min(timeoutMs, 4000));
+            }
             return Replies.Count == 0 ? Array.Empty<byte>() : Encoding.ASCII.GetBytes(Replies.Dequeue());
         }
     }
@@ -60,7 +82,13 @@ public class S01FileOpsTests
     {
         public List<int> Sleeps { get; } = new();
 
-        public void Sleep(int ms) => Sleeps.Add(ms);
+        public Action<int>? OnSleep { get; set; }
+
+        public void Sleep(int ms)
+        {
+            Sleeps.Add(ms);
+            OnSleep?.Invoke(ms);
+        }
     }
 
     private sealed class NoRestart : IUsbDeviceRestarter
@@ -78,6 +106,7 @@ public class S01FileOpsTests
             Transport = new SerialTransport(Port, new ScriptedFilePort(), Delay, new NoRestart(), new FrameDeviceSettings(SleepMode: false))
             {
                 Panel = WideGate,
+                Clock = () => Port.Now,
             };
             Link = Transport;
         }
@@ -262,8 +291,8 @@ public class S01FileOpsTests
         var outcome = await rig.Link.UploadAsync(UdiskPath, Blob(100), CancellationToken.None);
 
         Assert.Equal(DeviceFileOutcome.Ok, outcome);
-        Assert.Contains(240000, rig.Port.ReadTimeouts);
-        Assert.Equal(2, rig.Delay.Sleeps.Count(s => s == 200));
+        Assert.All(rig.Port.ReadTimeouts.Skip(4).SkipLast(1), t => Assert.True(t <= 1000));
+        Assert.Equal(1, rig.Delay.Sleeps.Count(s => s == 200));
     }
 
     [Fact]
@@ -274,8 +303,116 @@ public class S01FileOpsTests
         var outcome = await rig.Link.UploadAsync(SdPath, Blob(100), CancellationToken.None);
 
         Assert.Equal(DeviceFileOutcome.Ok, outcome);
-        Assert.Contains(10000, rig.Port.ReadTimeouts);
-        Assert.DoesNotContain(240000, rig.Port.ReadTimeouts);
+        Assert.All(rig.Port.ReadTimeouts.Skip(4).SkipLast(1), t => Assert.True(t <= 1000));
+    }
+
+    // Reads up to the wait: storage, stop, list, create.
+    private const int ReadsBeforeWait = 4;
+
+    private static string[] Setup(params string[] wait) =>
+        new[] { Storage, "media_stop", "nodir-createdone", "create_success" }.Concat(wait).ToArray();
+
+    private static string[] Silence(int reads, string fill = "") => Enumerable.Repeat(fill, reads).ToArray();
+
+    private static void AssertSilence(ScriptedFilePort port, long window)
+    {
+        var waits = port.ReadTimeouts.Skip(ReadsBeforeWait).ToList();
+        Assert.All(waits, t => Assert.True(t <= 1000));
+        Assert.InRange(waits.Sum(t => (long)t), window, window + 1999);
+    }
+
+    private static (Rig Rig, Task<DeviceFileOutcome> Upload) SilentUpload(CancellationToken ct)
+    {
+        var rig = new Rig(Setup());
+        using var waiting = new ManualResetEventSlim();
+        rig.Port.Waiting = waiting;
+        var upload = rig.Link.UploadAsync(UdiskPath, Blob(100), ct);
+        Assert.True(waiting.Wait(TimeSpan.FromSeconds(10)));
+        return (rig, upload);
+    }
+
+    [Fact]
+    public async Task Upload_CancelDuringWait_EndsWithinOneShortRead()
+    {
+        using var cts = new CancellationTokenSource();
+        var (_, upload) = SilentUpload(cts.Token);
+
+        cts.Cancel();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => upload.WaitAsync(TimeSpan.FromSeconds(3)));
+    }
+
+    [Fact]
+    public async Task Upload_CloseDuringWait_CancelsAndClosesThePort()
+    {
+        var (rig, upload) = SilentUpload(CancellationToken.None);
+
+        await Task.Run(rig.Transport.Close).WaitAsync(TimeSpan.FromSeconds(3));
+
+        Assert.True(rig.Port.Closed);
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => upload.WaitAsync(TimeSpan.FromSeconds(3)));
+    }
+
+    [Fact]
+    public async Task Upload_NoReply_GivesNoCompletionAfterTheSilenceLimit()
+    {
+        var rig = new Rig(Setup());
+
+        var outcome = await rig.Link.UploadAsync(UdiskPath, Blob(100), CancellationToken.None);
+
+        Assert.Equal(DeviceFileOutcome.NoCompletion, outcome);
+        AssertSilence(rig.Port, 240000);
+    }
+
+    [Fact]
+    public async Task Upload_PortLostDuringWait_PausesBetweenReadsAndEndsAtTheLimit()
+    {
+        var rig = new Rig(Setup());
+        rig.Port.Lost = true;
+        rig.Delay.OnSleep = rig.Port.Advance;
+
+        var outcome = await rig.Link.UploadAsync(UdiskPath, Blob(100), CancellationToken.None);
+
+        Assert.Equal(DeviceFileOutcome.NoCompletion, outcome);
+        Assert.InRange(rig.Port.ReadTimeouts.Count, 2, 1300);
+    }
+
+    [Fact]
+    public async Task Upload_SdNoReply_WaitsFifteenSilenceWindows()
+    {
+        var rig = new Rig(Setup());
+
+        var outcome = await rig.Link.UploadAsync(SdPath, Blob(100), CancellationToken.None);
+
+        Assert.Equal(DeviceFileOutcome.NoCompletion, outcome);
+        AssertSilence(rig.Port, 15 * 10000);
+    }
+
+    [Fact]
+    public async Task Upload_ReplyAfterALongWait_IsOk()
+    {
+        var rig = new Rig(Setup(Silence(200).Append("file_rev_done").Append("100").ToArray()));
+
+        Assert.Equal(DeviceFileOutcome.Ok, await rig.Link.UploadAsync(UdiskPath, Blob(100), CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task Upload_AnyReplyStartsTheSilenceLimitAgain()
+    {
+        var wait = Silence(200).Append("working").Concat(Silence(200)).Append("file_rev_done").Append("100").ToArray();
+        var rig = new Rig(Setup(wait));
+
+        Assert.Equal(DeviceFileOutcome.Ok, await rig.Link.UploadAsync(UdiskPath, Blob(100), CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task Upload_NulOnlyReplies_DoNotStartTheSilenceLimitAgain()
+    {
+        var rig = new Rig(Setup(Silence(300, "\0\0").Append("file_rev_done").Append("100").ToArray()));
+
+        var outcome = await rig.Link.UploadAsync(UdiskPath, Blob(100), CancellationToken.None);
+
+        Assert.Equal(DeviceFileOutcome.NoCompletion, outcome);
     }
 
     [Fact]
@@ -313,6 +450,69 @@ public class S01FileOpsTests
         Assert.Equal(DeviceFileOutcome.NoRoom, outcome);
         Assert.DoesNotContain(111, Ops(rig.Port));
         Assert.DoesNotContain(rig.Port.Writes, w => w.Length == 250 && w[1] != 0xEF);
+    }
+
+    // T1229: internal free 0 KB; purge only with permission and only when it helps.
+    private const string FullStorage = "4000-1000-512-2000-100-1900";
+
+    [Fact]
+    public async Task Upload_FitsOnlyAfterPurge_NotAllowed_DeletesNothing()
+    {
+        var rig = new Rig(FullStorage, "nodir-createdone", "file:old.mp4/", "1000");
+
+        var outcome = await rig.Link.UploadAsync(UdiskPath, Blob(100), false, CancellationToken.None);
+
+        Assert.Equal(DeviceFileOutcome.NoRoom, outcome);
+        Assert.Equal(new[] { 100 }, Ops(rig.Port));
+    }
+
+    [Fact]
+    public async Task Upload_TooBigEvenAfterPurge_Allowed_DeletesNothing()
+    {
+        var rig = new Rig(FullStorage, "nodir-createdone", "file:old.mp4/", "100");
+
+        var outcome = await rig.Link.UploadAsync(UdiskPath, Blob(100), true, CancellationToken.None);
+
+        Assert.Equal(DeviceFileOutcome.NoRoom, outcome);
+        Assert.Equal(new[] { 100, 101, 101, 110 }, Ops(rig.Port));
+    }
+
+    [Fact]
+    public async Task Upload_FitsAfterPurge_Allowed_DeletesThenUploads()
+    {
+        var rig = new Rig(FullStorage, "nodir-createdone", "file:old.mp4/", "1000",
+            Storage, "media_stop", "nodir-createdone", "create_success", "file_rev_done", "100");
+
+        var outcome = await rig.Link.UploadAsync(UdiskPath, Blob(100), true, CancellationToken.None);
+
+        Assert.Equal(DeviceFileOutcome.Ok, outcome);
+        Assert.Equal(new[] { 100, 101, 101, 110, 102, 100, 121, 150, 101, 111, 110 }, Ops(rig.Port));
+        Assert.Contains(1000, rig.Delay.Sleeps);
+    }
+
+    [Fact]
+    public async Task Upload_Fits_Allowed_DeletesNothing()
+    {
+        var rig = new Rig(Storage, "media_stop", "nodir-createdone", "create_success", "file_rev_done", "100");
+
+        var outcome = await rig.Link.UploadAsync(UdiskPath, Blob(100), true, CancellationToken.None);
+
+        Assert.Equal(DeviceFileOutcome.Ok, outcome);
+        Assert.DoesNotContain(102, Ops(rig.Port));
+    }
+
+    [Theory]
+    [InlineData(Storage, "1000", DeviceFit.Fits)]
+    [InlineData(FullStorage, "1000", DeviceFit.FitsAfterPurge)]
+    [InlineData(FullStorage, "100", DeviceFit.NoRoom)]
+    public async Task QueryFit_ReportsFit_WithoutDeleting(string storage, string size, DeviceFit expected)
+    {
+        var rig = new Rig(storage, "nodir-createdone", "file:old.mp4/", size);
+
+        var fit = await rig.Link.QueryFitAsync(UdiskPath, 100, CancellationToken.None);
+
+        Assert.Equal(expected, fit);
+        Assert.DoesNotContain(102, Ops(rig.Port));
     }
 
     [Fact]
@@ -368,27 +568,43 @@ public class S01FileOpsTests
     }
 
     [Fact]
-    public async Task Stop_StopAndWait_Op121Then200msThenOp150UntilMediaStop_400msBetweenTries()
+    public async Task Stop_StopAndWait_Op121Then200msThenOp150_MediaStopOnFirstPoll_ReturnsTrue()
     {
-        var rig = new Rig("", "", "media_stop");
+        var rig = new Rig("media_stop");
 
         var ok = await rig.Link.StopAsync(CancellationToken.None);
 
         Assert.True(ok);
-        Assert.Equal(new[] { 121, 150, 150, 150 }, Ops(rig.Port));
-        Assert.Equal(new[] { 200, 400, 400 }, rig.Delay.Sleeps);
-        Assert.Equal(new[] { 1000, 1000, 1000 }, rig.Port.ReadTimeouts);
+        Assert.Equal(new[] { 121, 150 }, Ops(rig.Port));
+        Assert.Equal(new[] { 200 }, rig.Delay.Sleeps);
     }
 
+    // StopAsync is the idle path: StopLocked(2) gives up after 2 polls (SerialTransport.cs:570).
     [Fact]
-    public async Task Stop_TwentyPollsWithoutMediaStop_ReturnsFalse()
+    public async Task Stop_TwoPollsWithoutMediaStop_ReturnsFalse()
     {
         var rig = new Rig();
 
         var ok = await rig.Link.StopAsync(CancellationToken.None);
 
         Assert.False(ok);
-        Assert.Equal(20, Ops(rig.Port).Count(o => o == 150));
+        Assert.Equal(new[] { 121, 150, 150 }, Ops(rig.Port));
+        Assert.Equal(new[] { 200, 100 }, rig.Delay.Sleeps);
+    }
+
+    // The 20-poll give-up is the StopLocked() default; PlayImageAsync (SerialTransport.cs:572-573) uses it.
+    [Fact]
+    public async Task PlayImage_TwentyPollsWithoutMediaStop_ReturnsFalse_NoPlayCommand()
+    {
+        var rig = new Rig();
+
+        var ok = await rig.Link.PlayImageAsync(UdiskPath, CancellationToken.None);
+
+        Assert.False(ok);
+        var ops = Ops(rig.Port);
+        Assert.Equal(20, ops.Count(o => o == 150));
+        Assert.DoesNotContain(140, ops);
+        Assert.Equal(new[] { 200 }.Concat(Enumerable.Repeat(100, 19)), rig.Delay.Sleeps);
     }
 
     [Fact]

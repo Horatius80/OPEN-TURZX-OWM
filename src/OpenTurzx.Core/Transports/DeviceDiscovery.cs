@@ -31,7 +31,7 @@ public interface IHidEnumerator
 }
 
 // Address = OS device path (WCH / 207 / HID) or COM name (Serial).
-public sealed record DeviceCandidate(TransportChoice Transport, int Vid, int Pid, string Serial, string Address);
+public sealed record DeviceCandidate(TransportChoice Transport, int Vid, int Pid, string Serial, string Address, string? PnpInstanceId = null);
 
 public sealed class DeviceDiscovery
 {
@@ -49,8 +49,6 @@ public sealed class DeviceDiscovery
     // S01 A7: true when the last Scan saw the CA88 companion port (1A86:CA88).
     public bool CompanionPresent { get; private set; }
 
-    private static readonly Regex VidPid = new(@"VID_([0-9A-F]{4})&PID_([0-9A-F]{4})", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
-
     public IReadOnlyList<DeviceCandidate> Scan()
     {
         var list = new List<DeviceCandidate>();
@@ -63,13 +61,10 @@ public sealed class DeviceDiscovery
         }
         foreach (var s in Serial.Enumerate())
         {
-            var m = VidPid.Match(s.PnpDeviceId ?? string.Empty);
-            if (!m.Success) continue;
-            int vid = int.Parse(m.Groups[1].Value, NumberStyles.HexNumber, CultureInfo.InvariantCulture);
-            int pid = int.Parse(m.Groups[2].Value, NumberStyles.HexNumber, CultureInfo.InvariantCulture);
+            if (!TransportValues.TryParseVidPid(s.PnpDeviceId, out int vid, out int pid)) continue;
             if (vid == 0x1A86 && pid == 0xCA88) companion = true;
             if (UsbIdTable.Resolve(vid, pid) != TransportChoice.Serial) continue;
-            list.Add(new DeviceCandidate(TransportChoice.Serial, vid, pid, UsbIdTable.SerialFromInstanceId(s.PnpDeviceId ?? string.Empty), s.PortName));
+            list.Add(new DeviceCandidate(TransportChoice.Serial, vid, pid, UsbIdTable.SerialFromInstanceId(s.PnpDeviceId ?? string.Empty), s.PortName, s.PnpDeviceId));
         }
         foreach (var h in Hid.Enumerate().Where(x => UsbIdTable.Resolve(x.Vid, x.Pid) == TransportChoice.HidModeSwitch))
             list.Add(new DeviceCandidate(TransportChoice.HidModeSwitch, h.Vid, h.Pid, UsbIdTable.SerialFromDevicePath(h.DevicePath), h.DevicePath));

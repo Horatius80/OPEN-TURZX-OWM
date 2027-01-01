@@ -23,8 +23,8 @@ namespace OpenTurzx.App.Tests.Views;
 public class KeyboardA15Tests
 {
     private const int MaxTabSteps = 64;
-    private const string ConfirmTitleKey = "dlg.confirm.delete.btn";
-    private const string ConfirmMessageKey = "dlg.confirm.delete.msg";
+    private const string ConfirmTitleKey = "dlg.confirm.wxkey.title";
+    private const string ConfirmMessageKey = "dlg.confirm.wxkey.msg";
 
     [Fact]
     [Trait("Category", "Activation")]

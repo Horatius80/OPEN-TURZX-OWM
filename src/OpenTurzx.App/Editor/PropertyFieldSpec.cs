@@ -256,27 +256,6 @@ public static class PropertyFieldSpec
                 new SetPropertyCommand(e.Id, "cornerRadius", th / 2),
             }, null);
         }
-        // S15 6.5: image aspect ratio - when width/height changes, update the other dimension
-        if (e is OpenImageElement img && (path == "width" || path == "height"))
-        {
-            double newDim = (double)v;
-            double origWidth = img.Width;
-            double origHeight = img.Height;
-            // Calculate new other dimension to maintain aspect ratio
-            double ratio = origWidth != 0 ? origWidth / origHeight : 1;
-            double newOtherDim = path == "width" ? Math.Round(newDim / ratio) : Math.Round(newDim * ratio);
-            // Only update if the other dimension would change
-            double otherDim = path == "width" ? img.Height : img.Width;
-            if (newOtherDim != otherDim)
-            {
-                string otherPath = path == "width" ? "height" : "width";
-                return new CompositeCommand(new IEditorCommand[]
-                {
-                    new SetPropertyCommand(e.Id, path, v),
-                    new SetPropertyCommand(e.Id, otherPath, newOtherDim),
-                }, null);
-            }
-        }
         return new SetPropertyCommand(e.Id, path, v);
     }
 

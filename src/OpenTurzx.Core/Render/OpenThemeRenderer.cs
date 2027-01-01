@@ -71,8 +71,11 @@ public sealed class OpenThemeRenderer
     public bool DrawVideoStill { get; init; }
     private readonly IImageDecoder _decoder;
     private readonly ITextRasterizer? _text;
+    private IReadOnlyDictionary<string, byte[]>? _fontAssets;
     private readonly IShapeRasterizer? _shapes;
     private readonly Dictionary<string, (Bgra32Image? Layer, int Ox, int Oy)> _staticElementCache = new(StringComparer.Ordinal);
+    // Content hash per asset array, computed once: same-named assets of equal length must not share a layer.
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<byte[], string> AssetHashes = new();
     private string? _backdropKey;
     private uint[]? _backdropPixels;
     private int _backdropW, _backdropH;
@@ -256,6 +259,7 @@ public sealed class OpenThemeRenderer
     private Bgra32Image RenderCore(OpenThemeDocument doc, IRenderData data, DateTime localNow, bool fillBackground)
     {
         ArgumentNullException.ThrowIfNull(doc);
+        _fontAssets = doc.Assets;
         int w = doc.Canvas.Width, h = doc.Canvas.Height;
         bool forceStill = data is OpenTurzx.Core.Frames.OptionsRenderData { Options.DrawVideoStill: true };
         bool drawBg = fillBackground || forceStill;
@@ -369,11 +373,13 @@ public sealed class OpenThemeRenderer
         if (e is OpenLabelElement lbl && lbl.Binding is null)
         {
             OpenFont f = lbl.Font;
-            return $"L|{lbl.Text}|{f.Family}|{f.Size}|{f.Bold}|{f.LetterSpacing}|{f.Align}|{f.Color}|{f.Gradient?.To}|{f.Gradient?.Direction}|{f.FontAsset}|{lbl.X}|{lbl.Y}|{lbl.Width}|{lbl.Rotation}";
+            long id = f.FontAsset != null && doc.Assets.TryGetValue(f.FontAsset, out byte[]? fontBytes) ? FontResolver.AssetId(fontBytes) : 0;
+            return $"L|{lbl.Text}|{f.Family}|{f.Size}|{f.Bold}|{f.LetterSpacing}|{f.Align}|{f.Color}|{f.Gradient?.To}|{f.Gradient?.Direction}|{f.FontAsset}|{id}|{string.Join('\u001f', f.Fallback ?? Array.Empty<string>())}|{lbl.X}|{lbl.Y}|{lbl.Width}|{lbl.Rotation}|{doc.Canvas.Width}x{doc.Canvas.Height}";
         }
         if (e is OpenImageElement img && RenderRules.HasAsset(doc, img.Source) && doc.Assets.TryGetValue(img.Source, out byte[]? bytes))
         {
-            return $"I|{img.Source}|{bytes.Length}|{img.Width}|{img.Height}|{img.X}|{img.Y}|{img.Rotation}";
+            string hash = AssetHashes.GetValue(bytes, static b => System.Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(b)));
+            return $"I|{img.Source}|{hash}|{img.Width}|{img.Height}|{img.X}|{img.Y}|{img.Rotation}|{doc.Canvas.Width}x{doc.Canvas.Height}";
         }
         return null;
     }
@@ -588,6 +594,16 @@ public sealed class OpenThemeRenderer
     {
         var days = data?.Weather?.Current?.Forecast;
         if (days is null || days.Count == 0) return (null, 0, 0);
+        // The element flag converts Celsius source values; global imperial data already arrives converted.
+        bool globalUnits = FahrenheitSource?.Invoke() ?? (data is OpenTurzx.Core.Frames.OptionsRenderData { Options.Fahrenheit: true });
+        if (wx.Fahrenheit && !globalUnits)
+        {
+            days = days.Select(day => day with
+            {
+                Min = OpenTurzx.Core.Telemetry.TelemetryTransforms.Fahrenheit(day.Min),
+                Max = OpenTurzx.Core.Telemetry.TelemetryTransforms.Fahrenheit(day.Max),
+            }).ToList();
+        }
         int count = Math.Min(3, days.Count);
         int boxW = wx.Width > 0 ? wx.Width : (isRow ? 360 : 250);
         int boxH = wx.Height > 0 ? wx.Height : (isRow ? 120 : 168);
@@ -604,6 +620,7 @@ public sealed class OpenThemeRenderer
             Color = wx.Font.Color,
             Align = wx.Font.Align,
             FontAsset = wx.Font.FontAsset,
+            Fallback = wx.Font.Fallback,
         };
 
         if (isRow)
@@ -697,6 +714,6 @@ public sealed class OpenThemeRenderer
     {
         if (_text is null || string.IsNullOrEmpty(text)) return (null, 0, 0);
         uint argb = Raster.ParseColour(font.Color) | 0xFF000000u;
-        return TextLayout.Place(_text, text, font, argb, x, y, width);
+        return TextLayout.Place(_text, text, font, argb, x, y, width, _fontAssets);
     }
 }

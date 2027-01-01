@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Owner attestation: the repository owner attests that the files below are their own work
+# and may be used as samples (date 2026-12-09).
+# 2.mp4 (20973939 B), 2_ENGv309.turtheme (5875932 B)
+# One lowercase sha256 per line. A file with a listed hash is exempt from WorkHashGuard hash and name rules.
+82419c1b5d0bbc76a9a8de55b1b9417d982f32d55fb4179592983ff90cf79f97
+2c90455d0f2460f49f655ee759f5acf81306820cc12dd1a01aab321f8be8747b
+d57f896b569f339f5033ac1187c80dde63bac776b135541dfbe0ce0485323457
+f7963a24b3fa353a55a0ba59a5694bdb135ddf5b41dd1fdd8c836ba05263bbbe

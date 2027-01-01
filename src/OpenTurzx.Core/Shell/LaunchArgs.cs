@@ -2,6 +2,7 @@
 // Copyright (c) Open-TURZX-OWM contributors
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 
 namespace OpenTurzx.Core.Shell;
 
@@ -23,14 +24,19 @@ public sealed record LaunchArgs(
     string? CrashTest = null,
     bool Editor = false,
     bool RemovePermanent = false,
-    bool Restart = false)
+    bool Restart = false,
+    bool ApplyUpdate = false,
+    int? ParentPid = null,
+    string? UpdatedVersion = null,
+    bool UpdateFailed = false)
 {
     public static LaunchArgs Parse(string[] args)
     {
         bool smoke = false, install = false, uninstall = false, quiet = false, keep = false, del = false;
-        bool removePerm = false, restart = false;
+        bool removePerm = false, restart = false, applyUpdate = false, updateFailed = false;
         bool autostart = false, noActivate = false, version = false, error = false, editor = false;
-        string? settings = null, port = null, crash = null;
+        string? settings = null, port = null, crash = null, updated = null;
+        int? parentPid = null;
         var unknown = new List<string>();
         args ??= Array.Empty<string>();
         for (int i = 0; i < args.Length; i++)
@@ -56,11 +62,22 @@ public sealed record LaunchArgs(
                 case "--port":
                     if (i + 1 < args.Length) port = args[++i]; else error = true;
                     break;
+                case "--apply-update": applyUpdate = true; break;
+                case "--updated":
+                    if (i + 1 < args.Length) updated = args[++i]; else error = true;
+                    break;
+                case "--update-failed": updateFailed = true; break;
+                case "--parent":
+                    if (i + 1 < args.Length
+                        && int.TryParse(args[++i], NumberStyles.None, CultureInfo.InvariantCulture, out int pid) && pid > 0)
+                        parentPid = pid;
+                    else error = true;
+                    break;
                 case "--crash-test=view-ctor": crash = "view-ctor"; break;
                 case "--crash-test=dispatcher-post": crash = "dispatcher-post"; break;
                 default: unknown.Add(args[i]); break;
             }
         }
-        return new LaunchArgs(autostart, noActivate, settings, port, version, unknown, error, install, uninstall, quiet, keep, del, smoke, crash, editor, removePerm, restart);
+        return new LaunchArgs(autostart, noActivate, settings, port, version, unknown, error, install, uninstall, quiet, keep, del, smoke, crash, editor, removePerm, restart, applyUpdate, parentPid, updated, updateFailed);
     }
 }

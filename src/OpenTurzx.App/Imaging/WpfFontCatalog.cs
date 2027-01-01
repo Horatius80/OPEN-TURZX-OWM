@@ -22,6 +22,15 @@ public sealed class WpfFontCatalog : IFontCatalog
     internal static readonly ConcurrentDictionary<string, Uri> AssetFamilies =
         new(StringComparer.OrdinalIgnoreCase);
 
+    // content handle -> declared family
+    private static readonly ConcurrentDictionary<string, string> AssetNames = new(StringComparer.OrdinalIgnoreCase);
+
+    internal static bool TryGetAsset(string family, out Uri folder, out string declared)
+    {
+        declared = AssetNames.TryGetValue(family, out var name) ? name : family;
+        return AssetFamilies.TryGetValue(family, out folder!);
+    }
+
     private static readonly Lazy<string> TempDir = new(() =>
     {
         string d = Path.Combine(Path.GetTempPath(), "OpenTurzx-fonts-" + Environment.ProcessId);
@@ -188,26 +197,39 @@ public sealed class WpfFontCatalog : IFontCatalog
         family = "";
         try
         {
-            string ext = Path.GetExtension(assetName);
-            if (!IsSupportedFontExtension(assetName)) ext = ".ttf";
-            string dir = Path.Combine(TempDir.Value, Guid.NewGuid().ToString("N"));
-            Directory.CreateDirectory(dir);
-            string file = Path.Combine(dir, "font" + ext);
-            File.WriteAllBytes(file, bytes);
-            var gt = new GlyphTypeface(new Uri(file));
-            string? name = null;
-            if (gt.FamilyNames.TryGetValue(CultureInfo.GetCultureInfo("en-US"), out var en)) name = en;
-            name ??= gt.FamilyNames.Values.FirstOrDefault();
-            if (string.IsNullOrWhiteSpace(name)) return false;
-            var folder = new Uri(dir + Path.DirectorySeparatorChar);
-            // Verify WPF can enumerate the family from the folder.
-            if (Fonts.GetFontFamilies(folder).Count() == 0) return false;
-            AssetFamilies[name] = folder;
-            family = name;
+            // Handle per content: two assets may declare the same family.
+            string handle = "asset#" + Convert.ToHexString(SHA256.HashData(bytes));
+            lock (AssetFamilies)
+            {
+                if (!TryGetAsset(handle, out var folder, out string name))
+                {
+                    string ext = Path.GetExtension(assetName);
+                    if (!IsSupportedFontExtension(assetName)) ext = ".ttf";
+                    string dir = Path.Combine(TempDir.Value, Guid.NewGuid().ToString("N"));
+                    Directory.CreateDirectory(dir);
+                    string file = Path.Combine(dir, "font" + ext);
+                    File.WriteAllBytes(file, bytes);
+                    var gt = new GlyphTypeface(new Uri(file));
+                    string? declared = null;
+                    if (gt.FamilyNames.TryGetValue(CultureInfo.GetCultureInfo("en-US"), out var en)) declared = en;
+                    declared ??= gt.FamilyNames.Values.FirstOrDefault();
+                    if (string.IsNullOrWhiteSpace(declared)) return false;
+                    folder = new Uri(dir + Path.DirectorySeparatorChar);
+                    // Verify WPF can enumerate the family from the folder.
+                    if (Fonts.GetFontFamilies(folder).Count() == 0) return false;
+                    name = declared;
+                    AssetNames[handle] = name;
+                    AssetFamilies[handle] = folder;
+                }
+                // Themes without fontAsset name the family: the last load wins.
+                AssetFamilies[name] = folder;
+            }
+            family = handle;
             return true;
         }
-        catch
+        catch (Exception ex)
         {
+            Trace.TraceWarning("font asset: " + ex.GetType().Name);
             family = "";
             return false;
         }

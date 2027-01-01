@@ -506,7 +506,8 @@ public sealed class CanvasInput
     {
         string? best = null;
         double bestD = double.MaxValue;
-        var fr = SelectionFrame()!.Value;
+        // A selection whose id no longer exists has no frame; nothing to hit.
+        if (SelectionFrame() is not { } fr) return null;
         double slop = Math.Min(HandleSlop / (Zoom > 0 ? Zoom : 1), Math.Max(0.5, Math.Min(fr.Width, fr.Height) / 2));
         foreach (var (name, pt) in HandlePoints())
         {

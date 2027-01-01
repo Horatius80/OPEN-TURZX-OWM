@@ -13,7 +13,7 @@ using Xunit;
 
 namespace OpenTurzx.App.Tests.Shell;
 
-// T053 (RED): the import source composed by MainWindowHost.Create must hand the LIVE device ids to LegacyImportSource.
+// The import source composed by MainWindowHost.Create must hand the LIVE device ids to LegacyImportSource.
 // Seam: public MainWindowHost ctor (fake IDeviceSource) -> Show() -> reflection MainWindowHost._settingsVm
 // -> SettingsViewModel._shell (ShellActions) -> ShellActions._importSource. Adapters.cs:263 is not otherwise reachable.
 [Collection("Views")]
@@ -41,17 +41,21 @@ public sealed class LegacyImportCompositionTests : IDisposable
         public bool Forget(string id) => false;
     }
 
-    private string WriteLegacyFile()
+    private string WriteLegacyFile(params NrbfWriter.Mem[] extra)
     {
         using var ms = new MemoryStream();
         var c = new NrbfWriter(ms);
         c.Header();
         c.Library(2, "UsbMonitorL, Version=4.1.1.2, Culture=neutral, PublicKeyToken=null");
-        c.Class("UsbMonitorL.AppConfig", 2, false, 1,
+        var members = new List<NrbfWriter.Mem>
+        {
             NrbfWriter.I32("<LangCode>k__BackingField", 3),
             NrbfWriter.Bo("<HideData>k__BackingField", true),
             NrbfWriter.U8("<Brightness>k__BackingField", 40),
-            NrbfWriter.I32("<rotateLcd>k__BackingField", 1));
+            NrbfWriter.I32("<rotateLcd>k__BackingField", 1),
+        };
+        members.AddRange(extra);
+        c.Class("UsbMonitorL.AppConfig", 2, false, 1, members.ToArray());
         c.Finish();
         string path = Path.Combine(_dir, "AppConfig.data");
         File.WriteAllBytes(path, ms.ToArray());
@@ -79,7 +83,7 @@ public sealed class LegacyImportCompositionTests : IDisposable
     public void ComposedImportSource_WithTwoLiveDevices_WritesDeviceRowsForBoth()
     {
         string[] ids = { "Serial:AAA111", "Serial:BBB222" };
-        using var ui = new UiSession();
+        using var ui = UiSession.OnApplicationThread(); // Show() posts when called from another thread
         ISettingsImportSource source = ComposedImportSource(ui, ids);
 
         SettingsImportPreview preview = source.Preview(WriteLegacyFile());
@@ -101,7 +105,7 @@ public sealed class LegacyImportCompositionTests : IDisposable
     [Fact]
     public void ComposedImportSource_WithNoLiveDevices_WritesNoDeviceRows()
     {
-        using var ui = new UiSession();
+        using var ui = UiSession.OnApplicationThread();
         ISettingsImportSource source = ComposedImportSource(ui);
 
         SettingsImportPreview preview = source.Preview(WriteLegacyFile());
@@ -115,33 +119,28 @@ public sealed class LegacyImportCompositionTests : IDisposable
         Assert.True(rows is null || rows.Count == 0, "no device rows without live devices, got: " + rows?.ToJsonString());
     }
 
-    // T053 doc guard: S08 4.4.2 maps SleepMode to shell.compatStart only, never to devices[].sleepMode.
+    // The legacy sleep setting belongs to the global compatibility start switch and never to a display's own sleep mode.
     [Fact]
-    public void S08Section442_DoesNotMapSleepModeToDeviceRow()
+    public void ComposedImportSource_MapsLegacySleepModeToCompatStartOnly()
     {
-        string? root = AppContext.BaseDirectory;
-        while (root is not null && !File.Exists(Path.Combine(root, "docs", "specs", "S08-app-shell.md"))) root = Path.GetDirectoryName(root);
-        Assert.NotNull(root);
-        string doc = File.ReadAllText(Path.Combine(root!, "docs", "specs", "S08-app-shell.md"));
-        int start = doc.IndexOf("#### 4.4.2", StringComparison.Ordinal);
-        Assert.True(start >= 0, "section 4.4.2 missing");
-        int end = doc.IndexOf("\n#### ", start + 5, StringComparison.Ordinal);
-        string section = doc.Substring(start, (end < 0 ? doc.Length : end) - start);
-        Assert.DoesNotContain("devices[].sleepMode", section);
-        Assert.Contains("compatStart", section);
+        const string id = "Serial:AAA111";
+        using var ui = UiSession.OnApplicationThread();
+        ISettingsImportSource source = ComposedImportSource(ui, id);
 
-        // T053 iter2: 4.4.4 preview keys must match 4.4.2 and the code (sleepMode is no device preview key; shell.compatStart is a global one).
-        int s444 = doc.IndexOf("#### 4.4.4", StringComparison.Ordinal);
-        Assert.True(s444 >= 0, "section 4.4.4 missing");
-        // section ends at the next heading of any level 2..4 (4.4.4 is followed by a ### heading, not ####)
-        System.Text.RegularExpressions.Match next = System.Text.RegularExpressions.Regex.Match(doc.Substring(s444 + 5), "\n#{2,4} ");
-        string preview = next.Success ? doc.Substring(s444, 5 + next.Index) : doc.Substring(s444);
-        int perDevice = preview.IndexOf("per device", StringComparison.Ordinal);
-        Assert.True(perDevice >= 0, "4.4.4 per-device key list missing");
-        string deviceKeys = preview.Substring(perDevice);
-        Assert.Contains("`burnPrevent`", deviceKeys); // guards against an empty or mis-sliced list
-        Assert.DoesNotContain("`sleepMode`", deviceKeys);
-        Assert.Contains("`shell.compatStart`", preview);
-        Assert.DoesNotContain("4.5 Settings scope", preview); // slice must not run into the next section
+        SettingsImportPreview preview = source.Preview(WriteLegacyFile(
+            NrbfWriter.Bo("<SleepMode>k__BackingField", true),
+            NrbfWriter.Bo("<BurnPrevent>k__BackingField", true)));
+        Assert.True(preview.Readable);
+        Assert.Single(preview.Rows, r => r.Field == "shell.compatStart");
+        Assert.Contains(preview.Rows, r => r.Field.EndsWith("burnPrevent", StringComparison.Ordinal));
+        Assert.DoesNotContain(preview.Rows, r => r.Field.Contains("sleepMode", StringComparison.OrdinalIgnoreCase));
+        source.Apply(preview.Rows);
+
+        JsonNode? settings = JsonNode.Parse(File.ReadAllText(Path.Combine(_dir, "settings", "settings.json")));
+        Assert.True(settings?["shell"]?["compatStart"]?.GetValue<bool>(), "shell.compatStart not written: " + settings?.ToJsonString());
+        JsonNode? row = JsonNode.Parse(File.ReadAllText(Path.Combine(_dir, "settings", "devices.json")))?["devices"]?[id];
+        Assert.NotNull(row);
+        Assert.Equal(16, row!["brightness"]!.GetValue<int>());
+        Assert.False(row["sleepMode"]?.GetValue<bool>() ?? false, "legacy SleepMode reached the device row: " + row.ToJsonString());
     }
 }

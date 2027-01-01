@@ -186,6 +186,13 @@ public sealed class WinUsbBulkDevice : IBulkDevice, IBulkEndpoint
         InterfaceHandle? usb = _usb;
         if (data is null || usb is null || usb.IsInvalid) return false;
 
+        // Close does not wait for a running transfer; the closed handle then throws.
+        try { return TransferOut(usb, data, timeoutMs); }
+        catch (ObjectDisposedException) { return false; }
+    }
+
+    private bool TransferOut(InterfaceHandle usb, byte[] data, int timeoutMs)
+    {
         if (!ApplyTimeout(usb, OutputEndpoint, timeoutMs)) return false;
         if (!_seam.WritePipe(usb, OutputEndpoint, data, data.Length, out int transferred, IntPtr.Zero)) return false;
         return transferred == data.Length; // short write = failure per IBulkEndpoint contract
@@ -196,6 +203,12 @@ public sealed class WinUsbBulkDevice : IBulkDevice, IBulkEndpoint
         InterfaceHandle? usb = _usb;
         if (length <= 0 || usb is null || usb.IsInvalid) return Array.Empty<byte>();
 
+        try { return TransferIn(usb, length, timeoutMs); }
+        catch (ObjectDisposedException) { return Array.Empty<byte>(); }
+    }
+
+    private byte[] TransferIn(InterfaceHandle usb, int length, int timeoutMs)
+    {
         if (!ApplyTimeout(usb, InputEndpoint, timeoutMs)) return Array.Empty<byte>();
         var buffer = new byte[length];
         if (!_seam.ReadPipe(usb, InputEndpoint, buffer, length, out int transferred, IntPtr.Zero))

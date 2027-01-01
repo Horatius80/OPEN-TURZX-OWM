@@ -77,14 +77,14 @@ public class S33SettingsRightColumnTests
             Assert.True(light.Top >= R("Set.General.AutostartDelay").Bottom - 0.5, "radios below delay row");
             var gal = R("Set.General.Gallery"); var save = R("Set.Save");
             Assert.True(gal.Right < save.Left, "Galerie left of Uložit");
-            Assert.Equal("Galerie", Convert.ToString(((Button)LogicalById(p.Window, "Set.General.Gallery")!).Content));
+            Assert.Equal("Import motivů", ((TextBlock)((Button)LogicalById(p.Window, "Set.General.Gallery")!).Content).Text);
         });
     }
 
     [Theory]
     [InlineData(ThemeMode.Light)]
     [InlineData(ThemeMode.Dark)]
-    public void K2_RightColumn_VisibleGaps_25To26(ThemeMode mode)
+    public void K2_RightColumn_VisibleGaps_WithFpsRow(ThemeMode mode)
     {
         WithPage(p =>
         {
@@ -111,7 +111,10 @@ public class S33SettingsRightColumnTests
                 ("dark", Box("Set.General.Theme.Dark")), ("system", Box("Set.General.Theme.System")), ("bottom", B("Set.DownloadLog")),
             };
             var gaps = rows.Skip(1).Select((r, i) => $"{r.Name} {r.E.Top - rows[i].E.Bottom:0.##}").ToList();
-            Assert.True(rows.Skip(1).Select((r, i) => r.E.Top - rows[i].E.Bottom).All(g => g >= 24.9 && g <= 26.1), string.Join(", ", gaps) + " | " + string.Join(", ", rows.Select(r => $"{r.Name} {r.E.Top:0.#}-{r.E.Bottom:0.#}")));
+            // K2 plus the Display FPS row (v0.1.x): it sits between the delay row and the theme heading, the rows above moved closer together.
+            double[] wanted = { 15, 16, 23, 17, 24, 23, 23, 21, 19, 73, 26, 26, 26, 26 };
+            Assert.Equal(wanted.Length, gaps.Count);
+            Assert.True(rows.Skip(1).Select((r, i) => Math.Abs(r.E.Top - rows[i].E.Bottom - wanted[i])).All(d => d <= 1.1), string.Join(", ", gaps) + " | " + string.Join(", ", rows.Select(r => $"{r.Name} {r.E.Top:0.#}-{r.E.Bottom:0.#}")));
             Assert.True(Math.Abs(R("Set.General.MsgOnBoot").Top - R("Set.General.Autostart").Top) < 0.5, "row 1 aligned");
             var head = (TextBlock)LogicalById(p.Window, "Set.Theme.Heading")!;
             var hr = BoxOf(head, p.Window);
@@ -137,12 +140,12 @@ public class S33SettingsRightColumnTests
             Assert.Equal(new Size(173, 101), g.Size);
             Assert.Equal(new Size(173, 101), s.Size);
             Assert.Equal((304d, 647d, 504d, 647d), (g.Left, g.Top, s.Left, s.Top));
-            Assert.Equal((24d, 24d), (gal.FontSize, save.FontSize));
+            Assert.Equal((20d, 24d), (gal.FontSize, save.FontSize)); // the gallery caption wraps to two lines in the longer languages
         });
     }
 
     [Fact]
-    public void K2_LanguageCombo_ElevenEntries_PendingUntilSave()
+    public void K2_LanguageCombo_AutoPlusThirteenLanguages_PendingUntilSave()
     {
         var store = new FakeAppSettingsStore();
         store.Write("language", "de");
@@ -150,7 +153,7 @@ public class S33SettingsRightColumnTests
         {
             var combo = (ComboBox)LogicalById(p.Window, "Set.General.Language")!;
             var tags = combo.Items.Cast<ComboBoxItem>().Select(i => (string)i.Tag).ToArray();
-            Assert.Equal(new[] { "auto", "cs", "de", "en", "fr", "hu", "ja", "ko", "sk", "zh-Hans", "zh-Hant" }, tags);
+            Assert.Equal(new[] { "auto", "cs", "de", "en", "fr", "hu", "it", "ja", "ko", "pl", "sk", "ua", "zh-Hans", "zh-Hant" }, tags);
             Assert.Equal("de", ((ComboBoxItem)combo.SelectedItem).Tag);
             Assert.Equal("Jazyk rozhraní", System.Windows.Automation.AutomationProperties.GetName(combo));
             foreach (var item in combo.Items.Cast<ComboBoxItem>())

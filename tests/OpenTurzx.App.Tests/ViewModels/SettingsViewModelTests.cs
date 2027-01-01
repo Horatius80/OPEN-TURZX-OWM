@@ -116,20 +116,6 @@ public class SettingsViewModelTests
     }
 
     [Fact]
-    public async Task A11_ThemeDelete_OpensConfirm_CancelKeepsData()
-    {
-        var library = new FakeThemeLibrary("Alpha", "Beta");
-        var dialogs = new FakeDialogService { Answer = false };
-        var vm = new ThemeLibraryViewModel(new FakeDeviceSource(), library, dialogs);
-
-        var deleted = await vm.DeleteAsync(0);
-
-        Assert.False(deleted);
-        AssertCancelConfirm(dialogs);
-        Assert.Equal(new[] { "Alpha", "Beta" }, library.Themes);
-    }
-
-    [Fact]
     public async Task A11_DeviceForget_OpensConfirm_CancelKeepsData()
     {
         var devices = new FakeDeviceSource(new DeviceInfo("dev-1", "Panel A", DeviceConnectionState.Connected, 0));
@@ -264,18 +250,6 @@ public class SettingsViewModelTests
         Assert.Contains(names, n => string.IsNullOrEmpty(n) || n == "Item[]" || n == indexerName || n == gatedId);
     }
 
-    [Theory]
-    [InlineData("Set.Update.CheckNow", "CheckUpdateNow")]
-    public void S09_ButtonAction_CallsMatchingShellAction_ExactlyOnce(string controlId, string expectedCall)
-    {
-        var shell = new FakeShellActions();
-        var vm = new SettingsViewModel(new FakeAppSettingsStore(), new FakeFpsStatusSource(FpsState.HelperUnavailable), new FakeDialogService(), null, shell);
-
-        vm.ExecuteAction(controlId);
-
-        Assert.Equal(new[] { expectedCall }, shell.Calls);
-    }
-
     // S08 sec 3.2 / S09 sec 4.1 / R6, A-095: autostart is applied on Save; failure reverts.
     [Fact]
     public void S08_AutostartToggleOn_CallsApplyOnce_WithCurrentDelay_AndGetValueTrue()
@@ -357,6 +331,99 @@ public class SettingsViewModelTests
 
     private static SettingsViewModel CreateVm(FakeAppSettingsStore store) =>
         new(store, new FakeFpsStatusSource(FpsState.Off), new FakeDialogService());
+
+    private sealed class UnsavedStore : IAppSettingsStore
+    {
+        private readonly Dictionary<string, string> _values = new() { ["telemetry.sensor.gpu"] = "auto" };
+
+        public bool SaveOk { get; set; }
+
+        public int WriteCount { get; private set; }
+
+        public string? Read(string key) => _values.GetValueOrDefault(key);
+
+        public void Write(string key, string value)
+        {
+            _values[key] = value;
+            WriteCount++;
+        }
+
+        public bool SaveIfPending() => SaveOk;
+    }
+
+    private sealed class CountingRestarter : IAppRestarter
+    {
+        public int Calls { get; private set; }
+
+        public Task RestartAsync()
+        {
+            Calls++;
+            return Task.CompletedTask;
+        }
+    }
+
+    private static SettingsViewModel CreateVm(UnsavedStore store, FakeDialogService dialogs, CountingRestarter restarter) =>
+        new(store, new FakeFpsStatusSource(FpsState.Off), dialogs, null, null, null, null, null, restarter);
+
+    [Fact]
+    public void Save_StoreNotSaved_ShowsSaveError()
+    {
+        var store = new UnsavedStore();
+        var vm = CreateVm(store, new FakeDialogService(), new CountingRestarter());
+        var raised = new List<string?>();
+        vm.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
+        vm.TrySet("Set.General.Theme", "dark");
+
+        vm.SaveCommand.Execute(null);
+
+        Assert.Equal("set.error.save", vm.SaveMessage);
+        Assert.Contains(nameof(vm.SaveMessage), raised);
+    }
+
+    [Fact]
+    public void Save_StoreNotSaved_DoesNotAskRestart()
+    {
+        var dialogs = new FakeDialogService { Answer = true };
+        var restarter = new CountingRestarter();
+        var vm = CreateVm(new UnsavedStore(), dialogs, restarter);
+        vm.SetPending("Set.Sensors.Gpu", "GPU #2: Test Card");
+
+        vm.SaveCommand.Execute(null);
+
+        Assert.Equal("set.error.save", vm.SaveMessage);
+        Assert.Empty(dialogs.Requests);
+        Assert.Equal(0, restarter.Calls);
+        Assert.True(vm.HasUnsaved);
+    }
+
+    [Fact]
+    public async Task ConfirmExit_StoreNotSaved_ShowsSaveError()
+    {
+        var vm = CreateVm(new UnsavedStore(), new FakeDialogService { Answer = true }, new CountingRestarter());
+        vm.SetPending("Set.General.Theme", "dark");
+
+        Assert.True(await vm.ConfirmExitAsync());
+
+        Assert.Equal("set.error.save", vm.SaveMessage);
+    }
+
+    [Theory]
+    [InlineData(false, "set.error.save", 0)]
+    [InlineData(true, "set.saved", 1)]
+    public void RestartConfirm_RestartsOnlyWhenSaved(bool savedAtConfirm, string message, int restarts)
+    {
+        var store = new UnsavedStore { SaveOk = true };
+        var dialogs = new FakeDialogService { Answer = true };
+        dialogs.OnConfirm = () => store.SaveOk = savedAtConfirm;
+        var restarter = new CountingRestarter();
+        var vm = CreateVm(store, dialogs, restarter);
+        vm.SetPending("Set.Sensors.Gpu", "GPU #2: Test Card");
+
+        vm.SaveCommand.Execute(null);
+
+        Assert.Equal(message, vm.SaveMessage);
+        Assert.Equal(restarts, restarter.Calls);
+    }
 
     private sealed class FakeShellActions : IShellActions
     {

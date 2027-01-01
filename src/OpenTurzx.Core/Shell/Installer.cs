@@ -216,8 +216,9 @@ public sealed class Installer
             });
             return 0;
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            System.Diagnostics.Trace.TraceError("Install failed: " + ex.GetType().Name);
             return 1;
         }
     }
@@ -248,8 +249,9 @@ public sealed class Installer
                 SafeDeleteDir(_p.SettingsDir, _p.SettingsDir);
             return 0;
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            System.Diagnostics.Trace.TraceError("Uninstall failed: " + ex.GetType().Name);
             return 1;
         }
     }

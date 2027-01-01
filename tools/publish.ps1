@@ -30,9 +30,17 @@ $out = Join-Path $outRoot $name
 $zip = Join-Path $outRoot "$name.zip"
 $sln = Join-Path $root 'OpenTurzx.sln'
 $app = Join-Path $root 'src\OpenTurzx.App'
+$changelog = Join-Path $root "docs\changelog\v$Version.md"
+$changelogOut = Join-Path $outRoot 'CHANGELOG.md'
+$sumsOut = Join-Path $outRoot 'SHA256SUMS.txt'
+
+# A release without its changelog stops here, before anything is removed or built.
+if (-not (Test-Path -LiteralPath $changelog -PathType Leaf)) { Fail "changelog missing: $changelog (write it before publishing version $Version)" }
 
 if (Test-Path $out) { Get-ChildItem $out -Force | Remove-Item -Recurse -Force; Remove-Item $out -Force -ErrorAction SilentlyContinue }
 if (Test-Path $zip) { Remove-Item $zip -Force }
+# Files left by an earlier release must not survive a publish that fails half way.
+foreach ($old in $changelogOut, $sumsOut) { if (Test-Path -LiteralPath $old) { Remove-Item -LiteralPath $old -Force } }
 New-Item -ItemType Directory -Force $out | Out-Null
 
 # 1. Locked restore (A11), then publish
@@ -221,6 +229,11 @@ $readme -join "`n" | Set-Content (Join-Path $out 'README.txt') -Encoding utf8
 
 # 4. Zip
 Compress-Archive -Path (Join-Path $out '*') -DestinationPath $zip -CompressionLevel Optimal
+# The changelog and the checksum list lie beside the zip, not inside it. The list names only the files of this release.
+Copy-Item -LiteralPath $changelog -Destination $changelogOut -Force
+$sums = foreach ($file in $zip, $changelogOut) { '{0}  {1}' -f (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToLowerInvariant(), (Split-Path $file -Leaf) }
+# Lower-case hex, two spaces, file name, LF line ends and no byte order mark, the form sha256sum -c reads.
+[IO.File]::WriteAllText($sumsOut, ($sums -join "`n") + "`n", [Text.UTF8Encoding]::new($false))
 $zipMb = '{0:N2}' -f ((Get-Item $zip).Length / 1MB)
 Write-Output "Release: $out"
 Write-Output "Zip: $zip ($zipMb MB)"

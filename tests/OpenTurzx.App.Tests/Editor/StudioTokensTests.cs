@@ -137,10 +137,9 @@ public class StudioTokensTests
             $"{file}: Studio.Text {c[0]} on {bgKey} {c[1]} = {ratio:F2}:1, S15 requires >= {RequiredContrast:F1}:1.");
     }
 
-    // T006a: implicit CheckBox style in StudioStyles.xaml has Template == null (only FontFamily/Foreground setters)
-    // FIXED: ControlTemplate removed from implicit style; test now passes.
+    // T1101: the implicit CheckBox style carries the editor template (box, border and tick of S21.Check).
     [Fact]
-    public void CheckBox_ImplicitStyle_TemplateIsNull()
+    public void CheckBox_ImplicitStyle_HasEditorTemplate()
     {
         using var ui = new UiSession();
         var style = ui.Invoke(() =>
@@ -151,7 +150,7 @@ public class StudioTokensTests
         });
         Assert.NotNull(style);
         var hasTemplate = ui.Invoke(() => style.Setters.OfType<Setter>().Any(s => s.Property == Control.TemplateProperty));
-        Assert.False(hasTemplate, "Implicit CheckBox style should not have a ControlTemplate setter.");
+        Assert.True(hasTemplate, "Implicit CheckBox style must have the editor ControlTemplate setter (T1101).");
     }
 
     // T006b: StudioDark AccentColor key = #4CC2FF

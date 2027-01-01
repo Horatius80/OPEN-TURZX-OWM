@@ -20,9 +20,14 @@ public partial class AboutView : UserControl
         @"\[([^\]]+)\]\((https?://[^\s\)]+)\)|\*\*([^*]+)\*\*|`([^`]+)`|(https?://[^\s\)\],;]+)",
         RegexOptions.Compiled);
 
+    private Window? _changelog;
+
     public AboutView()
     {
         InitializeComponent();
+        ImportWindow.ShapeButton(ChangelogButton);
+        ChangelogButton.SetResourceReference(Control.BackgroundProperty, "S18.Br.BtnOffFill");
+        ChangelogButton.SetResourceReference(Control.ForegroundProperty, "S18.Br.FF000000");
         var version = AppVersion();
         var block = VersionText;
         var plus = version.IndexOf('+');
@@ -48,12 +53,23 @@ public partial class AboutView : UserControl
 
     private ShellModel? Shell => DataContext as ShellModel;
 
+    // Tests place the window off screen.
+    internal Action<Window> ShowWindow { get; set; } = window => window.Show();
+
     // T360: internal for test visibility (A-027 version label source).
     internal static string AppVersion()
     {
         var assembly = typeof(AboutView).Assembly;
         var info = assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
         return !string.IsNullOrWhiteSpace(info) ? info : assembly.GetCustomAttribute<AssemblyFileVersionAttribute>()?.Version ?? string.Empty;
+    }
+
+    private void OnChangelogClick(object sender, RoutedEventArgs e)
+    {
+        if (_changelog is { IsVisible: true }) return;
+        _changelog = new Dialogs.ChangelogWindow();
+        Dialogs.ModalOwnerLock.Attach(_changelog, Window.GetWindow(this));
+        ShowWindow(_changelog);
     }
 
     private void OnProjectClick(object sender, RoutedEventArgs e) =>
@@ -274,7 +290,8 @@ public partial class AboutView : UserControl
         link.SetResourceReference(TextElement.ForegroundProperty, "Tok.Accent");
         link.Click += (_, _) =>
         {
-            try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); } catch { }
+            try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); }
+            catch (Exception ex) { Trace.TraceWarning("about link not opened: " + ex.GetType().Name); }
         };
         return link;
     }
@@ -288,11 +305,5 @@ public partial class AboutView : UserControl
             if (FindScrollViewer(child) is { } hit) return hit;
         }
         return null;
-    }
-
-    private void OnCopyClick(object sender, RoutedEventArgs e)
-    {
-        if (Shell is not { } shell) return;
-        try { Clipboard.SetText(shell["abt.licenses.text"]); } catch (System.Runtime.InteropServices.ExternalException) { }
     }
 }

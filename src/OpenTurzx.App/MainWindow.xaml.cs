@@ -522,15 +522,16 @@ public partial class MainWindow : System.Windows.Window
 
     private System.Windows.Controls.UIElementCollection Pages => ((System.Windows.Controls.Grid)Content).Children.OfType<System.Windows.Controls.Grid>().First().Children;
 
-    // Set by the host: routes banner action ids to the owning seam (same BannerViewModel instance).
-    internal Action<string>? BannerAction { get; set; }
-
-    private void OnBannerOpen(object sender, System.Windows.RoutedEventArgs e)
+    // Connects the side bar to the update check: the icon starts a check, the link asks for the update,
+    // and a found or stored version is shown as the link.
+    // A manual check without a newer version is answered in the same place.
+    internal void AttachUpdate(Shell.UpdateCheckSeam update, Action checkNow, Action openUpdate)
     {
-        if (sender is System.Windows.FrameworkElement { DataContext: BannerRow row })
-        {
-            BannerAction?.Invoke(row.OpenId);
-        }
+        _rail.UpdateCheckRequested += (_, _) => checkNow();
+        _rail.UpdateOpenRequested += (_, _) => openUpdate();
+        update.Checked += () => _rail.SetAvailableVersion(update.AvailableVersion);
+        update.ManualAnswered += _rail.ShowCheckAnswer;
+        _rail.SetAvailableVersion(update.AvailableVersion);
     }
 
     // S14 2.3: banner chip colour by severity (Tok.Ok / Tok.Warn / Tok.Err).
@@ -538,7 +539,7 @@ public partial class MainWindow : System.Windows.Window
     {
         if (sender is System.Windows.Controls.Label { DataContext: BannerRow row } label)
         {
-            var kind = row.Kind switch { "Update" => "Ok", "Error" or "Crash" => "Err", _ => "Warn" };
+            var kind = row.Kind switch { "Update" or "Updated" => "Ok", "Error" or "Crash" or "UpdateFailed" => "Err", _ => "Warn" };
             label.SetResourceReference(System.Windows.Controls.Control.BackgroundProperty, "Tok." + kind);
             label.SetResourceReference(System.Windows.Controls.Control.BorderBrushProperty, "Tok." + kind + ".Bg");
         }
@@ -631,7 +632,8 @@ public partial class MainWindow : System.Windows.Window
     {
         var vm = Shell?.Devices.CreateSubPage(k => Shell.Loc?.Get(k) ?? k);
         if (vm is null) { return; }
-        await vm.ClearCacheAsync();
+        try { await vm.ClearCacheAsync(); }
+        finally { vm.Detach(); }
     }
 
     private void OnSubPageBack(object? sender, EventArgs e)
@@ -950,8 +952,15 @@ public partial class MainWindow : System.Windows.Window
         if (ExportDesktopLogsOverride is { } ov) { ov(); return; }
         var logDir = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "OpenTURZX", "logs");
         var zip = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), $"OpenTURZX-logs-{DateTime.Now:yyyyMMdd-HHmmss}.zip");
-        OpenTurzx.App.Shell.DiagnosticsZip.CreateZip(logDir, zip, _ => { });
+        ExportDesktopLogsTo(logDir, zip);
     }
+
+    internal void ExportDesktopLogsTo(string logDir, string zip) =>
+        OpenTurzx.App.Shell.DiagnosticsZip.CreateZip(logDir, zip, messageKey =>
+        {
+            var dialogs = NoticeDialogs ?? new OpenTurzx.App.Shell.WindowDialogService(Shell!.Loc!);
+            dialogs.ConfirmAsync(new ConfirmRequest(OpenTurzx.App.Dialogs.DialogWindow.NoticeId, "dev.desktopMode.exportLogs", messageKey, DialogButton.Ok));
+        });
 
     // T808/T810 (A-045): picked picture or video -> adjust step -> sink override and preview; the library theme is never written.
     private void ApplyPickedBackground(string path, bool isVideo)
@@ -969,7 +978,7 @@ public partial class MainWindow : System.Windows.Window
         {
             try
             {
-                source = DecodeImage(System.IO.File.ReadAllBytes(path));
+                source = ReadPicture(path, OpenTurzx.Core.OpenTheme.OpenThemeZipGuard.MaxEntryBytes);
             }
             catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException)
             {
@@ -1027,6 +1036,10 @@ public partial class MainWindow : System.Windows.Window
         sh.BackgroundPicked = true;
         sh.RefreshBackgroundPreview();
     }
+
+    // A picture over the limit is refused before it is read into memory.
+    internal static System.Windows.Media.Imaging.BitmapSource? ReadPicture(string path, long maxBytes) =>
+        new System.IO.FileInfo(path).Length > maxBytes ? null : DecodeImage(System.IO.File.ReadAllBytes(path));
 
     internal static System.Windows.Media.Imaging.BitmapSource? DecodeImage(byte[] bytes)
     {
@@ -1135,7 +1148,6 @@ internal sealed class ShellModel : System.ComponentModel.INotifyPropertyChanged
         Themes = themes;
         Settings = settings;
         Weather = weather;
-        _loc = loc;
         if (loc is not null) { OpenTurzx.App.Views.InfoLoc.Shared = loc; }
         Sync();
         SyncThemes();
@@ -1202,7 +1214,7 @@ internal sealed class ShellModel : System.ComponentModel.INotifyPropertyChanged
         BannerItems.Clear();
         foreach (var b in Banners.Banners)
         {
-            BannerItems.Add(new BannerRow(b.Kind, T(b.TextKey), T("banner.update.open.btn")));
+            BannerItems.Add(new BannerRow(b.Kind, T(b.TextKey).Replace("{version}", b.Detail ?? "", StringComparison.Ordinal)));
         }
     }
 
@@ -1365,8 +1377,9 @@ internal sealed class ShellModel : System.ComponentModel.INotifyPropertyChanged
             var portrait = doc.Canvas.Height > doc.Canvas.Width;
             var h = portrait ? 2 * ThemeThumbnails.PortraitHeight : (int)Math.Round(400.0 * doc.Canvas.Height / doc.Canvas.Width);
             var w = portrait ? (int)Math.Round(h * (double)doc.Canvas.Width / doc.Canvas.Height) : 400;
+            using var text = new OpenTurzx.App.Imaging.WpfTextRasterizer();
             var renderer = new OpenTurzx.App.Imaging.ThemeThumbnailRenderer(
-                new OpenTurzx.Core.Render.OpenThemeRenderer(new OpenTurzx.App.Imaging.WicImageDecoder(), new OpenTurzx.App.Imaging.WpfTextRasterizer()) { DrawVideoStill = true, NetModeSource = ThemeThumbnails.NetUnitSource },
+                new OpenTurzx.Core.Render.OpenThemeRenderer(new OpenTurzx.App.Imaging.WicImageDecoder(), text) { DrawVideoStill = true, NetModeSource = ThemeThumbnails.NetUnitSource },
                 new OpenTurzx.Editor.TelemetrySampleSource(OpenTurzx.Editor.TelemetrySourceMode.Fake), DateTime.Now);
             return ThemeThumbnails.ToBitmap(renderer.Get(doc, w, h));
         }
@@ -1487,7 +1500,6 @@ internal sealed class ShellModel : System.ComponentModel.INotifyPropertyChanged
     public string DuplicateText => T("thm.duplicate.btn");
     public string ExportText => T("thm.export.btn");
     public string ImportText => T("thm.import.btn");
-    public string DeleteText => T("thm.delete.btn");
 
     internal static LocalizationService LoadShipped() =>
         new(new LocalizationOptions { ShippedDir = Path.Combine(AppContext.BaseDirectory, "lang"), Setting = "auto" });
@@ -1652,11 +1664,8 @@ internal sealed class ThemeItem : System.ComponentModel.INotifyPropertyChanged
 }
 
 // One banner: kind-derived automation ids ("Banner.<kind>[.Dismiss]") and localized text.
-internal sealed record BannerRow(string Kind, string Text, string OpenText = "")
+internal sealed record BannerRow(string Kind, string Text)
 {
-    public string OpenId => BannerId + ".Open";
-    public System.Windows.Visibility OpenVisibility =>
-        Kind == "Update" ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
     public string BannerId => "Banner." + Kind;
     public string DismissId => BannerId + ".Dismiss";
 }

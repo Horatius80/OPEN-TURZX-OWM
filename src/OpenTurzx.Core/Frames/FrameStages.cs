@@ -38,12 +38,19 @@ public static class PixelConvert
         int d = 0;
         foreach (uint p in img.Pixels)
         {
-            int a4 = (int)(p >> 28);
-            o[d++] = (byte)(((byte)p & 0xFC) | (a4 >> 2));
-            o[d++] = (byte)(((byte)(p >> 8) & 0xFC) | (a4 & 3));
-            o[d++] = (byte)(p >> 16);
+            PackCompact(p, o.AsSpan(d, 3));
+            d += 3;
         }
         return o;
+    }
+
+    // One serial compact pixel: B, G carry the upper alpha bits in their low two bits, then R.
+    internal static void PackCompact(uint p, Span<byte> o)
+    {
+        int a4 = (int)(p >> 28);
+        o[0] = (byte)(((byte)p & 0xFC) | (a4 >> 2));
+        o[1] = (byte)(((byte)(p >> 8) & 0xFC) | (a4 & 3));
+        o[2] = (byte)(p >> 16);
     }
 
     // S02 2.4 serial raw (S01 2.6): B,G,R,A.

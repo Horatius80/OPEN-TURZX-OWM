@@ -21,7 +21,6 @@ namespace OpenTurzx.App.Tests.Shell;
 public sealed class S25ProductionSysInfoDataPathTests
 {
     private static readonly TimeSpan ReadyTimeout = TimeSpan.FromSeconds(15);
-    private const string ExpectedRamPartNumber = "F5-6000J3636F16G";
 
     [Fact]
     public void Production_source_serves_disk_info_for_C_with_four_pipe_parts_and_positive_total_bytes()
@@ -55,26 +54,12 @@ public sealed class S25ProductionSysInfoDataPathTests
     }
 
     [Fact]
-    public void Production_source_serves_ram_parts_containing_installed_module_part_number()
-    {
-        WithProductionSource(
-            new[] { "ram.parts" },
-            source => source.Get("ram.parts") is string,
-            (devices, source) =>
-            {
-                string parts = Assert.IsType<string>(source.Get("ram.parts"));
-                Assert.Contains(ExpectedRamPartNumber, parts);
-            });
-    }
-
-    [Fact]
     public void SysInfo_view_model_on_production_source_builds_CPU_GPU_RAM_Storage_Network_groups_in_spec_columns()
     {
         WithProductionSource(
-            new[] { "disk.info", "net.adapters", "ram.parts", "gpu.model.full" },
+            new[] { "disk.info", "net.adapters", "gpu.model.full" },
             source => source.Get("disk.info", "C") is string
                 && source.Get("net.adapters") is string
-                && source.Get("ram.parts") is string
                 && source.Get("gpu.model.full") is string,
             (devices, source) =>
             {
@@ -108,7 +93,7 @@ public sealed class S25ProductionSysInfoDataPathTests
         try
         {
             // Explicit production composer: keeps the real composition but skips the live BootService claim/handoff (compose == null would take display ownership).
-            devices = DeviceRuntimeComposer.Create(settingsDir, DeviceRuntimeComposer.Compose);
+            devices = DeviceRuntimeComposer.Create(settingsDir, o => DeviceRuntimeComposer.Compose(ComposeTestSeams.WithoutHelper(o)));
             Assert.False(devices.EnableBootServiceHandoff);
             Assert.NotNull(devices.Engine);
             TelemetryEngineHolder.Demand(devices.Engine!);

@@ -1231,6 +1231,44 @@
       "trackAlpha": 255
     },
     {
+      "kind": "bar",
+      "id": "bar-1-1",
+      "title": "Spotřeba CPU (W)",
+      "x": 241,
+      "y": 117,
+      "visible": true,
+      "layerId": "data",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "cpu.power",
+        "sub": "",
+        "min": 0,
+        "max": 200,
+        "invert": false,
+        "showUnit": false,
+        "fahrenheit": false,
+        "history": 0
+      },
+      "direction": "ltr",
+      "length": 70,
+      "thickness": 10,
+      "cornerRadius": 0,
+      "borderWidth": 1,
+      "trackVisible": true,
+      "trackFilled": true,
+      "fillColor": "#38BCFF",
+      "trackColor": "#000000",
+      "fillAlpha": 255,
+      "trackAlpha": 255,
+      "thresholds": {
+        "warnAt": 75,
+        "warnColor": "#F5AF32",
+        "critAt": 90,
+        "critColor": "#E85656"
+      }
+    },
+    {
       "kind": "label",
       "id": "hdr_cpu",
       "title": "Header CPU",
@@ -1364,7 +1402,7 @@
       "kind": "label",
       "id": "lbl_cpu_tmp",
       "title": "Label Temp",
-      "x": 190,
+      "x": 156,
       "y": 86,
       "visible": true,
       "layerId": "data",
@@ -1380,7 +1418,7 @@
         "size": 19,
         "bold": false,
         "letterSpacing": 0,
-        "align": "left",
+        "align": "right",
         "color": "#AFBED4"
       },
       "width": 76
@@ -1389,8 +1427,8 @@
       "kind": "label",
       "id": "cpu_temp",
       "title": "CPU Temp",
-      "x": 266,
-      "y": 86,
+      "x": 278,
+      "y": 82,
       "visible": true,
       "layerId": "data",
       "rotation": 0,
@@ -1412,7 +1450,7 @@
           "Consolas",
           "Arial"
         ],
-        "size": 19,
+        "size": 24,
         "bold": true,
         "letterSpacing": 0,
         "align": "right",
@@ -1424,7 +1462,7 @@
       "kind": "label",
       "id": "lbl_cpu_pwr",
       "title": "Label Power",
-      "x": 190,
+      "x": 156,
       "y": 110,
       "visible": true,
       "layerId": "data",
@@ -1440,7 +1478,7 @@
         "size": 19,
         "bold": false,
         "letterSpacing": 0,
-        "align": "left",
+        "align": "right",
         "color": "#AFBED4"
       },
       "width": 76
@@ -1484,7 +1522,7 @@
       "kind": "label",
       "id": "lbl_cpu_vc",
       "title": "Label Vcore",
-      "x": 190,
+      "x": 156,
       "y": 134,
       "visible": true,
       "layerId": "data",
@@ -1500,7 +1538,7 @@
         "size": 19,
         "bold": false,
         "letterSpacing": 0,
-        "align": "left",
+        "align": "right",
         "color": "#AFBED4"
       },
       "width": 76
@@ -3935,6 +3973,44 @@
       },
       "width": 364,
       "height": 121
+    },
+    {
+      "kind": "bar",
+      "id": "bar-1",
+      "title": "Teplota CPU (°)",
+      "x": 241,
+      "y": 93,
+      "visible": true,
+      "layerId": "data",
+      "rotation": 0,
+      "alpha": 255,
+      "binding": {
+        "key": "cpu.temp",
+        "sub": "",
+        "min": 0,
+        "max": 100,
+        "invert": false,
+        "showUnit": false,
+        "fahrenheit": false,
+        "history": 0
+      },
+      "direction": "ltr",
+      "length": 70,
+      "thickness": 10,
+      "cornerRadius": 0,
+      "borderWidth": 1,
+      "trackVisible": true,
+      "trackFilled": true,
+      "fillColor": "#38BCFF",
+      "trackColor": "#000000",
+      "fillAlpha": 255,
+      "trackAlpha": 255,
+      "thresholds": {
+        "warnAt": 75,
+        "warnColor": "#F5AF32",
+        "critAt": 86,
+        "critColor": "#E85656"
+      }
     }
   ],
   "meta": {}

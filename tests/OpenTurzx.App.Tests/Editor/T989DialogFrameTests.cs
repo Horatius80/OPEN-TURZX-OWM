@@ -28,9 +28,12 @@ public class T989DialogFrameTests
 
     private static string Prefix(string kind) => kind == "Unsaved" ? "Edt.Dlg.Unsaved." : "Edt.Dlg.SaveChoice.";
 
-    private static string MainId(string kind) => kind == "Unsaved" ? "Cancel" : "Ok";
+    private static string MainId(string kind) => kind == "Unsaved" ? "Apply" : "Ok";
 
-    private static string[] Others(string kind) => kind == "Unsaved" ? new[] { "Save", "Discard" } : new[] { "Apply", "Cancel" };
+    // T1004: the unsaved dialog has four answers; "Stay" is its cancel button.
+    private static string CancelId(string kind) => kind == "Unsaved" ? "Stay" : "Cancel";
+
+    private static string[] Others(string kind) => kind == "Unsaved" ? new[] { "Save", "Discard", "Stay" } : new[] { "Apply", "Cancel" };
 
     private static bool? ResultOf(Window w) => w is UnsavedPromptDialog u ? u.Result : ((SaveChoiceDialog)w).Result;
 
@@ -73,7 +76,9 @@ public class T989DialogFrameTests
                 var ok = Btn(w, Prefix(kind) + MainId(kind));
                 var row = (FrameworkElement)VisualTreeHelper.GetParent(ok);
                 var body = (FrameworkElement)VisualTreeHelper.GetParent(row);
-                Assert.Equal(440, w.MinWidth);
+                // T1004: the unsaved dialog sizes to its content, whose approved width is 461.
+                if (kind == "Unsaved") Assert.True(body.ActualWidth >= 461, "body width " + body.ActualWidth);
+                else Assert.Equal(440, w.MinWidth);
                 Assert.True(w.ActualWidth >= body.ActualWidth + 36 + 60, "window width " + w.ActualWidth);
                 foreach (var b in ((Panel)row).Children.OfType<Button>())
                 {
@@ -101,13 +106,13 @@ public class T989DialogFrameTests
             {
                 var ok = Btn(w, Prefix(kind) + MainId(kind));
                 Assert.Same(ok.FindResource("S20.Btn"), ok.Style);
-                // Enter/Esc unchanged: the main button is the default one (Unsaved: Cancel, SaveChoice: Ok).
-                Assert.True(ok.IsDefault);
-                Assert.Equal(kind == "Unsaved", Btn(w, Prefix(kind) + "Cancel").IsDefault);
+                // T1004: Enter answers only the SaveChoice dialog; the unsaved dialog has no default answer.
+                Assert.Equal(kind == "SaveChoice", ok.IsDefault);
+                Assert.False(Btn(w, Prefix(kind) + CancelId(kind)).IsDefault);
                 Assert.False(ok.Focusable);
-                Assert.Equal(36, ok.ActualHeight, 1);
+                Assert.Equal(kind == "Unsaved" ? 40 : 36, ok.ActualHeight, 1);
                 Assert.True(ok.ActualWidth >= 100, "Ok width " + ok.ActualWidth);
-                Assert.True(Btn(w, Prefix(kind) + "Cancel").IsCancel);
+                Assert.True(Btn(w, Prefix(kind) + CancelId(kind)).IsCancel);
                 var others = Others(kind);
                 foreach (var part in others)
                 {

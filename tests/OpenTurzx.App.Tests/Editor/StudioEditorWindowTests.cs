@@ -44,7 +44,7 @@ public class StudioEditorWindowTests
     private static readonly IReadOnlyDictionary<string, string[]> DropdownItems = new Dictionary<string, string[]>(StringComparer.Ordinal)
     {
         ["Align"] = new[] { "Left", "Centre", "Right", "Top", "Middle", "Bottom", "DistributeH", "DistributeV", "SameWidth", "SameHeight", "SameSize" },
-        ["Add"] = new[] { "Text", "Data", "StatusBar", "DynamicBar", "ArcBar", "Chart", "Clock", "Image", "Animation" },
+        ["Add"] = new[] { "Text", "Data", "StatusBar", "DynamicBar", "ArcBar", "Needle", "Chart", "Clock", "Weather", "WeatherForecastRow", "WeatherForecastCol", "MoonPhase", "Image", "Animation" },
         ["Orientation"] = new[] { "Horizontal", "Vertical" },
         ["Background"] = new[] { "Colour", "Transparent", "Image", "Adjust", "Video" },
         ["Edit"] = new[] { "Copy", "Cut", "Paste", "Duplicate", "Rename", "Delete", "BringToFront", "Forward", "Backward", "SendToBack" },
@@ -543,7 +543,7 @@ public class StudioEditorWindowTests
                 (Id: row, Ok: Find(window, row) is not null),
                 (Id: row + ".Kind", Ok: Find(window, row + ".Kind") is TextBlock kind && !string.IsNullOrWhiteSpace(kind.Text)),
                 (Id: row + ".Visible", Ok: Find(window, row + ".Visible") is not null),
-                (Id: row + ".Lock must be absent", Ok: Find(window, row + ".Lock") is null),
+                (Id: row + ".Lock", Ok: Find(window, row + ".Lock") is not null),
             });
             missing.AddRange(checks.Where(c => !c.Ok).Select(c => c.Id));
         }
@@ -578,14 +578,22 @@ public class StudioEditorWindowTests
         ui.Invoke(() => document.Elements.Select(e => e.Id).ToArray());
 
     private static int SelectedLayerRow(UiSession ui, Window window) =>
-        ui.Invoke(() => ((ListBox)Find(window, "Edt.Layers")!).SelectedIndex);
+        ui.Invoke(() =>
+        {
+            var layers = (ListBox)Find(window, "Edt.Layers")!;
+            return layers.SelectedItem is ListBoxItem item ? ElementRows(layers).IndexOf(item) : -1;
+        });
+
+    // The list also holds group header rows without an element id: element rows are counted without them.
+    private static List<ListBoxItem> ElementRows(ListBox layers) =>
+        layers.Items.OfType<ListBoxItem>().Where(i => i.Tag is string { Length: > 0 }).ToList();
 
     // Selects through the layer list (the user's path); the view does not observe programmatic Selection changes.
     private static void SelectLayerRows(UiSession ui, Window window, int row) => ui.Invoke(() =>
     {
         var layers = (ListBox)Find(window, "Edt.Layers")!;
         layers.UnselectAll();
-        if (row >= 0) layers.SelectedIndex = row;
+        if (row >= 0) layers.SelectedItem = ElementRows(layers)[row];
         window.Dispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
         return true;
     });
@@ -2431,7 +2439,7 @@ public class StudioEditorWindowTests
         while (dir is not null && !System.IO.File.Exists(System.IO.Path.Combine(dir.FullName, "OpenTurzx.sln"))) dir = dir.Parent;
         Assert.NotNull(dir);
         var packs = System.IO.Directory.GetFiles(System.IO.Path.Combine(dir!.FullName, "lang"), "*.json");
-        Assert.Equal(10, packs.Length);
+        Assert.Equal(13, packs.Length);
         var keys = new[]
         {
             "edt.dlg.unsaved.ask", "edt.dlg.unsaved.closediscard", "edt.dlg.unsaved.stay",
@@ -3027,7 +3035,8 @@ public class StudioEditorWindowTests
 
         T48Select(ui, window, document, ids[^1]);
         Assert.True(T48RowInView(ui, window, ids[^1]));
-        Assert.Equal(0, ui.Invoke(() => T48Scroller(window).VerticalOffset));
+        // Only the group header row above the first element may stay scrolled out (offset counts rows).
+        Assert.InRange(ui.Invoke(() => T48Scroller(window).VerticalOffset), 0, 1);
     }
 
     private static void T48Refresh(UiSession ui, Window window) => ui.Invoke(() =>
@@ -3148,7 +3157,7 @@ public class StudioEditorWindowTests
     private static readonly string[] T49Arrange =
         { "Align.Left", "Align.Centre", "Align.Right", "Align.Top", "Align.Middle", "Align.Bottom", "Align.DistributeH", "Align.DistributeV", "Align.SameWidth", "Align.SameHeight", "Align.SameSize" };
     private static readonly string[] T49Add =
-        { "Add.Text", "Add.Data", "Add.StatusBar", "Add.DynamicBar", "Add.ArcBar", "Add.Chart", "Add.Clock", "Add.Image", "Add.Animation" };
+        { "Add.Text", "Add.Data", "Add.StatusBar", "Add.DynamicBar", "Add.ArcBar", "Add.Needle", "Add.Chart", "Add.Clock", "Add.Weather", "Add.WeatherForecastRow", "Add.WeatherForecastCol", "Add.MoonPhase", "Add.Image", "Add.Animation" };
 
     private static ContextMenu T49Build(UiSession ui, Window window) => ui.Invoke(() => T49BuildRaw(window));
 

@@ -56,16 +56,16 @@ public sealed class S19DeviceThemeListTests : IDisposable
         Theme("t4", "tall", 480, 1920); Theme("t5", "nine", 1920, 462);
         Device("{\"rotation\":0}");
         DeviceThemeList l = Lists().Get(Dev)!;
-        Assert.Equal(new[] { "1.b1", "2.b2", "3.b10" }, l.Items.Select(i => i.Label));
-        Assert.Equal(new[] { "t3", "t2", "t1" }, l.Items.Select(i => i.Key));
+        Assert.Equal(new[] { "1.b1", "2.b2", "3.b10", "4.tall" }, l.Items.Select(i => i.Label));
+        Assert.Equal(new[] { "t3", "t2", "t1", "t4" }, l.Items.Select(i => i.Key));
     }
 
     [Fact]
-    public void Get_Rotation90_SwapsFit()
+    public void Get_Rotation90_ListsBothOrientations()
     {
         Theme("t1", "wide", 1920, 480); Theme("t4", "tall", 480, 1920);
         Device("{\"rotation\":90}");
-        Assert.Equal(new[] { "tall" }, Lists().Get(Dev)!.Items.Select(i => i.Name));
+        Assert.Equal(new[] { "tall", "wide" }, Lists().Get(Dev)!.Items.Select(i => i.Name));
     }
 
     [Fact]
@@ -90,7 +90,7 @@ public sealed class S19DeviceThemeListTests : IDisposable
     [Fact]
     public void Get_NoFittingTheme_IsEmpty_AndStoredIdUntouched()
     {
-        Theme("t4", "tall", 480, 1920);
+        Theme("t4", "other", 800, 480);
         Device("{\"activeThemeId\":\"t4\"}");
         DeviceThemeList l = Lists().Get(Dev)!;
         Assert.True(l.IsEmpty);

@@ -199,6 +199,25 @@ public sealed class HelperHostTests
         }
     }
 
+    private sealed class ThrowingPipeFactory : IHelperPipeFactory
+    {
+        public Task<Stream> AcceptAsync(string pipeName, CancellationToken cancellationToken) =>
+            Task.FromException<Stream>(new IOException("secret detail"));
+    }
+
+    [Fact]
+    public async Task Run_Failure_IsTraced_WithExceptionTypeOnly()
+    {
+        var rig = new Rig(new ThrowingPipeFactory());
+        using var trace = new TraceCapture();
+
+        int rc = await RunWithTimeout(rig.CreateHost().RunAsync(ValidArgs, CancellationToken.None));
+
+        Assert.Equal(1, rc);
+        Assert.Contains("helper host failed: IOException", trace.Text);
+        Assert.DoesNotContain("secret detail", trace.Text);
+    }
+
     // Fails the test (instead of hanging) when the host does not return within the bound.
     private static async Task<int> RunWithTimeout(Task<int> run)
     {

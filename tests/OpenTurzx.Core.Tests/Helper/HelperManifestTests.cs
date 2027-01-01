@@ -17,7 +17,6 @@ public sealed class HelperManifestTests
     private const string HelperManifestRel = "src/OpenTurzx.Helper/app.manifest";
     private const string HelperAssemblyName = "OpenTURZX.Helper";
     private const string MainManifestRel = "src/OpenTurzx.App/app.manifest";
-    private const string SpecRel = "docs/specs/S08-app-shell.md";
 
     [Fact]
     public void A21_MainAppManifest_RequiresAdministrator_NoUiAccess()
@@ -30,14 +29,18 @@ public sealed class HelperManifestTests
         Assert.Equal("false", levels[0].Attribute("uiAccess")?.Value);
     }
 
+    // The helper project must embed the manifest that sits beside it, so the administrator level reaches the exe.
     [Fact]
-    public void A21_SpecPaths_MatchHLP13()
+    public void A21_HelperProject_EmbedsTheManifestBesideIt()
     {
-        var spec = File.ReadAllText(Path.Combine(RepoRoot(), SpecRel));
+        var manifests = LoadXml(Path.Combine(RepoRoot(), HelperCsprojRel)).Descendants()
+            .Where(e => e.Name.LocalName == "ApplicationManifest")
+            .Select(e => e.Value.Trim())
+            .ToList();
 
-        Assert.Contains("`" + HelperCsprojRel + "`", spec);
-        Assert.Contains("`" + HelperManifestRel + "`", spec);
-        Assert.Contains("requireAdministrator", spec);
+        Assert.Single(manifests);
+        Assert.Equal("app.manifest", manifests[0]);
+        Assert.Equal(Path.GetDirectoryName(HelperCsprojRel), Path.GetDirectoryName(HelperManifestRel));
     }
 
     [Fact]

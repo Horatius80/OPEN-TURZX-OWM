@@ -519,11 +519,25 @@ public class DeviceSessionManagerTests
             return true;
         }
 
-        public Task<StorageInfo?> ReadStorageAsync(CancellationToken ct) => Task.FromResult<StorageInfo?>(null);
+        public long StoredSize { get; init; } = 1;
+        public TaskCompletionSource? StorageHold { get; init; }
+        public TaskCompletionSource StorageEntered { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public int Uploads;
+
+        public async Task<StorageInfo?> ReadStorageAsync(CancellationToken ct)
+        {
+            StorageEntered.TrySetResult();
+            if (StorageHold is { } hold) await hold.Task.ConfigureAwait(false);
+            return null;
+        }
         public Task<IReadOnlyList<string>?> ListAsync(string folder, CancellationToken ct) => Task.FromResult<IReadOnlyList<string>?>(null);
         public Task<bool> DeleteAsync(string path, CancellationToken ct) => Task.FromResult(false);
-        public Task<long> SizeAsync(string path, CancellationToken ct) => Task.FromResult(1L);
-        public Task<DeviceFileOutcome> UploadAsync(string path, byte[] data, CancellationToken ct) => Task.FromResult(DeviceFileOutcome.Ok);
+        public Task<long> SizeAsync(string path, CancellationToken ct) => Task.FromResult(StoredSize);
+        public Task<DeviceFileOutcome> UploadAsync(string path, byte[] data, CancellationToken ct)
+        {
+            Interlocked.Increment(ref Uploads);
+            return Task.FromResult(DeviceFileOutcome.Ok);
+        }
         public Task<bool> PlayImageAsync(string path, CancellationToken ct) => Task.FromResult(false);
         public Task<bool> StopAsync(CancellationToken ct) => Task.FromResult(true);
         public bool PrepareVideoStart(int imageFlip, int sleepDelay) => true;
@@ -1094,6 +1108,66 @@ public class DeviceSessionManagerTests
         public bool InnerOverlay(int i) => Inner[i].OverlayMode?.Invoke() ?? false;
     }
 
+    [Fact]
+    public void T1300_ThemeRenderFailure_IsLogged_WithExceptionTypeOnly()
+    {
+        string dir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "t1300-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var log = new OpenTurzx.Core.Logging.RollingLog(new OpenTurzx.Core.Logging.RollingLogOptions { Directory = dir });
+            var rt = new FakeScheduler();
+            var ss = new FakeScheduler();
+            var found = new List<DeviceCandidate>();
+            var runtime = new DeviceRuntime(() => found.ToList(), _ => new FakeLink(), rt);
+            var theme = new OpenThemeDocument { Name = "A", Canvas = new OpenCanvas { Width = 64, Height = 32 } };
+            var mgr = new DeviceSessionManager(runtime,
+                _ => new DeviceSessionConfig(theme, 0, new FrameDeviceSettings()),
+                (d, _) => new ThemeFrameSource(d, new OpenThemeRenderer(new NoDecoder()), new NoData(),
+                    () => throw new InvalidOperationException("secret detail")),
+                ss, new SchedulerClock(ss), log: log);
+            runtime.StartDiscovery();
+            found.Add(new DeviceCandidate(TransportChoice.Wch, 0x1234, 0x5678, SerialA, ""));
+            rt.Advance(Rescan);
+            ss.Advance(TimeSpan.FromSeconds(3));
+            mgr.Dispose();
+            log.Dispose();
+
+            string text = string.Concat(System.IO.Directory.GetFiles(dir).Select(System.IO.File.ReadAllText));
+            Assert.Contains("render failed: InvalidOperationException", text);
+            Assert.DoesNotContain("secret detail", text);
+        }
+        finally
+        {
+            if (System.IO.Directory.Exists(dir)) System.IO.Directory.Delete(dir, true);
+        }
+    }
+
+    private sealed class ThrowOnceScheduler : IDeviceScheduler
+    {
+        private readonly IDeviceScheduler _inner;
+        private bool _failed;
+        public ThrowOnceScheduler(IDeviceScheduler inner) => _inner = inner;
+        public IDisposable Every(TimeSpan period, Action tick)
+        {
+            if (_failed) return _inner.Every(period, tick);
+            _failed = true;
+            throw new InvalidOperationException("no timer");
+        }
+    }
+
+    [Fact]
+    public void T1301_SessionWithoutTimer_IsNotKept()
+    {
+        var rig = new Rig { Config = _ => new DeviceSessionConfig(null, 0, new FrameDeviceSettings()) };
+        rig.Start(new ThrowOnceScheduler(rig.SessionScheduler));
+        rig.Add(SerialA);
+
+        try { rig.Discover(); }
+        catch (InvalidOperationException) { }
+
+        Assert.Equal(0, rig.Manager!.ActiveSessionCount);
+    }
+
     private const string OvId = "Wch:SN-A";
 
     [Fact]
@@ -1160,5 +1234,250 @@ public class DeviceSessionManagerTests
         int before = rig.Inner.Count;
         rig.Mgr.SetFlip(OvId, 1);
         Assert.Equal(before, rig.Inner.Count);
+    }
+
+    [Fact]
+    public void T1213_ManualUpload_PausesOnlyThatPanelAndResumes()
+    {
+        var rig = new Rig { Config = _ => new DeviceSessionConfig(new OpenThemeDocument { Name = "A" }, 0, new FrameDeviceSettings()) };
+        rig.Start();
+        rig.Add(SerialA);
+        rig.Add(SerialB);
+        rig.Discover();
+        rig.Run(TimeSpan.FromSeconds(3));
+        FakeLink a = rig.LastLink(SerialA), b = rig.LastLink(SerialB);
+        string id = Rig.IdOf(SerialA);
+
+        Assert.True(rig.Manager!.TryBeginManualUpload(id, out int token));
+        Assert.False(rig.Manager.TryBeginManualUpload(id, out _));
+        int sentA = a.SendCount, sentB = b.SendCount;
+        rig.Run(TimeSpan.FromSeconds(3));
+        Assert.Equal(sentA, a.SendCount);
+        Assert.True(b.SendCount > sentB, "the other panel must keep getting frames");
+
+        rig.Manager.EndManualUpload(id, token);
+        rig.Run(TimeSpan.FromSeconds(3));
+        Assert.True(a.SendCount > sentA, "frames must resume after the upload");
+
+        // A late release of an earlier upload does not clear a newer one.
+        Assert.True(rig.Manager.TryBeginManualUpload(id, out _));
+        rig.Manager.EndManualUpload(id, token);
+        Assert.False(rig.Manager.TryBeginManualUpload(id, out _));
+    }
+
+    [Fact]
+    public void T1213_ManualUpload_WithoutSession_IsNotStarted()
+    {
+        var rig = new Rig();
+        rig.Start();
+
+        Assert.False(rig.Manager!.TryBeginManualUpload("none", out int token));
+        Assert.Equal(-1, token);
+        rig.Manager.EndManualUpload("none", token);
+    }
+
+    [Fact]
+    public void T1213_GuardManualUpload_ReleasesResumesAndRefuses()
+    {
+        var rig = new Rig { Config = _ => new DeviceSessionConfig(new OpenThemeDocument { Name = "A" }, 0, new FrameDeviceSettings()) };
+        rig.Start();
+        rig.Add(SerialA);
+        rig.Discover();
+        rig.Run(TimeSpan.FromSeconds(3));
+        FakeLink a = rig.LastLink(SerialA);
+        string id = Rig.IdOf(SerialA);
+
+        Action? release = rig.Manager!.GuardManualUpload(id);
+        Assert.NotNull(release);
+        Assert.Null(rig.Manager.GuardManualUpload(id));
+        int sent = a.SendCount;
+        rig.Run(TimeSpan.FromSeconds(3));
+        Assert.Equal(sent, a.SendCount);
+
+        release();
+        rig.Run(TimeSpan.FromSeconds(3));
+        Assert.True(a.SendCount > sent, "frames must resume after the upload");
+
+        // Without a session there is nothing to pause, so the upload is not refused.
+        Action? none = rig.Manager.GuardManualUpload("none");
+        Assert.NotNull(none);
+        none();
+    }
+
+    [Fact]
+    public async Task T1213_ThemeVideoUpload_DuringManualUpload_KeepsThePause()
+    {
+        var theme = DemandTheme("V", new OpenVideoElement { Kind = "video", Id = "v1", Title = "", Visible = true, Alpha = 255, Fit = "fill" });
+        var hold = new TaskCompletionSource();
+        var rig = new Rig
+        {
+            MakeLink = () => new HeldVideoLink { PanelName = "5inch", StoredSize = 0, StorageHold = hold },
+            VideoResolver = _ => ("a.mp4", new byte[] { 1 }),
+            Config = _ => new DeviceSessionConfig(theme, 0, new FrameDeviceSettings()),
+        };
+        rig.Start();
+        using DeviceSessionManager mgr = rig.Manager!;
+        rig.Add(SerialA);
+        rig.Discover();
+        rig.Run(TimeSpan.FromSeconds(3));
+        var link = (HeldVideoLink)rig.LastLink(SerialA);
+        await link.StorageEntered.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        string id = Rig.IdOf(SerialA);
+
+        Assert.True(mgr.TryBeginManualUpload(id, out int token));
+        await Task.Run(() => hold.SetResult());
+        await Task.Delay(300); // T1216: the theme upload waits for the manual one
+
+        Assert.Equal(0, link.Uploads);
+        Assert.False(mgr.TryBeginManualUpload(id, out _), "the manual upload still holds the panel");
+        int sent = link.SendCount;
+        rig.Run(TimeSpan.FromSeconds(3));
+        Assert.Equal(sent, link.SendCount);
+
+        mgr.EndManualUpload(id, token);
+        await link.PlayEntered.Task.WaitAsync(TimeSpan.FromSeconds(10)); // the theme upload is over
+        Assert.Equal(1, link.Uploads);
+        rig.Run(TimeSpan.FromSeconds(3));
+        Assert.True(link.SendCount > sent, "frames must resume after the manual upload");
+        link.Release.SetResult();
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task T1216_ThemeVideoUpload_WaitsForManualUpload(bool stopWhileWaiting)
+    {
+        var theme = DemandTheme("V", new OpenVideoElement { Kind = "video", Id = "v1", Title = "", Visible = true, Alpha = 255, Fit = "fill" });
+        var hold = new TaskCompletionSource();
+        var rig = new Rig
+        {
+            MakeLink = () => new HeldVideoLink { PanelName = "5inch", StoredSize = 0, StorageHold = hold },
+            VideoResolver = _ => ("a.mp4", new byte[] { 1 }),
+            Config = _ => new DeviceSessionConfig(theme, 0, new FrameDeviceSettings()),
+        };
+        rig.Start();
+        using DeviceSessionManager mgr = rig.Manager!;
+        rig.Add(SerialA);
+        rig.Discover();
+        rig.Run(TimeSpan.FromSeconds(3));
+        var link = (HeldVideoLink)rig.LastLink(SerialA);
+        await link.StorageEntered.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        string id = Rig.IdOf(SerialA);
+
+        Assert.True(mgr.TryBeginManualUpload(id, out int token));
+        await Task.Run(() => hold.SetResult());
+        await Task.Delay(300);
+        Assert.Equal(0, link.Uploads);
+
+        if (stopWhileWaiting)
+        {
+            Assert.True(mgr.SetRunState(id, false));
+            await Task.Delay(300);
+            mgr.EndManualUpload(id, token);
+            await Task.Delay(300);
+            Assert.Equal(0, link.Uploads);
+        }
+        else
+        {
+            mgr.EndManualUpload(id, token);
+            await link.PlayEntered.Task.WaitAsync(TimeSpan.FromSeconds(10));
+            Assert.Equal(1, link.Uploads);
+        }
+        link.Release.SetResult();
+    }
+
+    private static Rig T1217Rig(out string id)
+    {
+        var rig = new Rig { Config = _ => new DeviceSessionConfig(new OpenThemeDocument { Name = "A" }, 0, new FrameDeviceSettings()) };
+        rig.Start();
+        rig.Add(SerialA);
+        rig.Discover();
+        rig.Run(TimeSpan.FromSeconds(3));
+        id = Rig.IdOf(SerialA);
+        return rig;
+    }
+
+    private static void Unplug(Rig rig)
+    {
+        rig.Remove(SerialA);
+        rig.Discover();
+    }
+
+    private static FakeLink Replug(Rig rig)
+    {
+        rig.Add(SerialA);
+        rig.Discover();
+        rig.Run(TimeSpan.FromSeconds(3));
+        return rig.LastLink(SerialA);
+    }
+
+    // T1217: a session recreated during a manual upload (replug) gets no frames until the release.
+    [Fact]
+    public void T1217_Recreated_session_during_manual_upload_starts_paused()
+    {
+        Rig rig = T1217Rig(out string id);
+        FakeLink a = rig.LastLink(SerialA);
+
+        Assert.True(rig.Manager!.TryBeginManualUpload(id, out int token));
+        Unplug(rig);
+        Assert.Null(rig.Manager.GuardManualUpload(id)); // no session, but the upload still runs
+        FakeLink b = Replug(rig);
+        Assert.NotSame(a, b);
+        Assert.Equal(0, b.SendCount);
+        Assert.False(rig.Manager.TryBeginManualUpload(id, out _), "the manual upload still holds the panel");
+
+        rig.Manager.EndManualUpload(id, token);
+        rig.Run(TimeSpan.FromSeconds(3));
+        Assert.True(b.SendCount >= 1, "frames must flow after the release");
+    }
+
+    // An upload started while the panel has no session also pauses the session that comes during it.
+    [Fact]
+    public void T1342_Upload_started_without_a_session_pauses_the_later_session()
+    {
+        Rig rig = T1217Rig(out string id);
+        Unplug(rig);
+
+        Action? release = rig.Manager!.GuardManualUpload(id);
+        Assert.NotNull(release);
+        FakeLink b = Replug(rig);
+        Assert.Equal(0, b.SendCount);
+
+        release!();
+        rig.Run(TimeSpan.FromSeconds(3));
+        Assert.True(b.SendCount >= 1, "frames must flow after the release");
+    }
+
+    // T1217: the token of a finished upload never clears a newer pause, also on a recreated session.
+    [Fact]
+    public void T1217_Old_token_does_not_clear_a_newer_manual_pause()
+    {
+        Rig rig = T1217Rig(out string id);
+
+        Assert.True(rig.Manager!.TryBeginManualUpload(id, out int oldToken));
+        rig.Manager.EndManualUpload(id, oldToken);
+        Unplug(rig);
+        FakeLink b = Replug(rig);
+        Assert.True(rig.Manager.TryBeginManualUpload(id, out int newToken));
+        Assert.NotEqual(oldToken, newToken);
+        int sent = b.SendCount;
+
+        rig.Manager.EndManualUpload(id, oldToken);
+        rig.Run(TimeSpan.FromSeconds(3));
+        Assert.Equal(sent, b.SendCount);
+    }
+
+    // T1217: a release while the session is gone does not throw and leaves no pause for the next session.
+    [Fact]
+    public void T1217_Release_without_session_leaves_no_pause()
+    {
+        Rig rig = T1217Rig(out string id);
+
+        Assert.True(rig.Manager!.TryBeginManualUpload(id, out int token));
+        Unplug(rig);
+        Assert.Equal(0, rig.Manager.ActiveSessionCount);
+        rig.Manager.EndManualUpload(id, token);
+
+        Assert.True(Replug(rig).SendCount >= 1, "the next session must not inherit the pause");
     }
 }

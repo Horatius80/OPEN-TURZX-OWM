@@ -27,6 +27,6 @@ internal sealed class ThemeDeviceApplier : IThemeDeviceApplier
         DeviceSettingsDto cur = _store.Load(deviceId);
         _store.Save(deviceId, cur with { ActiveThemeId = themeId });
         _sink.ApplyTheme(deviceId, themeId);
-        _provider?.NotifyManualApply(deviceId, themeId);
+        _provider?.NotifyManualApply(deviceId);
     }
 }

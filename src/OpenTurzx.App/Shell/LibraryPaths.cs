@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (c) Open-TURZX-OWM contributors
-using System;
-using System.IO;
+using OpenTurzx.App.ViewModels;
 using OpenTurzx.Core.Settings;
 
 namespace OpenTurzx.App.Shell;
@@ -16,11 +15,10 @@ internal static class LibraryPaths
         return Resolve(s);
     }
 
-    public static string Resolve(SettingsStore s)
-    {
-        string? v = s.Model.Get("themes.libraryDir")?.GetValue<string>();
-        return string.IsNullOrWhiteSpace(v)
-            ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "OpenTURZX", "themes")
-            : v;
-    }
+    public static string Resolve(SettingsStore s) => OrDefault(s.Model.Get("themes.libraryDir")?.GetValue<string>());
+
+    public static string Resolve(IAppSettingsStore? s) => OrDefault(s?.Read("themes.libraryDir"));
+
+    private static string OrDefault(string? v) =>
+        string.IsNullOrWhiteSpace(v) ? OpenTurzx.Core.Library.LibraryFolders.DefaultThemesDir : v;
 }

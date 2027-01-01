@@ -6,6 +6,12 @@ using OpenTurzx.Core.Telemetry.Providers;
 
 namespace OpenTurzx.Core.Transports;
 
+// T1224: scoped restart for a specific panel instance.
+public interface IPanelUsbRestarter
+{
+    bool Restart(string? pnpInstanceId);
+}
+
 // S01 0.1 (transport choice), 1.1 (candidate address), 2.1 (serial), 3.1 (HID).
 // Raw IO is injected as factories keyed by the candidate address; Serial also needs a companion port.
 public sealed class DeviceLinkFactory
@@ -21,6 +27,7 @@ public sealed class DeviceLinkFactory
     private readonly IPngEncoder _png;
     private readonly ILocalClock _clock;
     private readonly OpenTurzx.Core.Logging.RollingLog? _log;
+    private readonly IPanelUsbRestarter? _panelRestarter;
 
     public DeviceLinkFactory(
         Func<string, ISerialPort> serialPorts,
@@ -33,7 +40,8 @@ public sealed class DeviceLinkFactory
         IPngEncoder png,
         ILocalClock clock,
         FrameDeviceSettings settings,
-        OpenTurzx.Core.Logging.RollingLog? log = null)
+        OpenTurzx.Core.Logging.RollingLog? log = null,
+        IPanelUsbRestarter? panelRestarter = null)
     {
         _serialPorts = serialPorts;
         _companionPorts = companionPorts;
@@ -46,6 +54,7 @@ public sealed class DeviceLinkFactory
         _png = png;
         _clock = clock;
         _log = log;
+        _panelRestarter = panelRestarter;
     }
 
     // Serial -> SerialTransport, Wch -> WchTransport, Dev207 -> Transport207, HidModeSwitch -> HidModeSwitch.
@@ -54,8 +63,12 @@ public sealed class DeviceLinkFactory
         switch (candidate.Transport)
         {
             case TransportChoice.Serial:
+                // T1224: scoped restart when panelRestarter is available; falls back to unscoped.
+                var serialRestarter = _panelRestarter != null
+                    ? new ScopedRestarter(_panelRestarter, candidate.PnpInstanceId)
+                    : _restarter;
                 // S01 2.9 A5: the companion seam resolves the sibling port by USB location group.
-                return new SerialTransport(_serialPorts(candidate.Address), _companionPorts(candidate), _delay, _restarter, _settings)
+                return new SerialTransport(_serialPorts(candidate.Address), _companionPorts(candidate), _delay, serialRestarter, _settings)
                 {
                     Panel = SerialPanelTable.ByUsbId(candidate.Vid, candidate.Pid),
                     Log = _log,
@@ -69,5 +82,14 @@ public sealed class DeviceLinkFactory
             default:
                 throw new ArgumentOutOfRangeException(nameof(candidate));
         }
+    }
+
+    // T1224: routes Restart() to the scoped panel restarter with the candidate PnP instance id.
+    private sealed class ScopedRestarter : IUsbDeviceRestarter
+    {
+        private readonly IPanelUsbRestarter _panel;
+        private readonly string? _pnpInstanceId;
+        public ScopedRestarter(IPanelUsbRestarter panel, string? pnpInstanceId) { _panel = panel; _pnpInstanceId = pnpInstanceId; }
+        public bool Restart() => _panel.Restart(_pnpInstanceId);
     }
 }

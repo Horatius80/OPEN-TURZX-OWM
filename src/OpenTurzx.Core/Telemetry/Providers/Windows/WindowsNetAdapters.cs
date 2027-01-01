@@ -6,7 +6,8 @@ using System.Net.NetworkInformation;
 
 namespace OpenTurzx.Core.Telemetry.Providers.Windows;
 
-// S25 net.adapters seam via System.Net.NetworkInformation (no WMI). Read lazily once, never throws.
+// S25 net.adapters seam via System.Net.NetworkInformation (no WMI). Read on every call; throws when the OS
+// enumeration fails (the provider keeps its last list), a bad single adapter is skipped.
 // Shortcut (Ponytail): IsVirtual is a name/description keyword heuristic, not a driver-level check.
 public sealed class WindowsNetAdapters : INetAdapters
 {
@@ -16,19 +17,14 @@ public sealed class WindowsNetAdapters : INetAdapters
     private sealed record Adapter(string Name, string? Description, bool IsUp, bool IsLoopback, bool IsTunnel,
         bool IsVirtual, long SpeedBps, string? Id, string? Mac) : INetAdapter;
 
-    private readonly Lazy<IReadOnlyList<INetAdapter>> _adapters = new(Read);
-
-    public IReadOnlyList<INetAdapter> Adapters => _adapters.Value;
+    public IReadOnlyList<INetAdapter> Adapters => Read();
 
     private static bool Has(string? s, string m) => s != null && s.IndexOf(m, StringComparison.OrdinalIgnoreCase) >= 0;
 
     private static IReadOnlyList<INetAdapter> Read()
     {
         var list = new List<INetAdapter>();
-        NetworkInterface[] nics;
-        try { nics = NetworkInterface.GetAllNetworkInterfaces(); }
-        catch (Exception) { return list; }
-        foreach (var n in nics)
+        foreach (var n in NetworkInterface.GetAllNetworkInterfaces())
         {
             try
             {

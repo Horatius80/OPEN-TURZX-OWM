@@ -30,7 +30,8 @@ public static class SameSizeTool
             return new SameSizeResult(null, 0);
         }
         var (pw, ph) = ElementGeometry.BoxSize(primary);
-        int w = (int)Math.Round(pw), h = (int)Math.Round(ph);
+        // Sizes outside 1..8192 make the saved theme unreadable.
+        int w = (int)Math.Clamp(Math.Round(pw), 1, 8192), h = (int)Math.Clamp(Math.Round(ph), 1, 8192);
         bool wantW = mode != SizeMode.Height, wantH = mode != SizeMode.Width;
         int skipped = 0;
         var doers = new List<Action>();

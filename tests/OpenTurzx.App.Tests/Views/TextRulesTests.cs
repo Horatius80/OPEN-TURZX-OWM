@@ -29,6 +29,10 @@ public class TextRulesTests
         @"\{Binding\s+\[([^\]]+)\]",
         RegexOptions.Compiled);
 
+    // Not translated: the full product name (About) and the "<n> FPS" value.
+    private const string ProductName = "Open TURZX OWM";
+    private static readonly Regex FpsValue = new(@"^\d+ FPS$", RegexOptions.Compiled);
+
     [Fact]
     public void A22a_AppMarkup_HasNoHardcodedUserVisibleLiterals()
     {
@@ -46,7 +50,7 @@ public class TextRulesTests
                 {
                     continue;
                 }
-                if (value.All(IsPunctuationOrDigit) || value == "OWM")
+                if (value.All(IsPunctuationOrDigit) || value is "OWM" or ProductName || FpsValue.IsMatch(value))
                 {
                     continue;
                 }

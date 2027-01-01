@@ -41,7 +41,7 @@
                     </Border.Background>
                 </Border>
                 <Grid Margin="20,16,20,16">
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                     <Image Source="pack://application:,,,/OpenTURZX;component/Assets/app.ico" Width="56" Height="56" Margin="0,0,20,0" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality"/>
                     <StackPanel Grid.Column="1" VerticalAlignment="Center">
                         <TextBlock FontSize="{DynamicResource Metric.Type.Title}" FontWeight="{DynamicResource Metric.Weight.Strong}" Foreground="{DynamicResource Tok.Text.Primary}" Text="Open TURZX OWM"
@@ -49,6 +49,8 @@
                         <TextBlock x:Name="VersionText" FontSize="{DynamicResource Metric.Type.Subtitle}" Margin="0,4,0,0" Foreground="{DynamicResource Tok.Accent}" AutomationProperties.AutomationId="Abt.Version"/>
                         <TextBlock x:Name="HashText" FontSize="{DynamicResource Metric.Type.Caption}" Margin="0,2,0,0" Foreground="{DynamicResource Tok.Text.Secondary}"/>
                     </StackPanel>
+                    <Button x:Name="ChangelogButton" Grid.Column="2" Content="{Binding [abt.changelog.btn]}" Margin="16,0,0,0" VerticalAlignment="Center" Click="OnChangelogClick"
+                            AutomationProperties.AutomationId="Abt.Changelog"/>
                 </Grid>
             </StackPanel>
         </Border>

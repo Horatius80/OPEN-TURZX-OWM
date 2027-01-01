@@ -185,7 +185,7 @@ public sealed class NetProvider : DerivedTelemetryProvider
     private readonly ITimeSource _time;
     private readonly INetInterfaces _interfaces;
     private readonly Func<string, string?>? _readSetting;
-    private readonly Dictionary<(string, string), (long Bytes, long Ms)> _last = new();
+    private readonly Dictionary<(string, string), (Dictionary<string, long> Bytes, long Ms)> _last = new();
     private readonly Dictionary<string, string> _lastId = new();
 
     public NetProvider(ITimeSource time, INetInterfaces interfaces, Func<string, string?>? readSetting = null) : base("net", "net.up", "net.down")
@@ -224,13 +224,16 @@ public sealed class NetProvider : DerivedTelemetryProvider
                 _lastId[key] = id.Item2;
             }
             if (sub.Length > 0 && items.Count == 0) return null;
-            long bytes = items.Sum(i => down ? i.BytesReceived : i.BytesSent);
+            // Kept per adapter: one that comes, goes or resets its counter must not change the speed of the others.
+            var bytes = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
+            foreach (var i in items)
+                bytes[i.Name] = bytes.GetValueOrDefault(i.Name) + (down ? i.BytesReceived : i.BytesSent);
             long now = _time.MonotonicMs;
             bool had = _last.TryGetValue(id, out var prev);
             _last[id] = (bytes, now);
             if (!had || now <= prev.Ms) return TelemetryReadSignal.NotReady;
-            double rate = (bytes - prev.Bytes) / ((now - prev.Ms) / 1000.0) / 1024.0;
-            return Math.Max(0.0, rate);
+            long moved = bytes.Sum(b => prev.Bytes.TryGetValue(b.Key, out long before) ? Math.Max(0, b.Value - before) : 0);
+            return moved / ((now - prev.Ms) / 1000.0) / 1024.0;
         }
     }
 }

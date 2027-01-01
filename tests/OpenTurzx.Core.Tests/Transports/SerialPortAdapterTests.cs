@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (c) Open-TURZX-OWM contributors
 using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using OpenTurzx.Core.Frames;
 using OpenTurzx.Core.Transports;
 using OpenTurzx.Core.Transports.Windows;
 using Xunit;
@@ -276,5 +280,120 @@ public class SerialPortAdapterTests
         var (r, _) = Script(new byte[] { 65 }, new byte[] { 0 });
 
         Assert.Equal(new byte[] { 65, 0 }, SerialPortAdapter.Coalesce(1024, 1000, SerialPortAdapter.QuietGapMs, r));
+    }
+
+    // T1211 R1-A3: denial must propagate so DeviceRuntime can map it to Busy; every other error stays false.
+    // The real SerialPort cannot throw on a free port, so the propagating path is asserted at the seam the
+    // runtime consumes (fake ISerialPort -> DeviceRuntime), mirroring the contract SerialPortAdapter.Open must keep.
+    [Fact]
+    public void T1211_Open_access_denied_propagates_to_runtime_as_Busy_without_usb_restart()
+    {
+        var sched = new DenialScheduler();
+        var link = new DenyingPort();
+        DeviceRuntime rt = new(() => new[] { DenialCandidate() }, _ => link, sched);
+
+        rt.StartDiscovery();
+
+        Assert.Equal(DeviceRuntimeState.Busy, SingleState(rt));
+        Assert.Equal(0, link.Restarts);
+        Assert.Equal(1, link.OpenCalls);
+    }
+
+    [Fact]
+    public void T1211_Open_port_free_again_connects_on_next_try()
+    {
+        var sched = new DenialScheduler();
+        var link = new DenyingPort();
+        DeviceRuntime rt = new(() => new[] { DenialCandidate() }, _ => link, sched);
+
+        rt.StartDiscovery();
+        Assert.Equal(DeviceRuntimeState.Busy, SingleState(rt));
+
+        link.Denied = false;
+        sched.Advance(TimeSpan.FromSeconds(10));
+
+        Assert.Equal(DeviceRuntimeState.Connected, SingleState(rt));
+        Assert.Equal(2, link.OpenCalls);
+        Assert.Equal(0, link.Restarts);
+    }
+
+    [Fact]
+    public void T1211_Open_other_errors_still_return_false_without_throwing()
+    {
+        AssertPortAbsent();
+        var adapter = new SerialPortAdapter(MissingPort);
+
+        bool opened = true;
+        var ex = Record.Exception(() => opened = adapter.Open(Line));
+
+        Assert.Null(ex);
+        Assert.False(opened);
+    }
+
+    private static DeviceCandidate DenialCandidate() =>
+        new(TransportChoice.Serial, 0x1234, 0x5678, "SN-T1211", @"\\?\usb#vid_1234&pid_5678#SN-T1211");
+
+    private static DeviceRuntimeState SingleState(DeviceRuntime rt) =>
+        Assert.Single(rt.Devices).State;
+
+    // Fake IDeviceLink that refuses Open with access-denied while Denied is true (the seam DeviceRuntime consumes).
+    private sealed class DenyingPort : IDeviceLink
+    {
+        public bool Denied { get; set; } = true;
+        public int OpenCalls { get; private set; }
+        public int Restarts { get; private set; }
+
+        public DeviceTransportKind Kind => DeviceTransportKind.Serial;
+        public int MinPeriodMs => 0;
+
+        public bool Open()
+        {
+            OpenCalls++;
+            if (Denied) throw new UnauthorizedAccessException("Access to the port is denied.");
+            return true;
+        }
+
+        public void Close() { }
+        public bool SetBrightness(int percent) => true;
+        public bool SetRotation(int degrees) => true;
+        public bool PowerOff() => true;
+        public bool Wake() => true;
+        public bool Send(FrameDecisionKind kind, byte[] payload) => true;
+    }
+
+    // Minimal scheduler: RunFirst runs inline; Every ticks fire once per Advance (periodic like the real one).
+    private sealed class DenialScheduler : IDeviceScheduler
+    {
+        private readonly List<(TimeSpan Due, Action Tick)> _jobs = new();
+        public TimeSpan Now { get; private set; } = TimeSpan.Zero;
+
+        public IDisposable Every(TimeSpan period, Action tick)
+        {
+            _jobs.Add((Now + period, tick));
+            return new NoopHandle();
+        }
+
+        public Task RunFirst(Action work) { work(); return Task.CompletedTask; }
+
+        public void Advance(TimeSpan by)
+        {
+            TimeSpan end = Now + by;
+            bool fired = true;
+            while (fired)
+            {
+                fired = false;
+                foreach (var job in _jobs.Where(j => j.Due <= end).OrderBy(j => j.Due).ToList())
+                {
+                    int idx = _jobs.IndexOf(job);
+                    var (due, tick) = job;
+                    Now = due;
+                    tick();
+                    _jobs[idx] = (due.Add(TimeSpan.FromSeconds(10)), tick);
+                    fired = true;
+                }
+            }
+        }
+
+        private sealed class NoopHandle : IDisposable { public void Dispose() { } }
     }
 }

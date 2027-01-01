@@ -29,6 +29,7 @@ public class NonWideVideoTests
         public List<byte[]> Writes { get; } = new();
         public List<int> ReadTimeouts { get; } = new();
         public Queue<string> Replies { get; } = new();
+        public long Now { get; private set; } // fake clock, advanced by each counted read
         public bool Open(SerialPortSettings settings) => true;
         public void Close() { }
         public bool Write(byte[] data, int timeoutMs) { Writes.Add((byte[])data.Clone()); return true; }
@@ -37,6 +38,7 @@ public class NonWideVideoTests
             // T967: the 50 ms drain finds nothing pending; scripted replies arrive only after the command.
             if (timeoutMs == 50) return Array.Empty<byte>();
             ReadTimeouts.Add(timeoutMs);
+            Now += timeoutMs;
             return Replies.Count == 0 ? Array.Empty<byte>() : Encoding.ASCII.GetBytes(Replies.Dequeue());
         }
     }
@@ -59,7 +61,7 @@ public class NonWideVideoTests
             Port = new ScriptedFilePort();
             foreach (var r in replies) Port.Replies.Enqueue(r);
             Delay = new RecordingDelay();
-            Transport = new SerialTransport(Port, new ScriptedFilePort(), Delay, new NoRestart(), new FrameDeviceSettings(SleepMode: false)) { Panel = panel };
+            Transport = new SerialTransport(Port, new ScriptedFilePort(), Delay, new NoRestart(), new FrameDeviceSettings(SleepMode: false)) { Panel = panel, Clock = () => Port.Now };
             Link = Transport;
         }
 
@@ -133,9 +135,9 @@ public class NonWideVideoTests
         var outcome = await rig.Link.UploadAsync(Mp4, Blob(100), CancellationToken.None);
 
         Assert.Equal(DeviceFileOutcome.NoCompletion, outcome);
-        var createIndex = rig.Port.ReadTimeouts.Count - 1;
-        Assert.Equal(1, rig.Port.ReadTimeouts.Skip(4).Count(t => t == 240000));
-        Assert.True(createIndex >= 4);
+        var waits = rig.Port.ReadTimeouts.Skip(4).ToList();
+        Assert.All(waits, t => Assert.True(t <= 1000));
+        Assert.InRange(waits.Sum(), 240000, 241999);
     }
 
     [Fact]
@@ -146,15 +148,17 @@ public class NonWideVideoTests
         var outcome = await rig.Link.UploadAsync("/mnt/UDISK/video/a.mp4", Blob(100), CancellationToken.None);
 
         Assert.Equal(DeviceFileOutcome.NoCompletion, outcome);
-        Assert.Equal(15, rig.Port.ReadTimeouts.Count(t => t == 240000));
+        var waits = rig.Port.ReadTimeouts.Skip(4).ToList();
+        Assert.All(waits, t => Assert.True(t <= 1000));
+        Assert.InRange(waits.Sum(), 240000, 241999);
     }
 
     [Fact]
     public async Task Upload_NonWide_NoRoom_PurgesSdFolderOnly()
     {
-        var rig = new Rig(NonWide, TinyStorage, "file:old.mp4/", TinyStorage);
+        var rig = new Rig(NonWide, TinyStorage, "file:old.mp4/", "1000", TinyStorage);
 
-        var outcome = await rig.Link.UploadAsync(Mp4, Blob(100), CancellationToken.None);
+        var outcome = await rig.Link.UploadAsync("/mnt/SDCARD/video/a.mp4", Blob(100), true, CancellationToken.None);
 
         Assert.Equal(DeviceFileOutcome.NoRoom, outcome);
         var lists = Cmds(rig.Port).Where(c => c[0] == 101).ToList();

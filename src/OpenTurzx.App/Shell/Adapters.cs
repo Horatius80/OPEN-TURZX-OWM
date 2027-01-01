@@ -368,7 +368,7 @@ internal sealed class MainWindowHost : IMainWindowHost
             devices is null ? null : new DevicesJsonDeviceSettingsStore(settingsDir, devices.ConfigProvider),
             devices is null ? null : new SessionLiveDeviceSink(devices.Runtime, devices.Sessions, settingsDir, devices.Log),
             devices?.Weather?.Source, devices?.Weather?.Service, devices?.HelperLauncher,
-            new EngineInfoSource(devices?.Engine)) { _fileOps = devices is null ? null : new DeviceFileOpsAdapter(id => devices.Runtime.TryGetLink(id, out OpenTurzx.Core.Frames.IDeviceLink l) ? OpenTurzx.Core.Frames.LinkSeams.Find<OpenTurzx.Core.Transports.IDeviceFileLink>(l) : null), _configProvider = devices?.ConfigProvider, _sessions = devices?.Sessions, _appLog = devices?.Log, _settingsDebounce = settingsDebounce, _openEditor = openEditor, _devices = devices, _restarter = restarter, _noteSessionEnding = devices is null ? null : devices.NoteSessionEnding };
+            new EngineInfoSource(devices?.Engine)) { _fileOps = devices is null ? null : new DeviceFileOpsAdapter(id => devices.Runtime.TryGetLink(id, out OpenTurzx.Core.Frames.IDeviceLink l) ? OpenTurzx.Core.Frames.LinkSeams.Find<OpenTurzx.Core.Transports.IDeviceFileLink>(l) : null, devices.Sessions.GuardManualUpload), _configProvider = devices?.ConfigProvider, _sessions = devices?.Sessions, _appLog = devices?.Log, _settingsDebounce = settingsDebounce, _openEditor = openEditor, _devices = devices, _restarter = restarter, _noteSessionEnding = devices is null ? null : devices.NoteSessionEnding };
 
     public MainWindowHost(string settingsDir, string language, bool noActivate, OpenTurzx.App.ViewModels.IAutostartController? autostart = null, IDeviceSource? deviceSource = null, bool useRealLibrary = false, IFpsStatusSource? fpsStatus = null,
         IDeviceSettingsStore? detailStore = null, ILiveDeviceSink? detailSink = null, IWeatherStateSource? weatherSource = null,
@@ -389,9 +389,58 @@ internal sealed class MainWindowHost : IMainWindowHost
         _noActivate = noActivate;
         _useRealLibrary = useRealLibrary;
         AutoUpdateCheck = e => _update?.CheckAutoAsync(e) ?? Task.CompletedTask;
+        if (useRealLibrary)
+        {
+            var update = new UpdateCoordinator(CreateUpdateSteps());
+            UpdateOpenRequested += (_, _) => _ = update.OpenAsync();
+        }
+    }
+
+    // Window and update check are read at each call, because both are replaced when the window is rebuilt.
+    private UpdateSteps CreateUpdateSteps() => UpdateStepsFactory.Create(
+        check: () => _update ?? throw new InvalidOperationException("The main window has not been created."),
+        launcher: new ExternalLauncher(),
+        settingsDir: _dir,
+        createWindow: CreateUpdateWindow,
+        show: w =>
+        {
+            w.Show();
+            if (!_noActivate) ActivateWindow(w);
+        },
+        bringForward: BringForward,
+        hasOpenEditors: () => _window?.EditorOpener is { HasOpenEditors: true },
+        confirmExit: ConfirmExitAsync,
+        exit: static () => AppBootstrap.Lifecycle?.ExitAsync() ?? throw new InvalidOperationException("The app has not been started."));
+
+    private OpenTurzx.App.Dialogs.UpdateWindow CreateUpdateWindow()
+    {
+        var w = new OpenTurzx.App.Dialogs.UpdateWindow { Owner = _window };
+        if (_noActivate)
+        {
+            w.WindowStartupLocation = System.Windows.WindowStartupLocation.Manual;
+            w.Left = w.Top = -32000;
+        }
+        _theme?.Track(w);
+        return w;
+    }
+
+    private void BringForward(System.Windows.Window window)
+    {
+        if (window.WindowState == System.Windows.WindowState.Minimized)
+        {
+            if (_noActivate) RestoreWindowNoActivate(window);
+            else window.WindowState = System.Windows.WindowState.Normal;
+        }
+        if (!_noActivate) ActivateWindow(window);
     }
 
     private UpdateCheckSeam? _update;
+
+    // Posted into the banner list when the window is first created, then cleared so it appears only once.
+    internal BannerItem? StartupBanner { get; set; }
+
+    // Raised when the new version link in the side bar is clicked.
+    internal event EventHandler? UpdateOpenRequested;
 
     // T348: test seam; a second start must bring the existing window to the foreground.
     [System.Runtime.InteropServices.DllImport("user32.dll")]
@@ -462,12 +511,7 @@ internal sealed class MainWindowHost : IMainWindowHost
         _window.SetLoading(_sensorLoading);
         if (_useRealLibrary) RunAutoUpdateCheck();
         if (!_window.IsVisible) _window.Show();
-        if (_window.WindowState == System.Windows.WindowState.Minimized)
-        {
-            if (_noActivate) RestoreWindowNoActivate(_window);
-            else _window.WindowState = System.Windows.WindowState.Normal;
-        }
-        if (!_noActivate) ActivateWindow(_window);
+        BringForward(_window);
     }
 
     public void Hide() => UiThread.Run(() => _window?.Hide());
@@ -580,6 +624,11 @@ internal sealed class MainWindowHost : IMainWindowHost
             new OpenTurzx.Core.Weather.WeatherStorage(_dir, new DpapiSecretProtector()), _weatherService, launcher);
         var banners = new BannerViewModel(new NullBalloonSink(), () => DateTimeOffset.UtcNow);
         var update = _update = new UpdateCheckSeam(launcher, _dir, banners);
+        if (StartupBanner is { } start)
+        {
+            banners.Post(start.Kind, start.TextKey, start.Detail);
+            StartupBanner = null;
+        }
         Action<string>? post = null;
         var windows = new WindowFactory(comp.Localization, weatherVm, () => _window);
         var shell = new ShellActions(
@@ -594,12 +643,12 @@ internal sealed class MainWindowHost : IMainWindowHost
             shortcuts: new OpenTurzx.Core.Shell.Windows.ShellLinkCreator(),
             notice: BuildEditorNotice(comp.Localization, (t, m) => ShowEditorNotice(t, m, comp.Localization)));
         string libRoot = LibraryPaths.Resolve(comp.Settings);
-        var realLib = _useRealLibrary ? new OpenTurzx.Core.Library.ThemeLibrary(libRoot, new RecycleBinSink()) : null;
+        var realLib = _useRealLibrary ? new OpenTurzx.Core.Library.ThemeLibrary(libRoot) : null;
         if (realLib is not null)
         {
             realLib.Videos = new OpenTurzx.Core.Library.ThemeVideoLocalizer(Path.Combine(_dir, "video"),
                 () => OpenTurzx.Core.Library.ManufacturerVideoLocator.FindVideoRoots(OpenTurzx.Core.Library.ManufacturerProbes.Windows()));
-            _ = Task.Run(() => { try { realLib.Videos.LocalizeAll(realLib); } catch (Exception) { } });
+            _ = Task.Run(() => DeviceRuntimeComposer.LocalizeVideos(() => realLib.Videos.LocalizeAll(realLib)));
         }
         // Buffer size of the selected device (import target, editor); null = no selection or unknown.
         DeviceListViewModel? selection = null;
@@ -643,7 +692,7 @@ internal sealed class MainWindowHost : IMainWindowHost
                 new WpfThemeFilePicker(() => _window), () => Task.FromResult(OpenTurzx.App.Dialogs.DialogWindow.AskLibraryCopy(comp.Localization)),
                 themesVm.RefreshList,
                 Path.Combine(AppContext.BaseDirectory, "themes"),
-                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "OpenTURZX", "themes"), store.IoLock);
+                OpenTurzx.Core.Library.LibraryFolders.DefaultThemesDir, store.IoLock);
         }
         var deviceList = DetailStore is { } ds && DetailSink is { } dk
             ? new DeviceListViewModel(devices, dialogs, ds, dk, new DispatcherDebounceScheduler())
@@ -665,7 +714,8 @@ internal sealed class MainWindowHost : IMainWindowHost
         // S08 exit flush: window Closed plus every app exit path (Application Exit, SessionEnding, ProcessExit for tray Exit).
         void FlushNow()
         {
-            try { settingsVm.FlushAsync().GetAwaiter().GetResult(); } catch (Exception) { }
+            try { settingsVm.FlushAsync().GetAwaiter().GetResult(); }
+            catch (Exception ex) { System.Diagnostics.Trace.TraceWarning($"settings flush failed: {ex.GetType().Name}"); }
             store.SaveIfPending(); // a change that failed earlier (locked file) must not be lost at exit
         }
         EventHandler onProcessExit = (_, _) => FlushNow();
@@ -774,13 +824,13 @@ internal sealed class MainWindowHost : IMainWindowHost
         EditorWindow.LibraryAdd = path =>
         {
             if (string.IsNullOrEmpty(w.ThemesRoot)) return (null, "theme library folder is not set");
-            var lib = realLib ?? new OpenTurzx.Core.Library.ThemeLibrary(w.ThemesRoot!, new RecycleBinSink());
+            var lib = realLib ?? new OpenTurzx.Core.Library.ThemeLibrary(w.ThemesRoot!);
             var size = SelectedSize();
             var result = lib.ImportArchive(path, OpenTurzx.Core.Library.DuplicatePolicy.ImportAsCopy, size?.Width, size?.Height);
             if (result.ThemeIds.Count == 0) return (null, result.Errors[0].Message);
             string id = result.ThemeIds[0];
             // T721: a name already in the library keeps both entries; the new one gets a suffix.
-            // Core stores a sized import under <root>/<W>x<H>/, an unsized one flat.
+            // Core stores the import under its resolution folder.
             string parent = Path.GetDirectoryName(OpenTurzx.Core.Library.ThemeLibrary.ResolveFolder(w.ThemesRoot!, id)) ?? w.ThemesRoot!;
             var doc = OpenTurzx.Core.OpenTheme.OpenThemeLoader.LoadFolder(Path.Combine(parent, id));
             string unique = UniqueThemeName(w.ThemesRoot!, doc.Name, id);
@@ -806,7 +856,7 @@ internal sealed class MainWindowHost : IMainWindowHost
             }
             catch (Exception ex) { return ex.Message; }
         };
-        w.BannerAction = update.OnBannerAction;
+        w.AttachUpdate(update, shell.CheckUpdateNow, () => UpdateOpenRequested?.Invoke(this, EventArgs.Empty));
         w.DeviceVisibilityStore = store;
         w.AttachInfo(InfoTelemetrySource, new DispatcherUiTick(), settingsVm);
         // TH1: palette from ui.theme + OS (fixed fake source in test mode: no registry reads).
@@ -1061,7 +1111,6 @@ internal sealed class EmptyDeviceSource : IDeviceSource
 internal sealed class EmptyThemeLibrary : IThemeLibrary
 {
     public IReadOnlyList<string> Themes { get; } = Array.Empty<string>();
-    public bool Delete(string name) => false;
 }
 
 internal sealed class FixedFps : IFpsStatusSource
@@ -1127,9 +1176,15 @@ internal sealed class SettingsStoreAdapter : IAppSettingsStore
     private readonly object _io = new();
     internal object IoLock => _io;
 
-    public void SaveIfPending()
+    // False when pending changes could not be saved.
+    public bool SaveIfPending()
     {
-        try { lock (_io) { if (_store.HasPendingChanges) _store.Save(); } } catch (Exception) { }
+        try { lock (_io) return !_store.HasPendingChanges || _store.Save(); }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Trace.TraceWarning($"settings not saved: {ex.GetType().Name}");
+            return false;
+        }
     }
 
     public string? Read(string key)
@@ -1172,6 +1227,13 @@ internal sealed class SettingsStoreAdapter : IAppSettingsStore
 // S01 0 / S08 2.3 production device wiring. Test mode composes NullDeviceRuntime instead (AppBootstrap).
 internal static class DeviceRuntimeComposer
 {
+    // The start-up video pass runs unobserved: a failure that ends it is traced, never thrown.
+    internal static void LocalizeVideos(Func<int> pass)
+    {
+        try { pass(); }
+        catch (Exception ex) { System.Diagnostics.Trace.TraceWarning($"theme videos not localized: {ex.GetType().Name}"); }
+    }
+
     // T126: OPENTURZX_LOG_LEVEL -> log level (error|warn|info|debug, case-insensitive, trimmed); anything else -> Info.
     internal static OpenTurzx.Core.Logging.LogLevel ParseLogLevel(string? v) => v?.Trim().ToLowerInvariant() switch
     {
@@ -1328,6 +1390,13 @@ internal static class DeviceRuntimeComposer
         }
     }
 
+    [DllImport("kernel32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool ProcessIdToSessionId(int pid, out int sessionId);
+
+    // null = the session could not be read
+    private static int? SessionOf(int pid) => ProcessIdToSessionId(pid, out int session) ? session : null;
+
     private static IEnumerable<ForeignProcessInfo> ListProcesses()
     {
         var result = new List<ForeignProcessInfo>();
@@ -1335,7 +1404,7 @@ internal static class DeviceRuntimeComposer
         {
             using (p)
             {
-                result.Add(new ForeignProcessInfo(p.Id, p.ProcessName, null));
+                result.Add(new ForeignProcessInfo(p.Id, p.ProcessName, null, SessionOf(p.Id)));
             }
         }
         return result;
@@ -1344,18 +1413,21 @@ internal static class DeviceRuntimeComposer
     public static ComposedDevices Compose(ComposeOptions options)
     {
         var discovery = new DeviceDiscovery(options.UsbEnumerator, options.SerialEnumerator, options.HidEnumerator);
+        // T1224: one restarter instance passed as both restarter and panelRestarter.
+        var restarter = new UsbDeviceRestarter(new SetupApiDeviceControl());
         var factory = new DeviceLinkFactory(
             path => new LazySerialPort(() => options.SerialPortFactory(path)), // S16-00c: port object created on first Open, never while the panel is foreign-owned
             candidate => CompanionPort(options, candidate), // S01 2.9 A5: sibling COM port in the same USB location group
             options.BulkDeviceFactory ?? (path => new WinUsbBulkDevice(path)), // T502: S01 open point O1 closed for bulk (real WinUSB IO)
             _ => new UnavailableHidDevice(), // TODO: S01 open point O1 (real HID IO)
             new ThreadDelay(),
-            new UsbDeviceRestarter(new SetupApiDeviceControl()),
+            restarter,
             new OpenTurzx.App.Imaging.WicJpegEncoder(),
             new OpenTurzx.App.Imaging.WicPngEncoder(),
             new OpenTurzx.Core.Telemetry.Providers.Windows.SystemLocalClock(),
             new OpenTurzx.Core.Frames.FrameDeviceSettings(),
-            options.Log);
+            options.Log,
+            restarter);
         var provider = new DeviceSessionConfigProvider(options.SettingsDir, options.LibraryRoot, options.Log);
         var runtime = new DeviceRuntime(discovery.Scan, factory.Create, options.Scheduler,
             new DeviceRuntimeOptions
@@ -1364,7 +1436,7 @@ internal static class DeviceRuntimeComposer
                 BrightnessLookup = provider.BrightnessLookup,
                 CompatStartLookup = ModelFilterBinding.CompatStart,
                 Log = options.Log,
-                ForeignOwnerProbe = options.ForeignOwnerProbe ?? new ProcessForeignOwnerProbe(ListProcesses, Environment.ProcessId),
+                ForeignOwnerProbe = options.ForeignOwnerProbe ?? new ProcessForeignOwnerProbe(ListProcesses, Environment.ProcessId, SessionOf(Environment.ProcessId) ?? 0),
                 MigrateDeviceId = (o, n) => SettingsStore.MigrateDeviceId(options.SettingsDir, o, n),
                 WakeCompanion = () => WakeCompanionPorts(options, discovery.Serial),
                 NameLookup = id => { try { return new DevicesJsonDeviceSettingsStore(options.SettingsDir, provider).Load(id).Name; } catch { return null; } },
@@ -1852,7 +1924,7 @@ internal interface ISetupDiDeviceControl
 }
 
 // UD:7 real USB restart. Matches present USB parent devices of known panels by VID/PID (IUsbDeviceRestarter carries no device argument).
-internal sealed class UsbDeviceRestarter : IUsbDeviceRestarter
+internal sealed class UsbDeviceRestarter : IUsbDeviceRestarter, OpenTurzx.Core.Transports.IPanelUsbRestarter
 {
     private static readonly System.Text.RegularExpressions.Regex VidPid = new(
         @"^USB\\VID_([0-9A-F]{4})&PID_([0-9A-F]{4})(?!&MI_)",
@@ -1912,6 +1984,42 @@ internal sealed class UsbDeviceRestarter : IUsbDeviceRestarter
         if (_control.Enable(instanceId)) return true;
         _log?.Invoke("USB restart: Enable failed for " + panel);
         return false;
+    }
+
+    // T1224: scoped restart for a specific panel instance id.
+    public bool Restart(string? pnpInstanceId)
+    {
+        if (string.IsNullOrWhiteSpace(pnpInstanceId))
+        {
+            _log?.Invoke("USB restart: instance id is null or empty");
+            return false;
+        }
+        var matched = _control.PresentUsbInstanceIds()
+            .FirstOrDefault(id => string.Equals(id, pnpInstanceId, System.StringComparison.OrdinalIgnoreCase));
+        if (matched == null)
+        {
+            _log?.Invoke("USB restart: instance not found");
+            return false;
+        }
+        var m = VidPid.Match(matched);
+        if (!m.Success) return false;
+        int vid = int.Parse(m.Groups[1].Value, NumberStyles.HexNumber, CultureInfo.InvariantCulture);
+        int pid = int.Parse(m.Groups[2].Value, NumberStyles.HexNumber, CultureInfo.InvariantCulture);
+        string? panel = SerialPanelTable.ByUsbId(vid, pid) != null ? $"VID_{vid:X4}&PID_{pid:X4}" : null;
+        if (panel == null) return false;
+        if (!_control.Disable(matched))
+        {
+            _log?.Invoke("USB restart: Disable failed for " + panel);
+            TryEnable(matched, panel);
+            return false;
+        }
+        bool enabled = TryEnable(matched, panel);
+        for (int attempt = 1; !enabled && attempt < EnableTries; attempt++)
+        {
+            _sleep(EnableRetryMs);
+            enabled = TryEnable(matched, panel);
+        }
+        return enabled;
     }
 }
 
@@ -2217,9 +2325,14 @@ internal sealed class ComposedDevices : IDisposable, IDeviceRuntime
 
     public bool EnableBootServiceHandoff { get; internal set; }
     private volatile bool _releasedForLock;
+    private Task? _lockReleaseTask;
     internal void SetStartedLocked(bool locked) => _releasedForLock = locked;
     // Test seam: every RELEASE to the BootService goes through here.
     internal Action<string> ReleaseDisplay { get; set; } = mode => BootServiceClient.Release(mode);
+    // Test seams for the lock/unlock handover.
+    internal Func<bool> ServiceAvailable { get; set; } = () => BootServiceClient.IsServiceAvailable();
+    internal Func<bool> ClaimDisplay { get; set; } = () => BootServiceClient.Claim();
+    internal Task Handover => _lockReleaseTask ?? Task.CompletedTask;
     // Logoff leaves the panel to the service (logo + clock on the sign-in screen); shutdown and Exit turn it off.
     private volatile bool _loggingOff;
     internal void NoteSessionEnding(System.Windows.ReasonSessionEnding reason) => _loggingOff = reason == System.Windows.ReasonSessionEnding.Logoff;
@@ -2238,34 +2351,58 @@ internal sealed class ComposedDevices : IDisposable, IDeviceRuntime
     private void OnSessionSwitch(object? sender, Microsoft.Win32.SessionSwitchEventArgs e)
     {
         if (!EnableBootServiceHandoff || Volatile.Read(ref _finished) != 0) return;
+        HandleSessionSwitch(e.Reason);
+    }
+
+    internal void HandleSessionSwitch(Microsoft.Win32.SessionSwitchReason reason)
+    {
         try
         {
-            if (e.Reason is Microsoft.Win32.SessionSwitchReason.SessionLock
+            if (reason is Microsoft.Win32.SessionSwitchReason.SessionLock
                 or Microsoft.Win32.SessionSwitchReason.ConsoleDisconnect
                 or Microsoft.Win32.SessionSwitchReason.SessionLogoff)
             {
-                if (!BootServiceClient.IsServiceAvailable()) return;
+                if (!ServiceAvailable()) return;
                 _releasedForLock = true;
-                Task.Run(async () =>
+                var previous = _lockReleaseTask;
+                _lockReleaseTask = Task.Run(async () =>
                 {
-                    try { await Runtime.ReleaseAsync(false, CancellationToken.None).ConfigureAwait(false); } catch { }
-                    ReleaseDisplay("standby");
+                    // A running claim must not follow this standby.
+                    if (previous is not null) await previous.ConfigureAwait(false);
+                    try { await Runtime.ReleaseAsync(false, CancellationToken.None).ConfigureAwait(false); }
+                    catch (Exception ex) { LogHandover("release", ex); }
+                    try { ReleaseDisplay("standby"); }
+                    catch (Exception ex) { LogHandover("standby", ex); }
                 });
             }
-            else if (e.Reason is Microsoft.Win32.SessionSwitchReason.SessionUnlock
+            else if (reason is Microsoft.Win32.SessionSwitchReason.SessionUnlock
                 or Microsoft.Win32.SessionSwitchReason.ConsoleConnect)
             {
                 if (!_releasedForLock) return;
+                var release = _lockReleaseTask;
                 _releasedForLock = false;
-                Task.Run(() =>
+                _lockReleaseTask = Task.Run(async () =>
                 {
-                    BootServiceClient.Claim();
-                    Runtime.StartDiscovery();
+                    // A late standby call must not follow the claim.
+                    if (release is not null) try { await release.ConfigureAwait(false); } catch { }
+                    if (_releasedForLock) return; // locked again while waiting
+                    try
+                    {
+                        if (!ClaimDisplay()) LogHandover("claim", "refused");
+                        Sessions.MarkUnlockStart(System.Environment.TickCount64);
+                        Runtime.StartDiscovery();
+                    }
+                    catch (Exception ex) { LogHandover("claim", ex); }
                 });
             }
         }
-        catch (Exception) { }
+        catch (Exception ex) { LogHandover("switch", ex); }
     }
+
+    private void LogHandover(string step, Exception ex) => LogHandover(step, ex.GetType().Name + ": " + ex.Message);
+
+    private void LogHandover(string step, string reason) =>
+        Log?.Write(OpenTurzx.Core.Logging.LogLevel.Warn, "bootsvc", "handover " + step + " failed: " + reason);
 
     private void OnPowerModeChanged(object? sender, Microsoft.Win32.PowerModeChangedEventArgs e)
     {
@@ -2307,7 +2444,7 @@ internal sealed class ComposedDevices : IDisposable, IDeviceRuntime
         try
         {
             var remaining = timeout - elapsed.Elapsed;
-            if (remaining > TimeSpan.Zero) await Runtime.FirstScan.WaitAsync(remaining).ConfigureAwait(false);
+            if (remaining > TimeSpan.Zero) await Task.WhenAny(Runtime.FirstScan, _finishedSignal.Task).WaitAsync(remaining).ConfigureAwait(false);
         }
         catch (Exception) { }
         bool helperTicked = false;
@@ -2359,11 +2496,13 @@ internal sealed class ComposedDevices : IDisposable, IDeviceRuntime
     }
 
     private int _finished;
+    private readonly TaskCompletionSource _finishedSignal = new(TaskCreationOptions.RunContinuationsAsynchronously); // ends a wait for the first scan
 
     // Once: release the telemetry/FPS owners and run the cleanup (incl. "app stop" + log dispose).
     internal void Finish()
     {
         if (Interlocked.Exchange(ref _finished, 1) != 0) return;
+        _finishedSignal.TrySetResult();
         Microsoft.Win32.SystemEvents.PowerModeChanged -= OnPowerModeChanged;
         Microsoft.Win32.SystemEvents.SessionSwitch -= OnSessionSwitch;
         _more?.Dispose();
@@ -2439,7 +2578,7 @@ internal sealed class EngineInfoSource : OpenTurzx.App.ViewModels.IInfoTelemetry
         "cpu.model", "cpu.model.full", "cpu.load", "cpu.max.load", "cpu.temp", "cpu.ccd1.temp", "cpu.ccd2.temp", "cpu.clock", "cpu.power", "cpu.voltage", "cpu.fan",
         "gpu.model", "gpu.model.full", "gpu.load", "gpu.video.load", "gpu.temp", "gpu.hotspot", "gpu.mem.temp", "gpu.clock", "gpu.mem.clock", "gpu.power", "gpu.voltage", "gpu.fan", "gpu.fan.pct", "gpu.mem.used", "gpu.mem.free",
         "mb.vrm.temp", "mb.chipset.temp",
-        "ram.model", "ram.modules", "ram.parts", "ram.total", "ram.total.gb", "ram.load", "ram.free", "ram.free.gb", "ram.used", "ram.used.gb",
+        "ram.model", "ram.modules", "ram.total", "ram.total.gb", "ram.load", "ram.free", "ram.free.gb", "ram.used", "ram.used.gb",
         "disk.health",
         "net.adapters",
         "fan.cpuopt", "fan.pump",

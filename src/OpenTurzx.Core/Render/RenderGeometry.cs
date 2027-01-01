@@ -21,6 +21,10 @@ public sealed record RenderGeometryContext(
     public Func<string, string>? WindName { get; init; }
     // T369: global units seam ("imperial" -> Fahrenheit, else Celsius).
     public Func<bool>? Fahrenheit { get; init; }
+    // Localised words the renderer draws; null = the built-in defaults.
+    public Func<string>? LevelWord { get; init; }
+    public Func<string, string>? MoonName { get; init; }
+    public Func<string>? FeelsWord { get; init; }
 }
 
 // One implementation of element box size / origin shared by the renderer and the editor (S11 P02). UI-free.
@@ -91,7 +95,7 @@ public static class RenderGeometry
                 : FormatBindingText(ctx.Data, b, ctx.NetMode))
             : l.Text,
         OpenDateTimeElement d => DateFormatter.Format(d.Pattern, ctx.LocalNow, ctx.Culture ?? System.Globalization.CultureInfo.CurrentCulture),
-        OpenWeatherElement w => WeatherText.For(w, ctx.Data, ctx.WindName, ctx.Fahrenheit?.Invoke() ?? (ctx.Data is OpenTurzx.Core.Frames.OptionsRenderData { Options.Fahrenheit: true })),
+        OpenWeatherElement w => WeatherText.For(w, ctx.Data, ctx.WindName, ctx.Fahrenheit?.Invoke() ?? (ctx.Data is OpenTurzx.Core.Frames.OptionsRenderData { Options.Fahrenheit: true }), ctx.LevelWord, ctx.MoonName, ctx.FeelsWord),
         _ => null,
     };
 
@@ -122,7 +126,7 @@ public static class RenderGeometry
             }
             var (tl, _, _) = string.IsNullOrEmpty(text) || ctx.Text is null
                 ? (null, 0, 0)
-                : TextLayout.Place(ctx.Text, text, wx.Font, 0xFFFFFFFFu, wx.X, wx.Y, 0);
+                : TextLayout.Place(ctx.Text, text, wx.Font, 0xFFFFFFFFu, wx.X, wx.Y, 0, ctx.Assets);
             int tw = tl?.Width ?? 0;
             int th = tl?.Height ?? 0;
             if (sz <= 0 && tw <= 0) return (wx.X, wx.Y, 1, 1);
@@ -149,7 +153,7 @@ public static class RenderGeometry
             };
             var (layer, x, y) = string.IsNullOrEmpty(text) || ctx.Text is null
                 ? (null, 0, 0)
-                : TextLayout.Place(ctx.Text, text, font, 0xFFFFFFFFu, e.X, e.Y, width);
+                : TextLayout.Place(ctx.Text, text, font, 0xFFFFFFFFu, e.X, e.Y, width, ctx.Assets);
             if (layer is null) return (e.X, e.Y, 1, 1); // nothing drawn: keep a selectable 1 px box
             return (x, y, layer.Width, layer.Height);
         }

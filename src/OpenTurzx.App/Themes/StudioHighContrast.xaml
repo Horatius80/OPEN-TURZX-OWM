@@ -23,4 +23,76 @@
     <SolidColorBrush x:Key="Studio.CheckerA" Color="{DynamicResource {x:Static SystemColors.ControlLightColorKey}}"/>
     <SolidColorBrush x:Key="Studio.CheckerB" Color="{DynamicResource {x:Static SystemColors.ControlColorKey}}"/>
     <SolidColorBrush x:Key="Studio.ScrollThumb" Color="{DynamicResource {x:Static SystemColors.ControlDarkColorKey}}"/>
+    <!-- T1256: palette keys of Light.xaml; Color entries are read once, not live. -->
+    <SolidColorBrush x:Key="Tok.Surface.Window" Color="{DynamicResource {x:Static SystemColors.WindowColorKey}}"/>
+    <SolidColorBrush x:Key="Tok.Surface.Card" Color="{DynamicResource {x:Static SystemColors.WindowColorKey}}"/>
+    <SolidColorBrush x:Key="Tok.Surface.CardBody" Color="{DynamicResource {x:Static SystemColors.WindowColorKey}}"/>
+    <SolidColorBrush x:Key="Tok.Preview.Bezel" Color="{DynamicResource {x:Static SystemColors.WindowColorKey}}"/>
+    <SolidColorBrush x:Key="Tok.Caption.Bg" Color="{DynamicResource {x:Static SystemColors.WindowColorKey}}"/>
+    <SolidColorBrush x:Key="S18.Br.FFFFFFFF" Color="{DynamicResource {x:Static SystemColors.WindowColorKey}}"/>
+    <SolidColorBrush x:Key="S18.Br.FFF3F5FA" Color="{DynamicResource {x:Static SystemColors.WindowColorKey}}"/>
+    <SolidColorBrush x:Key="S18.Br.FF1B1B1B" Color="{DynamicResource {x:Static SystemColors.WindowColorKey}}"/>
+    <SolidColorBrush x:Key="S18.Br.ChevronScrim" Color="{DynamicResource {x:Static SystemColors.WindowColorKey}}"/>
+    <x:Static x:Key="S18.Co.FFFFFFFF" Member="SystemColors.WindowColor"/>
+    <SolidColorBrush x:Key="Tok.Stroke.Card" Color="{DynamicResource {x:Static SystemColors.WindowTextColorKey}}"/>
+    <SolidColorBrush x:Key="Tok.Text.Primary" Color="{DynamicResource {x:Static SystemColors.WindowTextColorKey}}"/>
+    <SolidColorBrush x:Key="Tok.Text.Secondary" Color="{DynamicResource {x:Static SystemColors.WindowTextColorKey}}"/>
+    <SolidColorBrush x:Key="Tok.Caption.Fg" Color="{DynamicResource {x:Static SystemColors.WindowTextColorKey}}"/>
+    <SolidColorBrush x:Key="Tok.Preview.OnBezel" Color="{DynamicResource {x:Static SystemColors.WindowTextColorKey}}"/>
+    <SolidColorBrush x:Key="Tok.Hue.Cpu.Text" Color="{DynamicResource {x:Static SystemColors.WindowTextColorKey}}"/>
+    <SolidColorBrush x:Key="Tok.Hue.Gpu.Text" Color="{DynamicResource {x:Static SystemColors.WindowTextColorKey}}"/>
+    <SolidColorBrush x:Key="Tok.Hue.Ram.Text" Color="{DynamicResource {x:Static SystemColors.WindowTextColorKey}}"/>
+    <SolidColorBrush x:Key="S18.Br.FF000000" Color="{DynamicResource {x:Static SystemColors.WindowTextColorKey}}"/>
+    <SolidColorBrush x:Key="S18.Br.FF333333" Color="{DynamicResource {x:Static SystemColors.WindowTextColorKey}}"/>
+    <SolidColorBrush x:Key="S18.Br.FF666666" Color="{DynamicResource {x:Static SystemColors.WindowTextColorKey}}"/>
+    <SolidColorBrush x:Key="S18.Br.FF707070" Color="{DynamicResource {x:Static SystemColors.WindowTextColorKey}}"/>
+    <SolidColorBrush x:Key="S18.Br.FFB0B0B0" Color="{DynamicResource {x:Static SystemColors.WindowTextColorKey}}"/>
+    <SolidColorBrush x:Key="S18.Br.FFB1B1B1" Color="{DynamicResource {x:Static SystemColors.WindowTextColorKey}}"/>
+    <SolidColorBrush x:Key="S18.Br.FFFF0000" Color="{DynamicResource {x:Static SystemColors.WindowTextColorKey}}"/>
+    <SolidColorBrush x:Key="S18.Br.OnImage" Color="{DynamicResource {x:Static SystemColors.WindowTextColorKey}}"/>
+    <x:Static x:Key="S18.Co.FF000000" Member="SystemColors.WindowTextColor"/>
+    <SolidColorBrush x:Key="Tok.Control.Bg" Color="{DynamicResource {x:Static SystemColors.ControlColorKey}}"/>
+    <SolidColorBrush x:Key="Tok.Bar.Track" Color="{DynamicResource {x:Static SystemColors.ControlColorKey}}"/>
+    <SolidColorBrush x:Key="Tok.Ok.Bg" Color="{DynamicResource {x:Static SystemColors.ControlColorKey}}"/>
+    <SolidColorBrush x:Key="Tok.Warn.Bg" Color="{DynamicResource {x:Static SystemColors.ControlColorKey}}"/>
+    <SolidColorBrush x:Key="Tok.Err.Bg" Color="{DynamicResource {x:Static SystemColors.ControlColorKey}}"/>
+    <SolidColorBrush x:Key="S18.Br.BtnOffFill" Color="{DynamicResource {x:Static SystemColors.ControlColorKey}}"/>
+    <SolidColorBrush x:Key="S18.Br.FFFAFAFA" Color="{DynamicResource {x:Static SystemColors.ControlColorKey}}"/>
+    <SolidColorBrush x:Key="S18.Br.FFE3E8F2" Color="{DynamicResource {x:Static SystemColors.ControlColorKey}}"/>
+    <SolidColorBrush x:Key="S18.Br.FFD1DCE9" Color="{DynamicResource {x:Static SystemColors.ControlColorKey}}"/>
+    <x:Static x:Key="S18.Co.FFE5E5E5" Member="SystemColors.ControlColor"/>
+    <SolidColorBrush x:Key="Tok.Accent" Color="{DynamicResource {x:Static SystemColors.HighlightColorKey}}"/>
+    <SolidColorBrush x:Key="Tok.Focus.Ring" Color="{DynamicResource {x:Static SystemColors.HighlightColorKey}}"/>
+    <SolidColorBrush x:Key="Tok.Ok" Color="{DynamicResource {x:Static SystemColors.HighlightColorKey}}"/>
+    <SolidColorBrush x:Key="Tok.Warn" Color="{DynamicResource {x:Static SystemColors.HighlightColorKey}}"/>
+    <SolidColorBrush x:Key="Tok.Err" Color="{DynamicResource {x:Static SystemColors.HighlightColorKey}}"/>
+    <SolidColorBrush x:Key="Rail.Update" Color="{DynamicResource {x:Static SystemColors.HotTrackColorKey}}"/>
+    <SolidColorBrush x:Key="Tok.Rail.Top" Color="{DynamicResource {x:Static SystemColors.HighlightColorKey}}"/>
+    <x:Static x:Key="Tok.Rail.Top.Color" Member="SystemColors.HighlightColor"/>
+    <SolidColorBrush x:Key="Tok.Rail.Bottom" Color="{DynamicResource {x:Static SystemColors.HighlightColorKey}}"/>
+    <x:Static x:Key="Tok.Rail.Bottom.Color" Member="SystemColors.HighlightColor"/>
+    <SolidColorBrush x:Key="Tok.Brand.Start" Color="{DynamicResource {x:Static SystemColors.HighlightColorKey}}"/>
+    <x:Static x:Key="Tok.Brand.Start.Color" Member="SystemColors.HighlightColor"/>
+    <SolidColorBrush x:Key="Tok.Brand.End" Color="{DynamicResource {x:Static SystemColors.HighlightColorKey}}"/>
+    <x:Static x:Key="Tok.Brand.End.Color" Member="SystemColors.HighlightColor"/>
+    <SolidColorBrush x:Key="Tok.Hue.Cpu" Color="{DynamicResource {x:Static SystemColors.HighlightColorKey}}"/>
+    <SolidColorBrush x:Key="Tok.Hue.Gpu" Color="{DynamicResource {x:Static SystemColors.HighlightColorKey}}"/>
+    <SolidColorBrush x:Key="Tok.Hue.Ram" Color="{DynamicResource {x:Static SystemColors.HighlightColorKey}}"/>
+    <SolidColorBrush x:Key="S18.Br.BtnFill" Color="{DynamicResource {x:Static SystemColors.HighlightColorKey}}"/>
+    <SolidColorBrush x:Key="S18.Br.BtnHover" Color="{DynamicResource {x:Static SystemColors.HighlightColorKey}}"/>
+    <SolidColorBrush x:Key="S18.Br.BtnPress" Color="{DynamicResource {x:Static SystemColors.HighlightColorKey}}"/>
+    <SolidColorBrush x:Key="S18.Br.FF1A5091" Color="{DynamicResource {x:Static SystemColors.HighlightColorKey}}"/>
+    <SolidColorBrush x:Key="S18.Br.FF184A87" Color="{DynamicResource {x:Static SystemColors.HighlightColorKey}}"/>
+    <SolidColorBrush x:Key="Tok.Accent.OnAccent" Color="{DynamicResource {x:Static SystemColors.HighlightTextColorKey}}"/>
+    <SolidColorBrush x:Key="Tok.Rail.Text" Color="{DynamicResource {x:Static SystemColors.HighlightTextColorKey}}"/>
+    <SolidColorBrush x:Key="Tok.Rail.Marker" Color="{DynamicResource {x:Static SystemColors.HighlightTextColorKey}}"/>
+    <SolidColorBrush x:Key="Tok.Text.OnHue" Color="{DynamicResource {x:Static SystemColors.HighlightTextColorKey}}"/>
+    <SolidColorBrush x:Key="Tok.Hue.OnHue" Color="{DynamicResource {x:Static SystemColors.HighlightTextColorKey}}"/>
+    <SolidColorBrush x:Key="Tok.Status.OnFill" Color="{DynamicResource {x:Static SystemColors.HighlightTextColorKey}}"/>
+    <SolidColorBrush x:Key="S18.Br.BtnText" Color="{DynamicResource {x:Static SystemColors.HighlightTextColorKey}}"/>
+    <SolidColorBrush x:Key="S18.Br.BtnOffText" Color="{DynamicResource {x:Static SystemColors.GrayTextColorKey}}"/>
+    <SolidColorBrush x:Key="S18.Br.FFD2D2D2" Color="{DynamicResource {x:Static SystemColors.GrayTextColorKey}}"/>
+    <x:Static x:Key="S18.Co.FFBABABA" Member="SystemColors.GrayTextColor"/>
+    <SolidColorBrush x:Key="S18.Br.Clear" Color="Transparent"/>
+    <LinearGradientBrush x:Key="S18.ComboFace" StartPoint="0,0" EndPoint="0,1"><GradientStop Color="{DynamicResource {x:Static SystemColors.WindowColorKey}}" Offset="0"/><GradientStop Color="{DynamicResource {x:Static SystemColors.WindowColorKey}}" Offset="1"/></LinearGradientBrush>
 </ResourceDictionary>

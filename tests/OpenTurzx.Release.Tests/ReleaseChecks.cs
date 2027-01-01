@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (c) Open-TURZX-OWM contributors
+using System.IO.Compression;
 using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Xunit;
@@ -184,6 +186,48 @@ public sealed class ReleaseChecks
         if (Environment.GetEnvironmentVariable("OPENTURZX_WITH_SYMBOLS") == "1")
             return; // publish.ps1 -WithSymbols
         Assert.Empty(ReleaseCheckLogic.PdbFiles(root));
+    }
+
+    // The changelog and the checksum list are published beside the zip. The list names those two files only.
+    [Fact]
+    public void ChecksumListBesideTheZipMatchesZipAndChangelog()
+    {
+        var zip = ReleaseZip();
+        var folder = Path.GetDirectoryName(zip)!;
+        var changelog = Path.Combine(folder, "CHANGELOG.md");
+        var sums = Path.Combine(folder, "SHA256SUMS.txt");
+        Assert.True(File.Exists(changelog), $"CHANGELOG.md is missing beside the zip in {folder}.");
+        Assert.True(File.Exists(sums), $"SHA256SUMS.txt is missing beside the zip in {folder}.");
+
+        // Reading the bytes as ASCII keeps a byte order mark or a carriage return visible to the line pattern.
+        var text = Encoding.ASCII.GetString(File.ReadAllBytes(sums));
+        Assert.EndsWith("\n", text);
+        var listed = text[..^1].Split('\n')
+            .Select(line => Regex.Match(line, @"\A([0-9a-f]{64})  ([^\r\\/]+)\z"))
+            .ToList();
+        Assert.All(listed, m => Assert.True(m.Success, "SHA256SUMS.txt holds a line that is not '<hash>  <file name>'."));
+        Assert.Equal(
+            new[] { "CHANGELOG.md", Path.GetFileName(zip) },
+            listed.Select(m => m.Groups[2].Value).Order(StringComparer.Ordinal));
+        Assert.All(listed, m => Assert.Equal(Sha256(Path.Combine(folder, m.Groups[2].Value)), m.Groups[1].Value));
+    }
+
+    // The app downloads the changelog as its own file, so the package does not carry it.
+    [Fact]
+    public void ZipDoesNotContainTheChangelog()
+    {
+        using var archive = ZipFile.OpenRead(ReleaseZip());
+        Assert.NotEmpty(archive.Entries);
+        Assert.DoesNotContain(archive.Entries, e => string.Equals(e.Name, "CHANGELOG.md", StringComparison.OrdinalIgnoreCase));
+    }
+
+    // The zip lies next to the release folder and carries the folder name.
+    private static string ReleaseZip()
+    {
+        var root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(ReleaseFixture.ReleaseRoot()));
+        var zip = root + ".zip";
+        Assert.True(File.Exists(zip), $"Release zip is missing: {zip}. Publish first with tools\\publish.ps1.");
+        return zip;
     }
 
     private static List<(string Id, string Version)> LoadShippedPackages(string repoRoot)

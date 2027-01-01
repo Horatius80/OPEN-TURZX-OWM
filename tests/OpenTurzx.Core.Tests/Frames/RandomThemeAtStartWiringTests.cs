@@ -102,7 +102,7 @@ public sealed class RandomThemeAtStartWiringTests : IDisposable
 
         // Manual Apply of t2 for DEV-1 while disconnected: persists activeThemeId, then notifies the coordinator.
         WriteDevices(randomThemeAtStart: true, activeThemeId: "t2");
-        holder.Provider.NotifyManualApply("DEV-1", "t2");
+        holder.Provider.NotifyManualApply("DEV-1");
 
         DeviceSessionConfig? cfg = holder.Provider.Get("DEV-1");
 

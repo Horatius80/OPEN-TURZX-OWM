@@ -232,6 +232,27 @@ public class ConvertRootTextTests
         Assert.Equal("Ahoj 漢字", back.Items[0].MData?.Content);
     }
 
+    // Spec S05 3.2(1), 3.3: an unedited text restores the raw content, also when the text came from "_Value".
+    [Theory]
+    [InlineData(null, "TEMP", "TEMP", null)]
+    [InlineData("", "TEMP", "", "")]
+    [InlineData("Ahoj", "TEMP", "Ahoj", "Ahoj")]
+    [InlineData(null, "TEMP", "Edited", "Edited")]
+    public void C03_LabelStatic_RawContentSurvivesUnlessEdited(string? content, string value, string text, string? expected)
+    {
+        byte[] tur = BuildTur("4.1.1.2", "Static", 960, 320, 30,
+            DataItem("Text", "StaticText", content: content, value: value));
+        OpenThemeDocument ot = LoadOt(OutputOf(ToOt(tur)));
+        Assert.IsType<OpenLabelElement>(Assert.Single(ot.Elements)).Text = text;
+        using var edited = new MemoryStream();
+        OpenThemeWriter.Save(ot, edited);
+
+        TurthemeTheme back = LoadTur(OutputOf(ToTur(edited.ToArray())));
+        TurthemeMData? data = Assert.Single(back.Items).MData;
+        Assert.Equal(expected, data?.Content);
+        Assert.Equal(value, data?.Value);
+    }
+
     // ---------- C04 ----------
 
     [Fact]

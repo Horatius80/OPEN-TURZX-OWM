@@ -160,34 +160,7 @@
             </Setter.Value>
         </Setter>
     </Style>
-    <Style x:Key="DlgButtonAccent" TargetType="Button">
-        <Setter Property="Foreground" Value="White"/>
-        <Setter Property="Background" Value="#1A5091"/>
-        <Setter Property="BorderBrush" Value="#1A5091"/>
-        <Setter Property="BorderThickness" Value="2"/>
-        <Setter Property="FontFamily" Value="{DynamicResource Studio.UiFont}"/>
-        <Setter Property="FontSize" Value="16"/>
-        <Setter Property="Padding" Value="14,0"/>
-        <Setter Property="MinWidth" Value="100"/>
-        <Setter Property="Height" Value="36"/>
-        <Setter Property="Margin" Value="8,0,0,0"/>
-        <Setter Property="Focusable" Value="False"/>
-        <Setter Property="Cursor" Value="Hand"/>
-        <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="Button">
-                    <Border x:Name="bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="7" Padding="{TemplateBinding Padding}">
-                        <ContentPresenter x:Name="cp" HorizontalAlignment="Center" VerticalAlignment="Center"><ContentPresenter.Resources><Style TargetType="TextBlock"><Setter Property="Foreground" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/></Style></ContentPresenter.Resources></ContentPresenter>
-                    </Border>
-                    <ControlTemplate.Triggers>
-                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="bd" Property="Opacity" Value="0.82"/></Trigger>
-                        <Trigger Property="IsPressed" Value="True"><Setter TargetName="bd" Property="Opacity" Value="0.62"/><Setter TargetName="cp" Property="RenderTransform"><Setter.Value><TranslateTransform Y="1"/></Setter.Value></Setter></Trigger>
-                        <Trigger Property="IsEnabled" Value="False"><Setter TargetName="bd" Property="Opacity" Value="0.2"/></Trigger>
-                    </ControlTemplate.Triggers>
-                </ControlTemplate>
-            </Setter.Value>
-        </Setter>
-    </Style>
+    <Style x:Key="DlgButtonAccent" TargetType="Button" BasedOn="{StaticResource DlgButton}"/>
     <Style x:Key="DlgButtonSecondary" TargetType="Button">
         <Setter Property="Foreground" Value="{DynamicResource Tok.Text.Primary}"/>
         <Setter Property="Background" Value="{DynamicResource Tok.Control.Bg}"/>

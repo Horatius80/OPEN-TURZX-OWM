@@ -19,7 +19,10 @@ public class FakeDisplaySerialTests
 
     private sealed class NoDelay : IDelay
     {
-        public void Sleep(int ms) { }
+        // The fake panel answers at once, so only the pauses move the clock.
+        public long Now { get; private set; }
+
+        public void Sleep(int ms) => Now += ms;
     }
 
     private sealed class NoRestart : IUsbDeviceRestarter
@@ -30,8 +33,9 @@ public class FakeDisplaySerialTests
     private static (SerialTransport T, FakeDisplaySerial D) Opened()
     {
         var d = new FakeDisplaySerial();
-        var t = new SerialTransport(d, new FakeDisplaySerial(), new NoDelay(), new NoRestart(), new FrameDeviceSettings(SleepMode: false))
-        { Panel = SerialPanelTable.ByName("88inch") };
+        var delay = new NoDelay();
+        var t = new SerialTransport(d, new FakeDisplaySerial(), delay, new NoRestart(), new FrameDeviceSettings(SleepMode: false))
+        { Panel = SerialPanelTable.ByName("88inch"), Clock = () => delay.Now };
         Assert.True(t.Open());
         d.OpLog.Clear();
         d.Commands.Clear();
@@ -165,7 +169,7 @@ public class FakeDisplaySerialTests
         var (t, d) = Opened();
         d.StorageReply = "1000-500-100-0-0-0";
 
-        Assert.Equal(DeviceFileOutcome.NoRoom, await t.UploadAsync(Target, Data(500), Ct));
+        Assert.Equal(DeviceFileOutcome.NoRoom, await t.UploadAsync(Target, Data(500), true, Ct));
 
         Assert.Equal(9, d.DeleteCount);
         Assert.Equal(9, d.OpLog.Count(o => o == 102));

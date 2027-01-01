@@ -115,9 +115,10 @@ public sealed class HelperServer : IDisposable
                 StopStale();
                 Loop(pipe, cancellationToken);
             }
-            catch
+            catch (Exception ex)
             {
                 // Never throw out of the loop on a bad client (HLP4).
+                System.Diagnostics.Trace.TraceError("helper server failed: " + ex.GetType().Name);
             }
             finally
             {
@@ -174,8 +175,14 @@ public sealed class HelperServer : IDisposable
 
                 return;
             }
-            catch
+            catch (Exception ex)
             {
+                // A read error after Exit() or cancel is the normal end of the loop.
+                if (!HasExited && !ct.IsCancellationRequested)
+                {
+                    System.Diagnostics.Trace.TraceWarning("helper pipe read failed: " + ex.GetType().Name);
+                }
+
                 return;
             }
 

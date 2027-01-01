@@ -201,7 +201,7 @@ public class E18BindingPickerE2ETests
             EditorE2EKit.CaptureWindowPng(ui, w, Shot("E18-window.png"));
             // Numeric key: no show-unit box; label: no chart max field.
             Assert.Null(ui.Invoke(() => EditorE2EKit.FindById(w, ShowUnit)));
-            Assert.Null(ui.Invoke(() => EditorE2EKit.FindById(w, MaxField)));
+            Assert.False(ui.Invoke(() => EditorE2EKit.FindById(w, MaxField) is { IsVisible: true }), "label shows the maximum field");
         });
 
     [Fact]

@@ -14,7 +14,6 @@ namespace OpenTurzx.App.Tests.S19;
 // S19 items 4+5: first-start import (once, background, hint) and throttled rescan on activation. Temp dirs and fakes only.
 public sealed class S19FirstStartWireTests : IDisposable
 {
-    private sealed class NoRecycle : IRecycleSink { public void Recycle(string folderPath) { } }
     private sealed class FakeLocator : IManufacturerThemeLocator
     {
         public int Calls;
@@ -33,7 +32,7 @@ public sealed class S19FirstStartWireTests : IDisposable
         Directory.CreateDirectory(_dir);
         _store = new SettingsStore(_dir);
         _store.Load();
-        _lib = new ThemeLibrary(Path.Combine(_dir, "lib"), new NoRecycle());
+        _lib = new ThemeLibrary(Path.Combine(_dir, "lib"));
     }
 
     public void Dispose()

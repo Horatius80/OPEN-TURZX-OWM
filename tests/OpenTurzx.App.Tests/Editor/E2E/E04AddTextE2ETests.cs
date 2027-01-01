@@ -60,17 +60,7 @@ public class E04AddTextE2ETests
     private static string Shot(string name) => Path.Combine(EditorE2EKit.EvidenceDir("E04"), name);
     private static int UndoDepth(UiSession ui, EditorWindow w) => ui.Invoke(() => w.Document!.History.UndoDepth);
     private static int LayerCount(UiSession ui, EditorWindow w) =>
-        ui.Invoke(() => ((ItemsControl)(EditorE2EKit.FindById(w, "Edt.Layers") ?? throw new InvalidOperationException("Edt.Layers"))).Items.Count);
-    // T1085: the layer row shows the translated kind.
-    private static string KindName(UiSession ui, EditorWindow w, string kind) => ui.Invoke(() =>
-    {
-        // A reopened window relabels in its queued Loaded pass; let it run before reading.
-        w.Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
-        var text = w.Loc!.Get("edt.kind." + kind);
-        Assert.NotEqual("[!edt.kind." + kind + "]", text);
-        return text;
-    });
-
+        ui.Invoke(() => EditorE2EKit.ElementRowCount(w));
     private static string Text(UiSession ui, EditorWindow w, string id) =>
         ui.Invoke(() => ((TextBlock)(EditorE2EKit.FindById(w, id) ?? throw new InvalidOperationException(id))).Text);
     private static bool LayerSelected(UiSession ui, EditorWindow w, int n) =>
@@ -106,7 +96,7 @@ public class E04AddTextE2ETests
             Assert.Equal(n0 + 1, ui.Invoke(() => w.Document!.Elements.Count));
             Assert.Equal("label", ui.Invoke(() => w.Document!.Elements.Last().Kind));
             Assert.Equal(n0 + 1, LayerCount(ui, w));
-            Assert.Equal(KindName(ui, w, "label"), Text(ui, w, "Edt.Layers.0.Kind"));
+            Assert.Equal(EditorE2EKit.KindName(ui, w, "label"), Text(ui, w, "Edt.Layers.0.Kind"));
             Assert.True(LayerSelected(ui, w, 0));
             var id = ui.Invoke(() => w.Document!.Elements.Last().Id);
             Assert.Equal(new[] { id }, ui.Invoke(() => w.Document!.Selection.Ids.ToArray()));
@@ -226,7 +216,7 @@ public class E04AddTextE2ETests
                 Assert.Equal(before.Text, after.Text);
                 Assert.Equal((before.Font.Size, before.Font.Align, before.Font.Color), (after.Font.Size, after.Font.Align, after.Font.Color));
                 Assert.Equal(LayerCount(ui, w), LayerCount(ui, w2));
-                Assert.Equal(KindName(ui, w2, "label"), Text(ui, w2, "Edt.Layers.0.Kind"));
+                Assert.Equal(EditorE2EKit.KindName(ui, w2, "label"), Text(ui, w2, "Edt.Layers.0.Kind"));
             }
             finally { EditorE2EKit.CloseAll(ui, null, w2); }
         }

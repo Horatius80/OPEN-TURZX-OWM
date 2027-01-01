@@ -39,7 +39,7 @@ public sealed class EtwTraceSessionFactory : ITraceSessionFactory, IDisposable
         return ids is null || Array.IndexOf(ids, id) >= 0;
     }
 
-    // 64 KB buffers (BufferQuantumKB) x 32 = 2 MB total: inside the spec range min 16 / max 64.
+    // ETW buffer size in KB (BufferQuantumKB) and session total in MiB (BufferSizeMB).
     internal const int BufferKb = 8;
     internal const int BufferTotalMb = 2;
     private const int StatsPeriodMs = 2000;

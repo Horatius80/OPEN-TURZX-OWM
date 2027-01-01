@@ -75,6 +75,24 @@ internal static class EditorE2EKit
 
     public static FrameworkElement? FindById(Window w, string automationId) => FindIn(w, automationId);
 
+    /// <summary>Number of element rows in the layer list; the layer group headers are not element rows.</summary>
+    public static int ElementRowCount(Window w)
+    {
+        var list = FindById(w, "Edt.Layers") as ItemsControl ?? throw new InvalidOperationException("Edt.Layers");
+        return list.Items.OfType<ListBoxItem>()
+            .Count(i => AutomationProperties.GetAutomationId(i) is var id && id.StartsWith("Edt.Layers.", StringComparison.Ordinal) && int.TryParse(id["Edt.Layers.".Length..], out _));
+    }
+
+    /// <summary>T1085: the translated element kind, as the layer row shows it.</summary>
+    public static string KindName(UiSession ui, EditorWindow w, string kind) => ui.Invoke(() =>
+    {
+        // A reopened window relabels in its queued Loaded pass; let it run before reading.
+        w.Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+        var text = w.Loc!.Get("edt.kind." + kind);
+        Assert.NotEqual("[!edt.kind." + kind + "]", text);
+        return text;
+    });
+
     private static FrameworkElement? FindIn(DependencyObject root, string id)
     {
         if (root is FrameworkElement fe && AutomationProperties.GetAutomationId(fe) == id) return fe;

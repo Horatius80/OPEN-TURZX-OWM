@@ -30,7 +30,7 @@ public sealed class S24ProductionInfoDataPathTests
         try
         {
             // Explicit production composer: keeps the real composition but skips the live BootService claim/handoff (compose == null would take display ownership).
-            devices = DeviceRuntimeComposer.Create(settingsDir, DeviceRuntimeComposer.Compose);
+            devices = DeviceRuntimeComposer.Create(settingsDir, o => DeviceRuntimeComposer.Compose(ComposeTestSeams.WithoutHelper(o)));
             Assert.False(devices.EnableBootServiceHandoff);
             Assert.NotNull(devices.Engine);
             TelemetryEngineHolder.Demand(devices.Engine!);

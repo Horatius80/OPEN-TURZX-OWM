@@ -53,6 +53,7 @@ public class WchTransportTests
         public int FailNextWrites { get; set; }
         public bool OpenResult { get; set; } = true;
         public int Opens { get; private set; }
+        public Action? OnWriteFail { get; set; }
         public IBulkEndpoint? Endpoint => this;
 
         public bool Open()
@@ -77,6 +78,7 @@ public class WchTransportTests
             if (FailNextWrites > 0)
             {
                 FailNextWrites--;
+                OnWriteFail?.Invoke();
                 return false;
             }
             return true;
@@ -367,6 +369,20 @@ public class WchTransportTests
         Assert.Equal(2, bus.Writes.Count);
         Assert.Equal(1, bus.Events.Count(e => e == "close"));
         Assert.Equal(1, bus.Events.Count(e => e == "open"));
+    }
+
+    // T1220: Close lands while the write is failing; the port must stay closed.
+    [Fact]
+    public void W9c_close_during_a_failing_write_does_not_reopen_the_port()
+    {
+        var (t, bus) = Connected();
+        bus.Events.Clear();
+        bus.Writes.Clear();
+        bus.FailNextWrites = 1;
+        bus.OnWriteFail = t.Close;
+        Assert.False(t.Send(FrameDecisionKind.Full, Pattern(480)));
+        Assert.DoesNotContain("open", bus.Events);
+        Assert.Single(bus.Writes);
     }
 
     [Fact]

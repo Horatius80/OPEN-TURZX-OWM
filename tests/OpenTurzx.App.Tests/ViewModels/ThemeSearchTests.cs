@@ -18,7 +18,6 @@ public class ThemeSearchTests
 
         public IReadOnlyList<string> Themes => _keys;
 
-        public bool Delete(string name) => _keys.Remove(name);
 
         public string DisplayName(string key) => _names[key];
 

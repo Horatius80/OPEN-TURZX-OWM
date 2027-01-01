@@ -152,7 +152,7 @@ public class ScreenshotTests
         {
             var d = ui.ShowOffscreen(() =>
             {
-                var dw = DialogWindow.Create(new ConfirmRequest("Dlg.Confirm", "dlg.confirm.delete.btn", "dlg.confirm.delete.msg", DialogButton.Cancel), loc);
+                var dw = DialogWindow.Create(new ConfirmRequest("Dlg.Confirm", "dlg.confirm.wxkey.title", "dlg.confirm.wxkey.msg", DialogButton.Cancel), loc);
                 ThemeManager.Apply(mode, dw.Resources);
                 return dw;
             });

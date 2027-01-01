@@ -227,7 +227,7 @@ public sealed class LangTextFitTests
     // Bases B where en has `B.other` (plural groups, S10 ruling P1).
     private static HashSet<string> PluralBases(LocalizationService en) =>
         en.Keys("en")
-            .Where(k => k.EndsWith(".other", StringComparison.Ordinal))
+            .Where(k => k.EndsWith(".other", StringComparison.Ordinal) && !k.StartsWith("data.group.", StringComparison.Ordinal)) // group name, not a plural
             .Select(k => k[..^".other".Length])
             .ToHashSet(StringComparer.Ordinal);
 
@@ -341,6 +341,7 @@ public sealed class LangTextFitTests
         "hu|3|set.general.animations.label|84",
         "hu|4|set.general.animations.label|84",
         "ja|2|set.general.animations.label|16",
+        "ja|2|set.general.gallery.label|60", // two lines on the 101 px high button
     };
 
     [Theory]
@@ -399,7 +400,7 @@ public sealed class LangTextFitTests
     public static TheoryData<string, int> LanguageSteps()
     {
         var data = new TheoryData<string, int>();
-        foreach (var tag in new[] { "cs", "sk", "en", "de", "fr", "hu" })
+        foreach (var tag in new[] { "cs", "sk", "en", "de", "fr", "hu", "it", "pl", "ua" })
             for (var step = 1; step <= 4; step++)
                 data.Add(tag, step);
         foreach (var tag in new[] { "ja", "ko", "zh-Hans", "zh-Hant" })
@@ -415,6 +416,15 @@ public sealed class LangTextFitTests
         probe.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
         var natural = probe.DesiredSize.Width;
         var over = 0.0;
+        // A label meant for two lines (finite MaxWidth) fits when its longest word fits the width and two lines hold the text.
+        if (text.TextWrapping != TextWrapping.NoWrap && !double.IsInfinity(text.MaxWidth) && text.ActualHeight <= probe.DesiredSize.Height * 2 + 1)
+        {
+            probe.TextWrapping = TextWrapping.Wrap;
+            probe.Measure(new Size(text.MaxWidth, double.PositiveInfinity));
+            if (probe.DesiredSize.Height <= text.ActualHeight + 1 && text.Text.Split(' ').All(word => WordWidth(text, word) <= text.MaxWidth))
+                return 0;
+        }
+
         var wraps = text.TextWrapping != TextWrapping.NoWrap && text.ActualHeight > probe.DesiredSize.Height * 1.5;
         if (wraps || natural > text.ActualWidth + 1)
             over = natural - text.ActualWidth;
@@ -426,6 +436,13 @@ public sealed class LangTextFitTests
         }
 
         return over > 1 ? (int)Math.Ceiling(over) : 0;
+    }
+
+    private static double WordWidth(TextBlock text, string word)
+    {
+        var probe = new TextBlock { Text = word, FontFamily = text.FontFamily, FontSize = text.FontSize, FontWeight = text.FontWeight };
+        probe.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+        return probe.DesiredSize.Width;
     }
 
     // T1067: width of a Settings text in the body font, as WPF lays it out.

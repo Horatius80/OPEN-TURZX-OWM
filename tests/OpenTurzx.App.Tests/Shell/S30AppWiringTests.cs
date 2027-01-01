@@ -75,11 +75,11 @@ public sealed class S30AppWiringTests : IDisposable
         using ComposedDevices pipeline = Compose();
         AssertCardValues(pipeline, NvidiaExpected);
 
-        _clock.MonotonicMs += 10_000; // engine re-reads only when the interval is due
+        _clock.MonotonicMs += 61_000; // engine re-reads only when the interval is due; the model name is read every 60 s
         _stored = "GPU #0: " + ComposeTestSeams.IntelModel;
         AssertCardValues(pipeline, IntelExpected);
 
-        _clock.MonotonicMs += 10_000;
+        _clock.MonotonicMs += 61_000;
         _stored = null;
         AssertCardValues(pipeline, NvidiaExpected);
     }
@@ -163,10 +163,10 @@ public sealed class S30AppWiringTests : IDisposable
             new TelemetryBinding("gpu.load"),
             new TelemetryBinding("gpu.model.full"),
         });
-        object? temp = ReadSettled(engine, "gpu.temp");
-        object? fan = ReadSettled(engine, "gpu.fan");
-        object? load = ReadSettled(engine, "gpu.load");
-        object? model = ReadSettled(engine, "gpu.model.full");
+        object? temp = ReadSettled(engine, "gpu.temp", expected.Temp);
+        object? fan = ReadSettled(engine, "gpu.fan", expected.Fan);
+        object? load = ReadSettled(engine, "gpu.load", expected.Load);
+        object? model = ReadSettled(engine, "gpu.model.full", expected.Model);
 
         Assert.NotNull(temp);
         Assert.NotNull(fan);
@@ -178,15 +178,16 @@ public sealed class S30AppWiringTests : IDisposable
         Assert.Equal(expected.Model, Convert.ToString(model, CultureInfo.InvariantCulture));
     }
 
-    // Ticks the engine on a fake clock and polls (bounded) until the key has a value.
-    private static object? ReadSettled(TelemetryEngine engine, string key)
+    // Ticks the engine on a fake clock and polls (bounded) until the key has the wanted value: a read finishes on another
+    // thread, so the previous value may still be served for a few ticks.
+    private static object? ReadSettled(TelemetryEngine engine, string key, object wanted)
     {
         object? value = null;
-        for (int i = 0; i < 200 && value is null; i++)
+        for (int i = 0; i < 200 && !Equals(value, wanted); i++)
         {
             engine.Tick();
             value = engine.Get(key).Value;
-            if (value is null) Thread.Sleep(5);
+            if (!Equals(value, wanted)) Thread.Sleep(5);
         }
         return value;
     }

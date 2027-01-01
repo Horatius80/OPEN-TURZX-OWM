@@ -460,4 +460,37 @@ public sealed class LocalizationTests : IDisposable
         Assert.Equal("CANCEL-CS", svc.Get("common.cancel"));
         Assert.Empty(svc.LoadErrors);
     }
+
+    // ---- L13 Add-menu item names (T1270) ----
+    // EditorWindow.xaml.cs CtxItem derives langKey = "edt.tb." + <menu> + "." + <name>.ToLowerInvariant()
+    // for every "Add.*" context command registered in EditorViewModel; missing key -> "[!key]" shown to the user.
+
+    [Fact]
+    public void L13_AddMenuItems_HaveTranslatedNamesInEveryPack()
+    {
+        var dir = Path.Combine(RepoRoot(), "lang");
+        var svc = new LocalizationService(new LocalizationOptions
+        {
+            ShippedDir = dir,
+            UserDir = _user,
+            Setting = "en",
+            Log = _log,
+        });
+        var keys = new[] { "edt.tb.add.moonphase", "edt.tb.add.weatherforecastrow", "edt.tb.add.weatherforecastcol" };
+        var tags = new[] { "en" }.Concat(svc.LoadedTags.Where(t => t != "en"));
+        foreach (var tag in tags)
+        {
+            var packKeys = svc.Keys(tag);
+            foreach (var key in keys)
+            {
+                // Keys(tag) membership first: Get() falls back to en silently and would mask a missing key.
+                Assert.True(packKeys.Contains(key), $"L13 {tag}: key '{key}' missing from shipped pack.");
+                // Per-tag lookup: the single-instance service resolves one tag, so read the raw pack value.
+                var value = JsonNode.Parse(File.ReadAllText(Path.Combine(dir, tag + ".json"), Encoding.UTF8))![key]?.GetValue<string>();
+                Assert.False(string.IsNullOrWhiteSpace(value), $"L13 {tag}: '{key}' has empty value.");
+                Assert.False(value!.StartsWith("[!", StringComparison.Ordinal), $"L13 {tag}: '{key}' unresolved ('{value}').");
+                Assert.NotEqual(key, value);
+            }
+        }
+    }
 }

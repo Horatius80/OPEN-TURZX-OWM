@@ -24,7 +24,7 @@ public sealed class SensorReadyWiringTests : IDisposable
     public void Dispose() => Directory.Delete(_dir, recursive: true);
 
     private ComposedDevices Compose(IDeviceScheduler scheduler) =>
-        DeviceRuntimeComposer.Create(_dir, o => DeviceRuntimeComposer.Compose(o with
+        DeviceRuntimeComposer.Create(_dir, o => DeviceRuntimeComposer.Compose(ComposeTestSeams.WithoutHelper(o) with
         {
             Scheduler = scheduler,
             AppBuild = null,

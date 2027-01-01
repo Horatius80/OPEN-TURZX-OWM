@@ -18,7 +18,7 @@ public sealed class DuplicateTests
         Assert.Equal(2, EditorTestKit.Count(doc));
         var before = Ids(doc);
 
-        doc.Execute(new DuplicateElementCommand("e1", " copy"));
+        doc.Execute(new DuplicateElementCommand("e1"));
 
         Assert.Equal(3, EditorTestKit.Count(doc));
         int at = IndexOfAdded(doc, before);
@@ -38,7 +38,7 @@ public sealed class DuplicateTests
         var doc = EditorTestKit.NewDocFrom(new FakeClock(), EditorTestKit.Label("e1"));
         Assert.Equal(1, EditorTestKit.Count(doc));
 
-        doc.Execute(new DuplicateElementCommand("e1", " (copy)"));
+        doc.Execute(new DuplicateElementCommand("e1"));
         Assert.Equal(2, EditorTestKit.Count(doc));
 
         var source = Assert.IsType<OpenLabelElement>(doc.Elements[0]);
@@ -58,11 +58,11 @@ public sealed class DuplicateTests
         var doc = DocWithTitles(("e1", "cpu"));
 
         var before = Ids(doc);
-        doc.Execute(new DuplicateElementCommand("e1", " copy"));
+        doc.Execute(new DuplicateElementCommand("e1"));
         Assert.Equal("cpu_01", Added(doc, before));
 
         before = Ids(doc);
-        doc.Execute(new DuplicateElementCommand("e1", " copy"));
+        doc.Execute(new DuplicateElementCommand("e1"));
         Assert.Equal("cpu_02", Added(doc, before));
     }
 
@@ -72,7 +72,7 @@ public sealed class DuplicateTests
         var doc = DocWithTitles(("e1", "cpu"), ("e2", "cpu_01"));
 
         var before = Ids(doc);
-        doc.Execute(new DuplicateElementCommand("e2", " copy"));
+        doc.Execute(new DuplicateElementCommand("e2"));
 
         Assert.Equal("cpu_02", Added(doc, before));
     }
@@ -83,7 +83,7 @@ public sealed class DuplicateTests
         var doc = DocWithTitles(("e1", "cpu"), ("e2", "cpu_02"));
 
         var before = Ids(doc);
-        doc.Execute(new DuplicateElementCommand("e1", " copy"));
+        doc.Execute(new DuplicateElementCommand("e1"));
 
         Assert.Equal("cpu_01", Added(doc, before));
     }
@@ -95,7 +95,7 @@ public sealed class DuplicateTests
         var doc = EditorTestKit.NewDocFrom(new FakeClock(), Ring("r1"), Ring("r2"), EditorTestKit.Label("e"));
 
         var before = Ids(doc);
-        doc.Execute(new DuplicateElementCommand("r1", " copy"));
+        doc.Execute(new DuplicateElementCommand("r1"));
 
         Assert.Equal(4, EditorTestKit.Count(doc));
         Assert.Equal(2, IndexOfAdded(doc, before));
@@ -108,7 +108,7 @@ public sealed class DuplicateTests
         var doc = EditorTestKit.NewDocFrom(new FakeClock(), Ring("r1"), EditorTestKit.Label("e"));
 
         var before = Ids(doc);
-        doc.Execute(new DuplicateElementCommand("r1", " copy"));
+        doc.Execute(new DuplicateElementCommand("r1"));
 
         Assert.Equal(3, EditorTestKit.Count(doc));
         Assert.True(IndexOfAdded(doc, before) < doc.IndexOf("e"));
@@ -120,7 +120,7 @@ public sealed class DuplicateTests
         var doc = EditorTestKit.NewDocFrom(new FakeClock(), EditorTestKit.Label("e1"), EditorTestKit.Label("e2"));
 
         var before = Ids(doc);
-        doc.Execute(new DuplicateElementCommand("e1", " copy"));
+        doc.Execute(new DuplicateElementCommand("e1"));
 
         Assert.Equal(3, EditorTestKit.Count(doc));
         Assert.Equal(2, IndexOfAdded(doc, before));

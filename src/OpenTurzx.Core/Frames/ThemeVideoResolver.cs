@@ -3,6 +3,8 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Security.Cryptography;
+using System.Text;
 using OpenTurzx.Core.OpenTheme;
 
 namespace OpenTurzx.Core.Frames;
@@ -11,8 +13,23 @@ public static class ThemeVideoResolver
 {
     private const long MaxBytes = 256L * 1024 * 1024;
 
+    // The create command holds path + 4 length bytes in 240; the longest folder takes 18.
+    private const int MaxPanelName = 240 - 4 - 18;
+
     // S01 5.4: the name alone is enough to find a video already stored on the panel; never touches the disk.
-    public static string? VideoName(OpenThemeDocument theme)
+    public static string? VideoName(OpenThemeDocument theme) => SourceName(theme) is { } name ? PanelName(name) : null;
+
+    // The panel takes short ASCII paths only; other names get safe characters plus a hash of the full name.
+    private static string PanelName(string name)
+    {
+        if (name.Length <= MaxPanelName && name.All(c => c is >= ' ' and <= '~')) return name;
+        string ext = Path.GetExtension(name);
+        string hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(name)), 0, 8);
+        var stem = Path.GetFileNameWithoutExtension(name).Select(c => char.IsAsciiLetterOrDigit(c) || c is '_' or '-' ? c : '_');
+        return string.Concat(stem.Take(MaxPanelName - ext.Length - hash.Length - 1)) + "-" + hash + ext;
+    }
+
+    private static string? SourceName(OpenThemeDocument theme)
     {
         var v = theme.Elements.FirstOrDefault(e => e is OpenVideoElement && e.Visible) as OpenVideoElement;
         if (v is null) return null;
@@ -27,7 +44,7 @@ public static class ThemeVideoResolver
         var v = theme.Elements.FirstOrDefault(e => e is OpenVideoElement && e.Visible) as OpenVideoElement;
         if (v is null) return null;
         if (!string.IsNullOrEmpty(v.Source) && theme.Assets.TryGetValue(v.Source, out var bytes))
-            return bytes.Length > 0 ? (Path.GetFileName(v.Source), bytes) : null;
+            return bytes.Length > 0 ? (PanelName(Path.GetFileName(v.Source)), bytes) : null;
         var p = v.ExternalPath;
         if (string.IsNullOrEmpty(p)) return null;
         try
@@ -35,7 +52,7 @@ public static class ThemeVideoResolver
             if (!Path.IsPathFullyQualified(p) || !p.EndsWith(".mp4", StringComparison.OrdinalIgnoreCase)) return null;
             var fi = new FileInfo(p);
             if (!fi.Exists || fi.Attributes.HasFlag(FileAttributes.ReparsePoint) || fi.Length == 0 || fi.Length > MaxBytes) return null;
-            return (fi.Name, File.ReadAllBytes(p));
+            return (PanelName(fi.Name), File.ReadAllBytes(p));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
         {
@@ -47,7 +64,7 @@ public static class ThemeVideoResolver
     {
         if (Resolve(theme) is { } direct) return direct;
         if (searchRoots is null) return null;
-        string? name = VideoName(theme);
+        string? name = SourceName(theme);
         if (string.IsNullOrEmpty(name)) return null;
         string? found = FindVideoFile(name, ResolutionFolder(theme.Canvas?.Width ?? 0, theme.Canvas?.Height ?? 0), searchRoots);
         return found is null ? null : TryReadVideo(found);
@@ -142,9 +159,8 @@ public static class ThemeVideoResolver
     {
         try
         {
-            var fi = new FileInfo(path);
-            if (!fi.Exists || fi.Attributes.HasFlag(FileAttributes.ReparsePoint) || fi.Length == 0 || fi.Length > MaxBytes) return null;
-            return (fi.Name, File.ReadAllBytes(fi.FullName));
+            if (Usable(path) is not { } full) return null;
+            return (PanelName(Path.GetFileName(full)), File.ReadAllBytes(full));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
         {

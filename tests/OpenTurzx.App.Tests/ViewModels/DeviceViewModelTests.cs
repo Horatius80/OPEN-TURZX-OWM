@@ -1191,6 +1191,8 @@ internal sealed class FakeDeviceSource : IDeviceSource
 
     public event EventHandler? Changed;
 
+    public int ChangedSubscribers => Changed?.GetInvocationList().Length ?? 0;
+
     public bool Forget(string id) => _devices.RemoveAll(d => d.Id == id) > 0;
 
     public void Update(DeviceInfo info)
@@ -1255,7 +1257,6 @@ internal sealed class FakeThemeLibrary : IThemeLibrary
 
     public IReadOnlyList<string> Themes => _themes;
 
-    public bool Delete(string name) => _themes.Remove(name);
 }
 
 internal sealed class FakeAppSettingsStore : IAppSettingsStore

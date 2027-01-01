@@ -74,79 +74,83 @@ internal static partial class SetupApi
     [LibraryImport("hid.dll")]
     public static partial void HidD_GetHidGuid(out Guid guid);
 
-    private static readonly Regex VidPid = new(@"VID_([0-9A-F]{4})&PID_([0-9A-F]{4})", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
-
-    public static bool TryParseVidPid(string? s, out int vid, out int pid)
-    {
-        vid = pid = -1;
-        if (string.IsNullOrEmpty(s)) return false;
-        var m = VidPid.Match(s);
-        if (!m.Success) return false;
-        vid = int.Parse(m.Groups[1].Value, NumberStyles.HexNumber, CultureInfo.InvariantCulture);
-        pid = int.Parse(m.Groups[2].Value, NumberStyles.HexNumber, CultureInfo.InvariantCulture);
-        return true;
-    }
-
-    // Enumerates present interfaces of a class; callback gets (set, path, devInfo). Errors stop quietly.
+    // Enumerates present interfaces of a class; callback gets (set, path, devInfo). Errors throw; ScanMemory handles them.
     public static void ForEachInterface(Guid cls, Action<SafeDevInfoSet, string, SP_DEVINFO_DATA> onItem)
     {
-        try
+        using var set = SetupDiGetClassDevs(in cls, 0, 0, DIGCF_PRESENT | DIGCF_DEVICEINTERFACE);
+        if (set.IsInvalid) throw new System.ComponentModel.Win32Exception();
+        for (uint i = 0; ; i++)
         {
-            using var set = SetupDiGetClassDevs(in cls, 0, 0, DIGCF_PRESENT | DIGCF_DEVICEINTERFACE);
-            if (set.IsInvalid) return;
-            for (uint i = 0; ; i++)
+            var ifd = new SP_DEVICE_INTERFACE_DATA { cbSize = (uint)Marshal.SizeOf<SP_DEVICE_INTERFACE_DATA>() };
+            if (!SetupDiEnumDeviceInterfaces(set, 0, in cls, i, ref ifd)) break;
+            var did = new SP_DEVINFO_DATA { cbSize = (uint)Marshal.SizeOf<SP_DEVINFO_DATA>() };
+            SetupDiGetDeviceInterfaceDetail(set, in ifd, 0, 0, out uint need, ref did);
+            if (need < 8 || need > 4096) continue;
+            nint buf = Marshal.AllocHGlobal((int)need);
+            try
             {
-                var ifd = new SP_DEVICE_INTERFACE_DATA { cbSize = (uint)Marshal.SizeOf<SP_DEVICE_INTERFACE_DATA>() };
-                if (!SetupDiEnumDeviceInterfaces(set, 0, in cls, i, ref ifd)) break;
-                var did = new SP_DEVINFO_DATA { cbSize = (uint)Marshal.SizeOf<SP_DEVINFO_DATA>() };
-                SetupDiGetDeviceInterfaceDetail(set, in ifd, 0, 0, out uint need, ref did);
-                if (need < 8 || need > 4096) continue;
-                nint buf = Marshal.AllocHGlobal((int)need);
-                try
-                {
-                    // cbSize of SP_DEVICE_INTERFACE_DETAIL_DATA_W: 8 on x64, 6 on x86.
-                    Marshal.WriteInt32(buf, nint.Size == 8 ? 8 : 6);
-                    if (!SetupDiGetDeviceInterfaceDetail(set, in ifd, buf, need, out _, ref did)) continue;
-                    string? path = Marshal.PtrToStringUni(buf + 4);
-                    if (!string.IsNullOrEmpty(path)) onItem(set, path, did);
-                }
-                finally { Marshal.FreeHGlobal(buf); }
+                // cbSize of SP_DEVICE_INTERFACE_DETAIL_DATA_W: 8 on x64, 6 on x86.
+                Marshal.WriteInt32(buf, nint.Size == 8 ? 8 : 6);
+                if (!SetupDiGetDeviceInterfaceDetail(set, in ifd, buf, need, out _, ref did)) continue;
+                string? path = Marshal.PtrToStringUni(buf + 4);
+                if (!string.IsNullOrEmpty(path)) onItem(set, path, did);
             }
+            finally { Marshal.FreeHGlobal(buf); }
         }
-        catch (Exception) { /* errors -> partial/empty list, never throw */ }
+    }
+}
+
+// R1-A15: a failed scan keeps the last good list; the fault is logged once until a scan works again.
+internal sealed class ScanMemory<T>
+{
+    private IReadOnlyList<T> _last = Array.Empty<T>();
+    private string? _fault;
+
+    public IReadOnlyList<T> Scan(Action<List<T>> fill)
+    {
+        var list = new List<T>();
+        try { fill(list); }
+        catch (Exception e)
+        {
+            string fault = e.GetType().Name;
+            if (_fault != fault) System.Diagnostics.Trace.TraceWarning("device scan failed: " + fault);
+            _fault = fault;
+            return _last;
+        }
+        _fault = null;
+        return _last = list;
     }
 }
 
 [SupportedOSPlatform("windows")]
 public sealed class UsbDeviceEnumerator : IUsbDeviceEnumerator
 {
+    private readonly ScanMemory<UsbDeviceEntry> _memory = new();
+
     public IEnumerable<UsbDeviceEntry> Enumerate()
     {
-        var list = new List<UsbDeviceEntry>();
-        SetupApi.ForEachInterface(SetupApi.UsbDevice, (_, path, _) =>
+        return _memory.Scan(list => SetupApi.ForEachInterface(SetupApi.UsbDevice, (_, path, _) =>
         {
-            if (SetupApi.TryParseVidPid(path, out int v, out int p)) list.Add(new UsbDeviceEntry(path, v, p));
-        });
-        return list;
+            if (TransportValues.TryParseVidPid(path, out int v, out int p)) list.Add(new UsbDeviceEntry(path, v, p));
+        }));
     }
 }
 
 [SupportedOSPlatform("windows")]
 public sealed class HidEnumerator : IHidEnumerator
 {
+    private readonly ScanMemory<HidEntry> _memory = new();
+
     public IEnumerable<HidEntry> Enumerate()
     {
-        var list = new List<HidEntry>();
-        try
+        return _memory.Scan(list =>
         {
             SetupApi.HidD_GetHidGuid(out Guid g);
             SetupApi.ForEachInterface(g, (_, path, _) =>
             {
-                if (SetupApi.TryParseVidPid(path, out int v, out int p)) list.Add(new HidEntry(path, v, p));
+                if (TransportValues.TryParseVidPid(path, out int v, out int p)) list.Add(new HidEntry(path, v, p));
             });
-        }
-        catch (Exception) { /* empty list */ }
-        return list;
+        });
     }
 }
 
@@ -154,18 +158,14 @@ public sealed class HidEnumerator : IHidEnumerator
 [SupportedOSPlatform("windows")]
 public sealed class SerialLocationEnumerator
 {
+    // static: the caller creates a new enumerator for every scan
+    private static readonly ScanMemory<SerialLocatedPort> Memory = new();
+
     public IReadOnlyList<SerialLocatedPort> Enumerate()
     {
-        var list = new List<SerialLocatedPort>();
-        SetupApi.ForEachInterface(SetupApi.ComPort, (set, _, did) =>
+        return Memory.Scan(list => SetupApi.ForEachInterface(SetupApi.ComPort, (set, _, did) =>
         {
-            string? port = null;
-            nint h = SetupApi.SetupDiOpenDevRegKey(set, in did, SetupApi.DICS_FLAG_GLOBAL, 0, SetupApi.DIREG_DEV, SetupApi.KEY_READ);
-            if (h != 0 && h != -1)
-            {
-                using var key = RegistryKey.FromHandle(new SafeRegistryHandle(h, true));
-                port = key.GetValue("PortName") as string;
-            }
+            string? port = SerialPortEnumerator.ReadPortName(set, did);
             if (string.IsNullOrEmpty(port)) return;
             nint buf = Marshal.AllocHGlobal(1024 * sizeof(char));
             try
@@ -177,27 +177,26 @@ public sealed class SerialLocationEnumerator
                 }
             }
             finally { Marshal.FreeHGlobal(buf); }
-        });
-        return list;
+        }));
     }
 }
 
 [SupportedOSPlatform("windows")]
 public sealed class SerialPortEnumerator : ISerialPortEnumerator
 {
+    private readonly ScanMemory<SerialPortEntry> _memory = new();
+
     public IEnumerable<SerialPortEntry> Enumerate()
     {
-        var list = new List<SerialPortEntry>();
-        SetupApi.ForEachInterface(SetupApi.ComPort, (set, _, did) =>
+        return _memory.Scan(list => SetupApi.ForEachInterface(SetupApi.ComPort, (set, _, did) =>
         {
             string? port = ReadPortName(set, did);
             string? id = ReadInstanceId(set, did);
             if (!string.IsNullOrEmpty(port) && id is not null) list.Add(new SerialPortEntry(port, id));
-        });
-        return list;
+        }));
     }
 
-    private static string? ReadPortName(SafeDevInfoSet set, SetupApi.SP_DEVINFO_DATA did)
+    internal static string? ReadPortName(SafeDevInfoSet set, SetupApi.SP_DEVINFO_DATA did)
     {
         nint h = SetupApi.SetupDiOpenDevRegKey(set, in did, SetupApi.DICS_FLAG_GLOBAL, 0, SetupApi.DIREG_DEV, SetupApi.KEY_READ);
         if (h == 0 || h == -1) return null;

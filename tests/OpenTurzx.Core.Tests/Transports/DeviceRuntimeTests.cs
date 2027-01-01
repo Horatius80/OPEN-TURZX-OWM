@@ -343,6 +343,8 @@ public class DeviceRuntimeTests
         sched.Advance(Rescan);
 
         Assert.Equal(before, rt.Devices.Single().Id);
+        Assert.True(rt.TryGetLink(before, out IDeviceLink moved));
+        Assert.Same(Assert.Single(links.ByAddress["usb-new"]), moved);
     }
 
     [Fact]
@@ -1007,6 +1009,195 @@ public class DeviceRuntimeTests
         Assert.Equal("Serial:0525:A4A7@COM3", second);
     }
 
+    // ---- T1225 RED: duplicate serial numbers get unique suffixes ----
+
+    [Fact]
+    public void Duplicate_serial_two_panels_different_ports_both_listed_with_unique_ids()
+    {
+        var scan = new ScanScript();
+        scan.Steps.Add(new[] { Cand("DUP-SN", "COM3"), Cand("DUP-SN", "COM4") });
+        var links = new LinkRegistry();
+        var sched = new FakeScheduler();
+        DeviceRuntime rt = Make(scan, links, sched);
+
+        rt.StartDiscovery();
+
+        // First panel (COM3 in scan order) keeps plain id; second (COM4) gets suffix.
+        string[] ids = rt.Devices.Select(d => d.Id).OrderBy(x => x, StringComparer.Ordinal).ToArray();
+        Assert.Equal(2, ids.Length);
+        Assert.Contains("Wch:DUP-SN", ids);
+        // The second id must differ from the first (suffix applied).
+        Assert.NotEqual(ids[0], ids[1]);
+        Assert.All(ids, id => Assert.StartsWith("Wch:DUP-SN", id, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Duplicate_serial_set_of_ids_is_stable_across_reversed_scan_order()
+    {
+        var scan = new ScanScript();
+        scan.Steps.Add(new[] { Cand("REV-SN", "COM3"), Cand("REV-SN", "COM4") });
+        scan.Steps.Add(new[] { Cand("REV-SN", "COM4"), Cand("REV-SN", "COM3") });
+        var links = new LinkRegistry();
+        var sched = new FakeScheduler();
+        DeviceRuntime rt = Make(scan, links, sched);
+
+        rt.StartDiscovery();
+        string[] idsFirst = rt.Devices.Select(d => d.Id).OrderBy(x => x, StringComparer.Ordinal).ToArray();
+        Assert.Equal(2, idsFirst.Length);
+
+        sched.Advance(Rescan);
+        string[] idsSecond = rt.Devices.Select(d => d.Id).OrderBy(x => x, StringComparer.Ordinal).ToArray();
+
+        // As a set they must be equal (order may differ by scan order).
+        Assert.Equal(idsFirst, idsSecond);
+    }
+
+    [Fact]
+    public void Duplicate_serial_three_panels_first_plain_two_suffixed()
+    {
+        var scan = new ScanScript();
+        scan.Steps.Add(new[] { Cand("TRI-SN", "COM3"), Cand("TRI-SN", "COM4"), Cand("TRI-SN", "COM5") });
+        var links = new LinkRegistry();
+        var sched = new FakeScheduler();
+        DeviceRuntime rt = Make(scan, links, sched);
+
+        rt.StartDiscovery();
+
+        string[] ids = rt.Devices.Select(d => d.Id).OrderBy(x => x, StringComparer.Ordinal).ToArray();
+        Assert.Equal(3, ids.Length);
+        // Exactly one plain id (no suffix).
+        Assert.Single(ids, id => id == "Wch:TRI-SN");
+        // All ids distinct.
+        Assert.Equal(ids.Length, ids.Distinct(StringComparer.Ordinal).Count());
+        // All start with the base.
+        Assert.All(ids, id => Assert.StartsWith("Wch:TRI-SN", id, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Duplicate_serial_single_panel_id_unchanged()
+    {
+        var scan = new ScanScript();
+        scan.Steps.Add(new[] { Cand("SOLO-SN", "COM3") });
+        var links = new LinkRegistry();
+        var sched = new FakeScheduler();
+        DeviceRuntime rt = Make(scan, links, sched);
+
+        rt.StartDiscovery();
+
+        Assert.Equal("Wch:SOLO-SN", rt.Devices.Single().Id);
+    }
+
+    [Fact]
+    public void Duplicate_serial_different_serials_ids_unchanged()
+    {
+        var scan = new ScanScript();
+        scan.Steps.Add(new[] { Cand("AAA", "COM3"), Cand("BBB", "COM4") });
+        var links = new LinkRegistry();
+        var sched = new FakeScheduler();
+        DeviceRuntime rt = Make(scan, links, sched);
+
+        rt.StartDiscovery();
+
+        string[] ids = rt.Devices.Select(d => d.Id).OrderBy(x => x, StringComparer.Ordinal).ToArray();
+        Assert.Equal(new[] { "Wch:AAA", "Wch:BBB" }, ids);
+    }
+
+    [Fact]
+    public void Duplicate_serialless_same_transport_vidpid_address_still_one_entry()
+    {
+        // Same serial-less candidate twice (same physical port) must not create two entries.
+        var scan = new ScanScript();
+        scan.Steps.Add(new[] { CandV(TransportChoice.Serial, 0x1A86, 0x5722, "", "COM3"), CandV(TransportChoice.Serial, 0x1A86, 0x5722, "", "COM3") });
+        var links = new LinkRegistry();
+        var sched = new FakeScheduler();
+        DeviceRuntime rt = Make(scan, links, sched);
+
+        rt.StartDiscovery();
+
+        Assert.Single(rt.Devices);
+        Assert.Equal("Serial:1A86:5722@COM3", rt.Devices.Single().Id);
+    }
+
+    [Fact]
+    public void Duplicate_serial_disappeared_then_reappears_no_suffix_leak()
+    {
+        var scan = new ScanScript();
+        scan.Steps.Add(new[] { Cand("GONE-SN", "COM3"), Cand("GONE-SN", "COM4") });
+        scan.Steps.Add(new[] { Cand("GONE-SN", "COM3") });
+        scan.Steps.Add(new[] { Cand("GONE-SN", "COM3"), Cand("GONE-SN", "COM4") });
+        var links = new LinkRegistry();
+        var sched = new FakeScheduler();
+        DeviceRuntime rt = Make(scan, links, sched);
+
+        rt.StartDiscovery();
+        string[] idsBoth = rt.Devices.Select(d => d.Id).OrderBy(x => x, StringComparer.Ordinal).ToArray();
+        Assert.Equal(2, idsBoth.Length);
+
+        sched.Advance(Rescan);
+        Assert.Single(rt.Devices);
+        Assert.Equal("Wch:GONE-SN", rt.Devices.Single().Id);
+
+        sched.Advance(Rescan);
+        string[] idsBothAgain = rt.Devices.Select(d => d.Id).OrderBy(x => x, StringComparer.Ordinal).ToArray();
+        Assert.Equal(idsBoth, idsBothAgain);
+    }
+
+    [Fact]
+    public void Duplicate_serial_migration_called_for_collided_panel_not_plain()
+    {
+        var scan = new ScanScript();
+        // Use serial-less so legacy (Serial:COMx) != id (Serial:VID:PID@COMx) triggers migration.
+        // Two candidates with same transport/vid/pid but no serial -> different addresses -> different base ids.
+        // To test collision we need same base id: two candidates with same serial (has serial -> legacy = serial).
+        scan.Steps.Add(new[] { Cand("MIG-SN", "COM3"), Cand("MIG-SN", "COM4") });
+        var links = new LinkRegistry();
+        var sched = new FakeScheduler();
+        var calls = new List<(string Legacy, string New)>();
+        var rt = new DeviceRuntime(scan.Next, links.Create, sched, new DeviceRuntimeOptions
+        {
+            RescanInterval = Rescan,
+            MigrateDeviceId = (o, n) => { calls.Add((o, n)); return true; },
+        });
+
+        rt.StartDiscovery();
+
+        // Plain panel (first in scan order) has legacy == id, no migration call.
+        // Collided panel (second) has legacy != id, migration called with its final suffixed id.
+        // The suffixed id must end with the collision suffix; legacy for serial = serial itself.
+        Assert.Equal(2, rt.Devices.Count);
+        // At least one migration call for the collided panel.
+        Assert.NotEmpty(calls);
+        // The migrated new id must differ from legacy and start with the base.
+        Assert.Contains(calls, c => c.New.StartsWith("Wch:MIG-SN", StringComparison.Ordinal) && c.Legacy != c.New);
+    }
+
+    // Two devices with one serial: each id stays with its port when the other device goes or the scan order turns.
+    [Fact]
+    public void T1341_Same_serial_ids_stay_with_their_port()
+    {
+        DeviceCandidate c3 = Cand("DUP", "COM3"), c4 = Cand("DUP", "COM4");
+        var scan = new ScanScript();
+        scan.Steps.Add(new[] { c3, c4 });
+        scan.Steps.Add(new[] { c4, c3 });
+        scan.Steps.Add(new[] { c4 });
+        var links = new LinkRegistry();
+        var sched = new FakeScheduler();
+        DeviceRuntime rt = Make(scan, links, sched);
+        string first = DeviceRuntime.StableId(c3);
+
+        rt.StartDiscovery();
+        Assert.True(rt.TryGetLink(first, out IDeviceLink com3));
+        Assert.Same(Assert.Single(links.ByAddress["COM3"]), com3);
+
+        sched.Advance(Rescan);
+        Assert.True(rt.TryGetLink(first, out IDeviceLink turned));
+        Assert.Same(com3, turned);
+
+        sched.Advance(Rescan);
+        Assert.False(rt.TryGetLink(first, out _), "the id of the removed device must not move to the other one");
+        Assert.Single(links.ByAddress["COM4"]);
+    }
+
     [Fact]
     public void Migrate_hook_called_with_legacy_and_new_before_open()
     {
@@ -1218,5 +1409,118 @@ public class DeviceRuntimeTests
         FakeLink link = links.Last("addr-t866b");
         Assert.Equal(new[] { "open", "open", "stopvideo", "brightness:30", "brightness:40", "rotation:50" }, link.Log);
         Assert.Equal(DeviceRuntimeState.Connected, rt.Devices.Single().State);
+    }
+
+    // T1219: blocks the calling thread until Release; every wait is bounded.
+    private const int UiLimitMs = 200;
+    private const int StepMs = 2000;
+    private const int SafetyMs = 10000;
+
+    private sealed class Block
+    {
+        public ManualResetEventSlim Entered { get; } = new();
+        private readonly ManualResetEventSlim _go = new();
+        public void Release() => _go.Set();
+        public void Pass() { Entered.Set(); _go.Wait(SafetyMs); }
+    }
+
+    private static bool Done(Task task, int ms) => task.Wait(ms);
+
+    private static int Closes(FakeLink link) => link.Log.Count(x => x == "close");
+
+    [Fact]
+    public void T1219_Release_while_opening_returns_only_after_the_port_is_closed()
+    {
+        var scan = new ScanScript();
+        scan.Steps.Add(new[] { Cand("SER-OPEN", "addr-open") });
+        var open = new Block();
+        var links = new LinkRegistry { OnOpenForAll = open.Pass };
+        DeviceRuntime rt = Make(scan, links, new FakeScheduler());
+        // The fake scheduler runs the first scan inline, so it needs its own thread.
+        Task start = Task.Factory.StartNew(rt.StartDiscovery, TaskCreationOptions.LongRunning);
+        Assert.True(open.Entered.Wait(StepMs));
+        FakeLink link = links.First("addr-open");
+
+        Task release = Task.Run(() => rt.ReleaseAsync(false, CancellationToken.None));
+        bool early = Done(release, UiLimitMs);
+        int closesWhileOpening = Closes(link);
+        open.Release();
+
+        Assert.True(Done(release, StepMs));
+        Assert.False(early);
+        Assert.Equal(0, closesWhileOpening);
+        Assert.Equal(1, Closes(link));
+    }
+
+    [Fact]
+    public void T1219_Release_waits_for_the_pending_close_of_a_removed_panel()
+    {
+        var scan = new ScanScript();
+        scan.Steps.Add(new[] { Cand("SER-GONE", "addr-gone") });
+        scan.Steps.Add(Array.Empty<DeviceCandidate>());
+        var links = new LinkRegistry();
+        var sched = new FakeScheduler();
+        DeviceRuntime rt = Make(scan, links, sched);
+        rt.StartDiscovery();
+        FakeLink link = links.First("addr-gone");
+        var close = new Block();
+        rt.BeforeLinkClose = _ => close.Pass();
+        Task tick = Task.Run(() => sched.Advance(Rescan));
+        Assert.True(close.Entered.Wait(StepMs));
+
+        Task release = Task.Run(() => rt.ReleaseAsync(false, CancellationToken.None));
+        bool early = Done(release, UiLimitMs);
+        close.Release();
+
+        Assert.True(Done(release, StepMs));
+        Assert.False(early);
+        Assert.Equal(1, Closes(link));
+        Assert.True(Done(tick, StepMs));
+    }
+
+    [Fact]
+    public void T1219_Release_closes_a_connected_and_an_opening_panel_once_each()
+    {
+        var scan = new ScanScript();
+        scan.Steps.Add(new[] { Cand("SER-UP", "addr-up"), Cand("SER-SLOW", "addr-slow") });
+        var open = new Block();
+        int opens = 0;
+        var links = new LinkRegistry { OnOpenForAll = () => { if (++opens == 2) open.Pass(); } };
+        DeviceRuntime rt = Make(scan, links, new FakeScheduler());
+        // The fake scheduler runs the first scan inline, so it needs its own thread.
+        Task start = Task.Factory.StartNew(rt.StartDiscovery, TaskCreationOptions.LongRunning);
+        Assert.True(open.Entered.Wait(StepMs));
+
+        Task release = Task.Run(() => rt.ReleaseAsync(true, CancellationToken.None));
+        bool early = Done(release, UiLimitMs);
+        open.Release();
+
+        Assert.True(Done(release, StepMs));
+        Assert.False(early);
+        Assert.Equal(1, Closes(links.First("addr-up")));
+        Assert.Equal(1, Closes(links.First("addr-slow")));
+        Assert.Contains("poweroff", links.First("addr-up").Log);
+        Assert.DoesNotContain("poweroff", links.First("addr-slow").Log);
+    }
+
+    [Fact]
+    public async Task T1219_Release_while_opening_still_honours_its_cancellation_token()
+    {
+        var scan = new ScanScript();
+        scan.Steps.Add(new[] { Cand("SER-CT", "addr-ct") });
+        var open = new Block();
+        var links = new LinkRegistry { OnOpenForAll = open.Pass };
+        DeviceRuntime rt = Make(scan, links, new FakeScheduler());
+        // The fake scheduler runs the first scan inline, so it needs its own thread.
+        Task start = Task.Factory.StartNew(rt.StartDiscovery, TaskCreationOptions.LongRunning);
+        Assert.True(open.Entered.Wait(StepMs));
+
+        try
+        {
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => rt.ReleaseAsync(false, new CancellationToken(true)));
+        }
+        finally { open.Release(); }
+        await rt.ReleaseAsync(false, CancellationToken.None).WaitAsync(TimeSpan.FromMilliseconds(StepMs));
+        Assert.Equal(1, Closes(links.First("addr-ct")));
     }
 }

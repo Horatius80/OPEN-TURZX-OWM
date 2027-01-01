@@ -34,7 +34,7 @@ public class T1086EnumValueTextTests
     [InlineData("hand", "part", "hour|minute|second")]
     [InlineData("video", "fit", "fill|contain|cover|stretch")]
     [InlineData("video", "turn", "0|90|180|270")]
-    [InlineData("weather", "field", "text|temperature|humidity|windSpeed|city")]
+    [InlineData("weather", "field", "text|temperature|feels|min|max|condition|humidity|pressure|clouds|visibility|windSpeed|gust|windDir|beaufort|sunrise|sunset|rain1h|aqi|pm25|moonPhase|moonIllum|moonAge|city")]
     [InlineData("label", "font.align", "right|center|left")]
     public void EnumCombo_ShowsTranslatedTexts_AndWritesRawWithOneUndoStep(string kind, string prop, string values)
     {

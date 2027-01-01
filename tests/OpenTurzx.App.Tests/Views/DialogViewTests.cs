@@ -22,8 +22,8 @@ namespace OpenTurzx.App.Tests.Views;
 [Collection("Views")]
 public class DialogViewTests
 {
-    private const string TitleKey = "dlg.confirm.delete.btn";
-    private const string MessageKey = "dlg.confirm.delete.msg";
+    private const string TitleKey = "dlg.confirm.wxkey.title";
+    private const string MessageKey = "dlg.confirm.wxkey.msg";
 
     [Fact]
     public void Confirm_HasIdTitleMessageAndOkCancelButtons()

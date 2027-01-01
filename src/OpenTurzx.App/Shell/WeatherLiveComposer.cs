@@ -126,7 +126,27 @@ internal sealed class WeatherStorageSettingsSink : IWeatherSettingsSink
     private void Persist(CoreWeather.WeatherSettings next)
     {
         _storage.SaveSettings(next);
-        try { _service?.ApplySettings(_storage.LoadSettings()); } catch (Exception) { }
+        try { _service?.ApplySettings(_storage.LoadSettings()); }
+        catch (Exception e) { System.Diagnostics.Trace.TraceWarning("weather settings not applied: " + e.GetType().Name); }
+    }
+}
+
+// The 15 s job repeats a failing step, so each step and error type is logged once.
+internal sealed class WeatherErrorOnce
+{
+    private readonly CoreWeather.IWeatherLog _log;
+    private readonly HashSet<string> _told = new();
+
+    public WeatherErrorOnce(CoreWeather.IWeatherLog log) => _log = log;
+
+    public void Report(string what, Exception e)
+    {
+        string line = what + ": " + e.GetType().Name;
+        lock (_told)
+        {
+            if (!_told.Add(line)) return;
+        }
+        _log.Write(line);
     }
 }
 
@@ -171,6 +191,68 @@ internal sealed class RollingWeatherLog : CoreWeather.IWeatherLog
     }
 }
 
+// S07 1.6: stores each good reading and shows the stored one after a restart until the first good fetch.
+internal sealed class LastGoodWeather
+{
+    private readonly CoreWeather.WeatherService _service;
+    private readonly CoreWeather.WeatherStorage _storage;
+    private readonly WeatherErrorOnce _errors;
+    private readonly Func<string>? _language;
+    private int _saved;
+    private string? _savedForm;
+    private string? _savedLanguage;
+    private DateTimeOffset _savedAt;
+
+    public LastGoodWeather(CoreWeather.WeatherService service, CoreWeather.WeatherStorage storage,
+        CoreWeather.IWeatherLog log, Func<string>? language)
+    {
+        _service = service;
+        _storage = storage;
+        _errors = new WeatherErrorOnce(log);
+        _language = language;
+    }
+
+    public void Update()
+    {
+        try
+        {
+            CoreWeather.WeatherSettings settings = _storage.LoadSettings();
+            int fetches = _service.GoodFetches;
+            if (!_service.HasLiveReading)
+            {
+                _service.Restore(_storage.LoadLastGood(Key(settings), DateTimeOffset.UtcNow, settings.RefreshMinutes), settings);
+                return;
+            }
+            string language = Language();
+            string form = CoreWeather.WeatherUnitsScope.Derive(_service.DisplayUnits) + "|" + settings.TextMode;
+            bool newFetch = fetches != _saved;
+            // Same download: store it again only for other units or text form. A new language brings its own download.
+            if (!newFetch && (form == _savedForm || language != _savedLanguage)) return;
+            CoreWeather.WeatherReading now = _service.Current;
+            if (now.State != CoreWeather.WeatherState.Ok) return;
+            DateTimeOffset at = newFetch ? DateTimeOffset.UtcNow : _savedAt; // the age counts from the download
+            _storage.SaveLastGood(Key(settings), now, at);
+            _saved = fetches;
+            _savedForm = form;
+            _savedLanguage = language;
+            _savedAt = at;
+        }
+        catch (Exception e)
+        {
+            _errors.Report("last weather not stored", e);
+        }
+    }
+
+    private string Language() => _language?.Invoke() ?? System.Globalization.CultureInfo.CurrentUICulture.Name;
+
+    // City, language, units and text form of the stored values; never the API key.
+    private string Key(CoreWeather.WeatherSettings s) => string.Join('|',
+        FormattableString.Invariant($"{s.Lat:0.####}_{s.Lon:0.####}"),
+        Language(),
+        CoreWeather.WeatherUnitsScope.Derive(_service.DisplayUnits),
+        s.TextMode);
+}
+
 // Composer seam: test mode yields no service and no network; production builds one service from the
 // weather settings + protected key and registers its periodic Tick on the device scheduler.
 internal static class WeatherLiveComposer
@@ -189,16 +271,31 @@ internal static class WeatherLiveComposer
         Func<string>? languageSource = null)
     {
         if (testMode) return new WeatherLive(null, new WeatherServiceStateSource(null));
-        var storage = new CoreWeather.WeatherStorage(settingsDir, protector);
+        bool told = false;
+        var storage = new CoreWeather.WeatherStorage(settingsDir, protector)
+        {
+            ReadFailed = error =>
+            {
+                if (told) return;
+                told = true;
+                log.Write("last weather file not readable: " + error);
+            },
+        };
         var service = new CoreWeather.WeatherService(storage.LoadSettings(), handler, clock, log) { LanguageSource = languageSource };
         var source = new WeatherServiceStateSource(service);
+        var errors = new WeatherErrorOnce(log);
         ApplyDisplayUnits(service, settingsDir);
+        var lastGood = new LastGoodWeather(service, storage, log, languageSource);
+        lastGood.Update();
+        source.Refresh();
         IDisposable job = scheduler.Every(TickPeriod, () =>
         {
             // Pick up key/city/units saved to weather-settings.json; ApplySettings only resets on key/location change.
-            try { service.ApplySettings(storage.LoadSettings()); } catch (Exception) { }
-            ApplyDisplayUnits(service, settingsDir);
+            try { service.ApplySettings(storage.LoadSettings()); }
+            catch (Exception e) { errors.Report("weather settings not applied", e); }
+            ApplyDisplayUnits(service, settingsDir, errors);
             service.Tick();
+            lastGood.Update();
             source.Refresh();
         });
         return new WeatherLive(service, source, job);
@@ -214,7 +311,8 @@ internal static class WeatherLiveComposer
     }
 
     // S08 SCOPE11: weather units follow the global display.units from the settings store.
-    private static void ApplyDisplayUnits(CoreWeather.WeatherService service, string settingsDir)
+    internal static void ApplyDisplayUnits(CoreWeather.WeatherService service, string settingsDir,
+        WeatherErrorOnce? errors = null)
     {
         try
         {
@@ -222,7 +320,7 @@ internal static class WeatherLiveComposer
             store.Load();
             service.SetDisplayUnits(OpenTurzx.Core.Settings.SettingsScope.ReadUnits(store.Model.Get("display.units")));
         }
-        catch (Exception) { }
+        catch (Exception e) { errors?.Report("weather display units not applied", e); }
     }
 }
 

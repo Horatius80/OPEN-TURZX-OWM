@@ -703,7 +703,7 @@ public sealed class EditorViewModel : ObservableObject
         }, () => !string.IsNullOrWhiteSpace(_clipboard.Store.GetText()));
         Add("Edit.Duplicate", () =>
         {
-            var dups = Ids.Select(id => new DuplicateElementCommand(id, " copy")).ToList();
+            var dups = Ids.Select(id => new DuplicateElementCommand(id)).ToList();
             if (dups.Count == 0)
             {
                 return;

@@ -36,7 +36,8 @@ public class DeviceLinkFactoryTests
 
     private sealed class NoDelay : IDelay
     {
-        public void Sleep(int ms) { }
+        public List<int> Sleeps { get; } = new();
+        public void Sleep(int ms) => Sleeps.Add(ms);
     }
 
     private sealed class NoRestart : IUsbDeviceRestarter
@@ -53,17 +54,28 @@ public class DeviceLinkFactoryTests
         public List<string> HidAddresses { get; } = new();
     }
 
-    private static DeviceLinkFactory Build(Recorder r) => new(
+    private static DeviceLinkFactory Build(Recorder r) => Build(r, null, new NoDelay());
+
+    private static DeviceLinkFactory Build(Recorder r, IPanelUsbRestarter? panelRestarter, IDelay delay) => new(
         a => { r.SerialAddresses.Add(a); return new FakePort(); },
         c => { r.CompanionAddresses.Add(c.Address); return new FakePort(); },
         a => { r.BulkAddresses.Add(a); return new FakeBulk(); },
         a => { r.HidAddresses.Add(a); return new FakeHid(); },
-        new NoDelay(),
+        delay,
         new NoRestart(),
         null!,
         null!,
         null!,
-        new FrameDeviceSettings());
+        new FrameDeviceSettings(),
+        null,
+        panelRestarter);
+
+    // T1257: records the id handed to the panel restarter.
+    private sealed class RecordingPanel : IPanelUsbRestarter
+    {
+        public List<string?> Calls { get; } = new();
+        public bool Restart(string? pnpInstanceId) { Calls.Add(pnpInstanceId); return true; }
+    }
 
     [Fact]
     public void Serial_candidate_creates_SerialTransport_and_passes_COM_address_to_port_factory()
@@ -78,6 +90,46 @@ public class DeviceLinkFactoryTests
         Assert.Single(r.CompanionAddresses);
         Assert.Empty(r.BulkAddresses);
         Assert.Empty(r.HidAddresses);
+    }
+
+    // T1257: the serial panel is restarted by its PnP instance id, never by the COM address.
+    [Fact]
+    public void Serial_link_restarts_panel_by_pnp_instance_id_not_com_address()
+    {
+        var r = new Recorder();
+        var delay = new NoDelay();
+        var panel = new RecordingPanel();
+        var candidate = new DeviceCandidate(TransportChoice.Serial, 0x1A86, 0x5722, "SN1", "COM7")
+        {
+            PnpInstanceId = @"USB\VID_1D6B&PID_A068\5&1A2B3C&0&2",
+        };
+
+        var link = Build(r, panel, delay).Create(candidate);
+
+        Assert.IsType<SerialTransport>(link);
+        Assert.Equal(new[] { "COM7" }, r.SerialAddresses);
+        link.Open();
+        // Open() restarts on connect tries 2 and 4 -> two scoped calls with the same id.
+        Assert.Equal(
+            new[] { candidate.PnpInstanceId, candidate.PnpInstanceId },
+            panel.Calls);
+        Assert.DoesNotContain("COM7", panel.Calls);
+    }
+
+    // T1257: without a PnP id the scoped restarter reports failure and never restarts all panels.
+    [Fact]
+    public void Serial_link_without_pnp_id_reports_restart_false_and_never_falls_back()
+    {
+        var r = new Recorder();
+        var delay = new NoDelay();
+        var panel = new RecordingPanel();
+        var candidate = new DeviceCandidate(TransportChoice.Serial, 0x1A86, 0x5722, "SN1", "COM7");
+
+        var link = Build(r, panel, delay).Create(candidate);
+
+        link.Open();
+        // Null id -> Restart(null) on both connect tries; never the unscoped restart-all path.
+        Assert.Equal(new string?[] { null, null }, panel.Calls);
     }
 
     [Fact]

@@ -203,30 +203,57 @@ internal sealed class WindowsServiceHost
     // Deletes the Windows service and schedules cleanup of %PROGRAMDATA%\OpenTURZX\BootService after process exit.
     public static void SelfUninstall()
     {
+        string svcDir = Path.GetDirectoryName(BootDisplayConfigStore.DefaultServiceExePath()) ?? "";
+        Environment.Exit(RemoveSelf(svcDir, RunScForExit, StartDetachedCmd, line => Program.AppendInstallLog(svcDir, line)));
+    }
+
+    // Returns the exit code: 0 when the service is deleted and the folder cleanup is started.
+    // A failed delete keeps the folder, so the service and install.log stay.
+    internal static int RemoveSelf(string svcDir, Func<string, int> sc, Action<string> startCleanup, Action<string> log)
+    {
+        int code;
+        try { code = sc($"delete {BootServiceProtocol.ServiceName}"); }
+        catch (Exception ex)
+        {
+            log($"sc delete failed: {ex.GetType().Name}");
+            return 1;
+        }
+        if (code is not (0 or 1060 or 1072))
+        {
+            log($"sc delete failed (exit {code})");
+            return code;
+        }
+        if (string.IsNullOrEmpty(svcDir) || !Directory.Exists(svcDir)) return 0;
         try
         {
-            using var sc = Process.Start(new ProcessStartInfo("sc.exe", $"delete {BootServiceProtocol.ServiceName}")
-            {
-                UseShellExecute = false,
-                CreateNoWindow = true,
-            });
-            sc?.WaitForExit(5000);
+            // Spawn detached cmd to delete the service folder 2 s after this exe exits.
+            startCleanup($"/c ping -n 3 127.0.0.1 >nul & rmdir /s /q \"{svcDir}\""
+                + $" & if exist \"{svcDir}\" echo Cannot delete the service folder>>\"{Path.Combine(svcDir, "install.log")}\"");
         }
-        catch { }
-        try
+        catch (Exception ex)
         {
-            string svcDir = Path.GetDirectoryName(BootDisplayConfigStore.DefaultServiceExePath()) ?? "";
-            if (!string.IsNullOrEmpty(svcDir) && Directory.Exists(svcDir))
-            {
-                // Spawn detached cmd to delete the service folder 2 s after this exe exits.
-                Process.Start(new ProcessStartInfo("cmd.exe", $"/c ping -n 3 127.0.0.1 >nul & rmdir /s /q \"{svcDir}\"")
-                {
-                    UseShellExecute = false,
-                    CreateNoWindow = true,
-                });
-            }
+            log($"Cannot delete the service folder: {ex.GetType().Name}");
+            return 1;
         }
-        catch { }
-        Environment.Exit(0);
+        return 0;
+    }
+
+    private static int RunScForExit(string arguments)
+    {
+        using var sc = Process.Start(new ProcessStartInfo("sc.exe", arguments)
+        {
+            UseShellExecute = false,
+            CreateNoWindow = true,
+        });
+        return sc is not null && sc.WaitForExit(5000) ? sc.ExitCode : -1;
+    }
+
+    private static void StartDetachedCmd(string arguments)
+    {
+        using var p = Process.Start(new ProcessStartInfo("cmd.exe", arguments)
+        {
+            UseShellExecute = false,
+            CreateNoWindow = true,
+        });
     }
 }

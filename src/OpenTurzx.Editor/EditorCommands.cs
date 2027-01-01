@@ -57,12 +57,11 @@ public sealed class DeleteElementCommand(string elementId) : IEditorCommand
 }
 
 // Deep copy directly above the source (list index + 1), offset +10/+10, new unique id (E10).
-public sealed class DuplicateElementCommand(string sourceId, string titleSuffix) : IEditorCommand
+public sealed class DuplicateElementCommand(string sourceId) : IEditorCommand
 {
     private OpenElement? _copy;
 
     public string SourceId => sourceId;
-    public string TitleSuffix => titleSuffix;
 
     // Id of the copy after Do; reused on Redo.
     public string? CopyId => _copy?.Id;

@@ -56,6 +56,19 @@ public sealed class SameSizeTests
         Assert.Equal((30, 50), ImageSize(doc, "c"));
     }
 
+    // The loader refuses bars outside 0..8192, so the saved theme would not open again.
+    [Fact]
+    public void Bar_length_from_a_huge_primary_stays_loadable()
+    {
+        var doc = GeometryKit.Doc(new FakeClock(), 400, 300,
+            GeometryKit.Image("p", 0, 0, 10000, 20),
+            Bar("b", "ltr", 100, 10));
+        var result = SameSizeTool.SameSize(doc, new[] { "p", "b" }, "p", SizeMode.Width);
+        doc.Execute(result.Command!);
+        Assert.Equal(8192, Assert.IsType<OpenBarElement>(doc.Find("b")).Length);
+        Assert.Equal((10000, 20), ImageSize(doc, "p"));
+    }
+
     [Fact]
     public void Ring_is_skipped_for_non_square_primary_and_nothing_changed_pushes_no_undo()
     {

@@ -41,7 +41,33 @@ public class S25bSysInfoLayoutTests
     private const string UnitTag = "Unit";
     private const string BarTag = "Bar";
     private const string BarFillTag = "BarFill";
-    private const double BarHeight = 6;
+
+    // S25c v2: each column picks one pitch in [22, 32]; the bar is 6 px from pitch 27 up, 4 px below.
+    private static double PitchOf(Window window, string cardId)
+    {
+        var tag = Descendants<FrameworkElement>(window)
+            .Select(x => x.Tag as string ?? System.Windows.Automation.AutomationProperties.GetItemStatus(x))
+            .First(t => t is not null && t.StartsWith("density:L", StringComparison.Ordinal))!;
+        var parts = tag["density:L".Length..].Split("/R");
+        var left = cardId is CpuId or GpuId or FansId;
+        var pitch = double.Parse(parts[left ? 0 : 1], System.Globalization.CultureInfo.InvariantCulture);
+        Assert.InRange(pitch, 22, 32);
+        return pitch;
+    }
+
+    private static double BarHeightFor(double pitch) => pitch >= 27 ? 6 : 4;
+
+    private static double GroupGapFor(double pitch) => pitch >= 28 ? 8 : pitch >= 24 ? 6 : 4;
+
+    private static double LineFor(double pitch) => Math.Min(pitch >= 26 ? 22 : pitch >= 24 ? 20 : 18, pitch - BarHeightFor(pitch));
+
+    // Free space above and below the centred bar: pitch - text line - bar, halved (S25c: line 22 px at font 15).
+    private static double BarMarginFor(double pitch)
+    {
+        var line = Math.Min(pitch >= 26 ? 22 : pitch >= 24 ? 20 : 18, pitch - BarHeightFor(pitch));
+        return (pitch - line - BarHeightFor(pitch)) / 2;
+    }
+
     private const double FractionPxTolerance = 2;
 
     private static readonly (string Id, string GroupKey)[] CardGroups =
@@ -144,6 +170,7 @@ public class S25bSysInfoLayoutTests
         {
             var fractions = expected[cardId];
             var bars = ui.Invoke(() => ProbeBars(window, cardId));
+            var barHeight = BarHeightFor(ui.Invoke(() => PitchOf(window, cardId)));
             Assert.True(bars.Count == fractions.Length,
                 $"[{theme}] {cardId}: expected {fractions.Length} bar(s), one per Fraction row; found {bars.Count}.");
 
@@ -152,7 +179,7 @@ public class S25bSysInfoLayoutTests
                 var b = bars[i];
                 Assert.True(!b.InlineWithValue, $"[{theme}] {cardId} bar {i} must sit UNDER its label/value line, not inline with it.");
                 Assert.True(b.NumberBottomAbove is not null, $"[{theme}] {cardId} bar {i} needs a value line above it.");
-                Assert.True(Math.Abs(b.Height - BarHeight) <= 0.5, $"[{theme}] {cardId} bar {i} height must be 6 px (was {b.Height:F1}).");
+                Assert.True(Math.Abs(b.Height - barHeight) <= 0.5, $"[{theme}] {cardId} bar {i} height must be {barHeight} px (was {b.Height:F1}).");
                 Assert.True(b.Radius >= 4, $"[{theme}] {cardId} bar {i} must be rounded (CornerRadius >= 4; was {b.Radius:F1}).");
                 Assert.True(ColorsEqual(b.Track, trackColor, 2),
                     $"[{theme}] {cardId} bar {i} track must use SysInfo.Track #{Hex(trackColor)}; got #{Hex(b.Track)}.");
@@ -233,48 +260,91 @@ public class S25bSysInfoLayoutTests
     }
 
     // ---- 4c. Uniform vertical rhythm in EVERY card (S25b USER 2026-11-19 review of f254af5 shot) ----
-    // Supersedes the mockup-A storage block margins (Margin 0,3,0,4; gap ~7 / pitch >= 27): now one 32 px pitch everywhere,
+    // Supersedes the mockup-A storage block margins (Margin 0,3,0,4; gap ~7 / pitch >= 27): now one pitch per column (S25c v2),
     // plus ONE fixed extra group gap before each disk / adapter block start (the first block of a card is not preceded by a group gap).
     // Gap value is not fixed by the spec; the test only requires it to be identical in Storage and Network and > 1 px.
     // Card gap: identical between all vertically adjacent cards.
-    private const double UniformPitch = 32;
     private const double UniformTol = 1;
 
     [Fact]
-    public void AllCards_UniformLinePitch32_GroupGapOnlyAtBlockStarts_SameInStorageAndNetwork()
+    public void AllCards_UniformLinePitchPerColumn_GroupGapOnlyAtBlockStarts_SameInStorageAndNetwork()
     {
         using var ui = new UiSession();
         var window = ShowPage(ui, ShotFixture(), ThemeMode.Light, cs: true);
         string[] cards = { CpuId, GpuId, FansId, RamId, StorageId, NetId };
 
-        var groupDeltas = new List<double>();
+        // user decision 2027-01-01: RAM keeps the group gap between list and usage row, disk blocks sit gap/2 apart.
+        var storageBlocks = 0;
+        var netBlocks = 0;
         foreach (var id in cards)
         {
             var lines = ui.Invoke(() => TextLines(window, id));
+            var columnPitch = ui.Invoke(() => PitchOf(window, id));
             Assert.True(lines.Count >= 2, $"{id} needs at least 2 text lines; found {lines.Count}.");
             for (int i = 1; i < lines.Count; i++)
             {
                 var delta = lines[i].Top - lines[i - 1].Top;
+                var gap = GroupGapFor(columnPitch);
+                if (id == RamId && i == 1)
+                {
+                    // Single module line, then the usage row.
+                    var expected = columnPitch + gap + 1;
+                    Assert.True(Math.Abs(delta - expected) <= UniformTol,
+                        $"{id} usage row below the module list must be {expected} px +-1 under the module line; was {delta:F1}.");
+                    continue;
+                }
                 if (IsBlockStart(id, lines[i].Texts))
                 {
-                    Assert.True(delta - UniformPitch > 1,
-                        $"{id} block start (line {i}, \"{lines[i].Texts[0]}\") needs one extra group gap above the 32 px pitch; delta {delta:F1}.");
-                    if (id == StorageId || id == NetId) groupDeltas.Add(delta);
+                    var expected = id == StorageId ? LineFor(columnPitch) + gap / 2 : columnPitch + gap + 1;
+                    Assert.True(Math.Abs(delta - expected) <= UniformTol,
+                        $"{id} block start (line {i}, \"{lines[i].Texts[0]}\") must be {expected} px +-1 below the previous line; delta {delta:F1}.");
+                    if (id == StorageId) storageBlocks++; else netBlocks++;
                 }
                 else
                 {
-                    Assert.True(Math.Abs(delta - UniformPitch) <= UniformTol,
-                        $"{id} line {i} (\"{lines[i].Texts[0]}\") pitch must be 32 px +-1 (bar or no bar); was {delta:F1}.");
+                    Assert.True(Math.Abs(delta - columnPitch) <= UniformTol,
+                        $"{id} line {i} (\"{lines[i].Texts[0]}\") pitch must be {columnPitch} px +-1 (bar or no bar); was {delta:F1}.");
                 }
             }
         }
 
-        Assert.True(groupDeltas.Count >= 3, $"Oracle sanity: fixture must give >= 3 group block starts (2 storage, 1 network); found {groupDeltas.Count}.");
-        foreach (var d in groupDeltas)
+        Assert.Equal(2, storageBlocks);
+        Assert.Equal(1, netBlocks);
+    }
+
+    // user decision 2027-01-01: modules one text line + half the group gap apart (26 px at pitch 28), usage row clearly below.
+    [Fact]
+    public void RamCard_FourDifferentModules_TighterModulePitch_WiderGapUnderList()
+    {
+        using var ui = new UiSession();
+        var src = ShotFixture();
+        src.Set("ram.modules", string.Join("\n",
+            "G.SKILL 16 GB DDR5 6000", "Kingston 16 GB DDR5 5600", "Corsair 8 GB DDR5 5200", "Crucial 8 GB DDR5 4800"));
+        var window = ShowPage(ui, src, ThemeMode.Light, cs: true);
+
+        var (pitch, modules, usageTop) = ui.Invoke(() =>
         {
-            Assert.True(Math.Abs(d - groupDeltas[0]) <= UniformTol,
-                $"Group gap must be identical in Storage and Network (+-1); deltas: {string.Join(", ", groupDeltas.Select(x => x.ToString("F1")))}.");
+            var card = CardOf(window, RamId);
+            var names = Descendants<TextBlock>(card).Where(t => t.Text.Contains(" DDR5 ", StringComparison.Ordinal))
+                .Select(t => RectIn(window, t)).OrderBy(r => r.Top).ToList();
+            var number = Descendants<TextBlock>(card).First(t => (t.Tag as string) == NumberTag);
+            return (PitchOf(window, RamId), names, RectIn(window, (FrameworkElement)VisualTreeHelper.GetParent(number)).Top);
+        });
+
+        Assert.Equal(4, modules.Count);
+        var gap = GroupGapFor(pitch);
+        for (int i = 1; i < modules.Count; i++)
+        {
+            var delta = modules[i].Top - modules[i - 1].Top;
+            var expected = LineFor(pitch) + gap / 2;
+            Assert.True(Math.Abs(delta - expected) <= 0.5,
+                $"Module pitch must be {expected} px at row pitch {pitch}; was {delta:F1}.");
         }
+
+        var below = usageTop - modules[^1].Bottom;
+        var expectedBelow = pitch - LineFor(pitch) + gap + 1;
+        Assert.True(Math.Abs(below - expectedBelow) <= 0.5,
+            $"Gap under the module list must be {expectedBelow} px at row pitch {pitch}; was {below:F1}.");
     }
 
     [Fact]
@@ -635,15 +705,11 @@ public class S25bSysInfoLayoutTests
     }
 
     // ---- 6. Vertical rhythm = mockup A (measured from Mockups/OwmS25bSysInfoMockupShotTests.cs, Mock.Build option A) ----
-    // A: card strip Height 34; metric row = label row 20 + bar row 6 + grid Margin 1+1 => label-to-label pitch 30 (mockup A) + 2 = 32 (bar 6);
-    // bar (4 px in mockup A) bottom -> next row top = 4 in A; with bar 6 centred the edge moves 1 px => 3;
-    // last bar bottom -> card bottom = 11 in A, bar 6 => 10; card Margin-bottom 10. Expected: pitch 32, bar -> next label 3, last bar -> card bottom 10,
-    // strip 34, card gap 10 (all +-1). Bar delta to A is 6 - 4 = 2 (RealBarHeightPx - A_BarHeight).
+    // Strip 34 and card gap 10 as in mockup A. Row values follow the column pitch (S25c v2): at pitch 32 the bar is 6 px,
+    // bar -> next label 3 and last bar -> card bottom 10; a denser column loses only the free space around the bar (all +-1).
     private const double A_StripHeight = 34;
-    private const double A_RowPitch = 30;
-    private const double A_BarHeight = 4;
-    private const double A_BarToNextLabel = 4;
-    private const double A_BarToCardBottom = 11;
+    private const double LabelInkInset = 1;
+    private const double CardPadBottom = 8;
     private const double A_CardGap = 10;
     private const double MetricTol = 1;
     private const string FansId = "SysInfo.Card.Fans";
@@ -660,7 +726,7 @@ public class S25bSysInfoLayoutTests
     }
 
     [Fact]
-    public void MetricRow_LabelToLabelPitch_MatchesMockupAPlusBarDelta_32()
+    public void MetricRow_LabelToLabelPitch_MatchesColumnPitch()
     {
         using var ui = new UiSession();
         var window = ShowPage(ui, FullSet(), ThemeMode.Light);
@@ -668,13 +734,13 @@ public class S25bSysInfoLayoutTests
         var tops = ui.Invoke(() => NumberTops(window, CpuId));
         Assert.True(tops.Count >= 3, $"CPU card needs 3 metric value rows; found {tops.Count}.");
         var pitch = (tops[2] - tops[0]) / 2;
-        var expected = A_RowPitch + (RealBarHeightPx - A_BarHeight);
+        var expected = ui.Invoke(() => PitchOf(window, CpuId));
         Assert.True(Math.Abs(pitch - expected) <= MetricTol,
-            $"Metric row label-to-label pitch must be {expected} px (mockup A {A_RowPitch} + bar delta {RealBarHeightPx - A_BarHeight}) +-{MetricTol}; was {pitch:F1} px.");
+            $"Metric row label-to-label pitch must be {expected} px (column pitch) +-{MetricTol}; was {pitch:F1} px.");
     }
 
     [Fact]
-    public void MetricRow_BarToNextLabelGap_MatchesMockupA()
+    public void MetricRow_BarToNextLabelGap_MatchesColumnPitch()
     {
         using var ui = new UiSession();
         var window = ShowPage(ui, FullSet(), ThemeMode.Light);
@@ -682,13 +748,13 @@ public class S25bSysInfoLayoutTests
         var (bars, tops) = ui.Invoke(() => (ProbeBars(window, CpuId), NumberTops(window, CpuId)));
         Assert.True(bars.Count >= 2 && tops.Count >= 3, $"CPU card needs 2 bars and 3 value rows; found {bars.Count} bars, {tops.Count} rows.");
         var gap = tops[1] - (bars[0].Top + bars[0].Height);
-        var expected = A_BarToNextLabel - (RealBarHeightPx - A_BarHeight) / 2;
+        var expected = LabelInkInset + BarMarginFor(ui.Invoke(() => PitchOf(window, CpuId)));
         Assert.True(Math.Abs(gap - expected) <= MetricTol,
-            $"Bar bottom to next label top must be {expected} px (mockup A {A_BarToNextLabel} px) +-{MetricTol}; was {gap:F1} px.");
+            $"Bar bottom to next label top must be {expected} px +-{MetricTol}; was {gap:F1} px.");
     }
 
     [Fact]
-    public void Card_LastBarToCardBottom_MatchesMockupA()
+    public void Card_LastBarToCardBottom_MatchesColumnPitch()
     {
         using var ui = new UiSession();
         var window = ShowPage(ui, FullSet(), ThemeMode.Light);
@@ -697,9 +763,9 @@ public class S25bSysInfoLayoutTests
         Assert.True(bars.Count >= 1, "CPU card needs at least one bar.");
         var last = bars[^1];
         var gap = card.Bottom - (last.Top + last.Height);
-        var expected = A_BarToCardBottom - (RealBarHeightPx - A_BarHeight) / 2;
+        var expected = CardPadBottom + BarMarginFor(ui.Invoke(() => PitchOf(window, CpuId)));
         Assert.True(Math.Abs(gap - expected) <= MetricTol,
-            $"Last bar bottom to card bottom must be {expected} px (mockup A {A_BarToCardBottom} px) +-{MetricTol}; was {gap:F1} px.");
+            $"Last bar bottom to card bottom must be {expected} px +-{MetricTol}; was {gap:F1} px.");
     }
 
     [Fact]
@@ -723,7 +789,7 @@ public class S25bSysInfoLayoutTests
 
         var (fans, fanRows, height) = ui.Invoke(() =>
             (CardRect(window, FansId), Descendants<TextBlock>(CardOf(window, FansId)).Count(t => (t.Tag as string) == NumberTag), window.ActualHeight));
-        Assert.True(fanRows == 6, $"Fans card must render 6 RPM rows (CPU FAN, GPU FAN, CPU OPT, PUMPA, CASE 1, CASE 2) from the shot fixture; found {fanRows}.");
+        Assert.True(fanRows == 5, $"Fans card must render 5 RPM rows (CPU FAN, CPU OPT, PUMPA, CASE 1, CASE 2) from the shot fixture; found {fanRows}.");
         Assert.True(fans.Bottom <= height + 0.5,
             $"FANS card bottom must fit the 1140x800 window without scrolling (bottom {fans.Bottom:F1} px, window {height:F1} px).");
         // Extent <= viewport: no vertical scrollbar. Page ScrollViewer (ancestor of the FANS card) must not have overflow.
@@ -735,8 +801,6 @@ public class S25bSysInfoLayoutTests
         Assert.True(extent <= viewport + 0.5,
             $"Page must not scroll at 1140x800: ScrollViewer extent {extent:F1} px > viewport {viewport:F1} px.");
     }
-
-    private const double RealBarHeightPx = 6;
 
     private static ScrollViewer? AncestorScrollViewer(DependencyObject from)
     {

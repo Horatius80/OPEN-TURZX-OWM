@@ -12,8 +12,6 @@ public static class HelperProtocol
 {
     public const int Version = 1;
 
-    public static IReadOnlyList<int> SupportedVersions { get; } = new[] { Version };
-
     public static string ToJson<T>(T message) =>
         JsonSerializer.Serialize(message, typeof(T), HelperJsonContext.Default);
 

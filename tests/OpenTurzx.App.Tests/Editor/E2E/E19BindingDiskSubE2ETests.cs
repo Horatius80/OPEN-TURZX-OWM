@@ -95,6 +95,10 @@ public class E19BindingDiskSubE2ETests
     private static void PickSource(UiSession ui, EditorWindow w, string key) =>
         Do(ui, w, () =>
         {
+            // The source list follows the category (the group is the first part of the key).
+            var cat = Combo(w, "Edt.Binding.Category");
+            Assert.True(cat.IsEnabled, "category picker disabled");
+            cat.SelectedItem = cat.Items.Cast<object>().Single(i => i.Equals(key[..key.IndexOf('.')]));
             var box = Combo(w, Pick);
             Assert.True(box.IsEnabled, "picker disabled");
             var item = box.Items.Cast<object>().SingleOrDefault(i => i.Equals(key));

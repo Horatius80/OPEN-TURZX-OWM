@@ -149,6 +149,7 @@ public sealed class FramePipelineController
     private readonly ControllerSource _source;
     private readonly List<long> _backoffDelays = new();
     private readonly List<int> _videoIds = new();
+    private const int HistoryCap = 64; // the two histories keep the first entries only
     private ScheduleWindow[] _schedule = Array.Empty<ScheduleWindow>();
     private IVideoFrameSource? _video;
     private int _brightness = 100;
@@ -381,7 +382,7 @@ public sealed class FramePipelineController
         State = PipelineState.Disconnected;
         long delay = Backoff[Math.Min(_backoffIdx, Backoff.Length - 1)];
         _backoffIdx++;
-        _backoffDelays.Add(delay);
+        if (_backoffDelays.Count < HistoryCap) _backoffDelays.Add(delay);
         _retryAt = _clock.MonotonicMs + delay;
     }
 
@@ -415,6 +416,7 @@ public sealed class FramePipelineController
     {
         if (Reconnect(sendFrame: true))
         {
+            // R1-A4: Reconnect sent the effective brightness (0 in an off window); EvaluateSchedule restores it at window end.
             State = PipelineState.Active;
             _backoffIdx = 0;
             return;
@@ -428,7 +430,7 @@ public sealed class FramePipelineController
         _sendFailed = false;
         int before = _pipeline.TickCount;
         _pipeline.Tick();
-        if (_pipeline.TickCount != before) _videoIds.Add(_video?.LatestFrameId ?? 0);
+        if (_pipeline.TickCount != before && _videoIds.Count < HistoryCap) _videoIds.Add(_video?.LatestFrameId ?? 0);
         if (!_sendFailed) return;
         // Write failure: close, reopen, resend once; a second failure -> Disconnected.
         _link.Close();
@@ -453,10 +455,17 @@ public sealed class FramePipelineController
             }
         }
         if (active == _scheduleOff) return;
+        bool wasOff = _scheduleOff;
         _scheduleOff = active;
         if (State == PipelineState.Disconnected) return;
         if (active) { if (State == PipelineState.Active) EnterOff(); }
         else if (State == PipelineState.Off) TurnOn();
+        // R1-A4: off window ended while reconnecting (Active + brightness 0) - send stored brightness once.
+        else if (wasOff && State == PipelineState.Active)
+        {
+            _pendingBrightness = null;
+            _link.SetBrightness(EffectiveBrightness);
+        }
     }
 
     // Brightness to send on TurnOn/resume/reconnect: off window -> 0, dim window -> dim %, else manual.
@@ -507,6 +516,7 @@ public sealed class FramePipelineController
 
         public bool BeginSendFull(Bgra32Image img)
         {
+            if (TrySendImage(img, videoOverlay: true)) return true;
             IVideoOverlayLink? seam = LinkSeams.Find<IVideoOverlayLink>(_c._link);
             if (seam is null) return false;
             if (!seam.SendFullFrame(img)) { _c._sendFailed = true; _c._pipeline.NoteSendFailure(); }
@@ -515,7 +525,22 @@ public sealed class FramePipelineController
 
         public void BeginSend(FrameDecisionKind kind, byte[] payload)
         {
+            // IsBusy is false, so the last rendered image is the one behind this payload.
+            if (_c._source.LastImage is { } img && TrySendImage(img, videoOverlay: _c._pipeline.OverlayVideo)) return;
             if (!_c._link.Send(kind, payload)) { _c._sendFailed = true; _c._pipeline.NoteSendFailure(); }
+        }
+
+        // False when the link takes no images.
+        private bool TrySendImage(Bgra32Image img, bool videoOverlay)
+        {
+            IDeviceImageLink? seam = LinkSeams.Find<IDeviceImageLink>(_c._link);
+            if (seam is null) return false;
+            bool sent;
+            // SendImage throws after repeated failures; treat it as a failed send so the tick reconnects.
+            try { sent = seam.SendImage(img, videoOverlay); }
+            catch (InvalidOperationException) { sent = false; }
+            if (!sent) { _c._sendFailed = true; _c._pipeline.NoteSendFailure(); }
+            return true;
         }
     }
 
@@ -525,8 +550,11 @@ public sealed class FramePipelineController
         private readonly FramePipelineController _c;
         public ControllerSource(FramePipelineController c) => _c = c;
         public IFrameSource? Theme { get; set; }
+        public Bgra32Image? LastImage { get; private set; }
 
-        public Bgra32Image RenderNext()
+        public Bgra32Image RenderNext() => LastImage = Render();
+
+        private Bgra32Image Render()
         {
             Bgra32Image img = Theme?.RenderNext() ?? _c.Black();
             // S02 2.2a: known panel model -> canvas-to-buffer rotation (u from session config via Start/ApplyTheme).

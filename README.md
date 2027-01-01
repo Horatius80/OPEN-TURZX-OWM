@@ -6,9 +6,51 @@
 
 > **OWM = Open Weather Metrics**
 
-Independent GPL-3.0-or-later clean-room application for TURZX USB secondary displays on Windows. See `LICENSE` and `docs/THIRDPARTY.md`.
+Open-TURZX-OWM is an independent, open-source Windows app (GPL-3.0-or-later) that shows PC sensors, weather and your own themes on TURZX USB secondary displays.
 
-## How it all started
+## Download and installation
+
+1. Install the .NET 10 Desktop Runtime (x64).
+2. Download `OpenTURZX-<version>-win-x64.zip` from [GitHub Releases](https://github.com/Horatius80/OPEN-TURZX-OWM/releases) and extract it.
+3. Install the PawnIO driver from [pawnio.eu](https://pawnio.eu) for fan and temperature readings.
+4. Run `OpenTURZX.exe` (it asks for administrator rights).
+
+Windows 10 / 11, 64-bit.
+
+## Main features
+
+- **13 languages** (`cs`, `de`, `en`, `fr`, `hu`, `it`, `ja`, `ko`, `pl`, `sk`, `ua`, `zh-Hans`, `zh-Hant`) with live switching across the app, editor, and weather, plus Light / Dark / System UI themes.
+- **Smooth display:** 4 FPS (every 250 ms) or 1 FPS power-saving mode (slider **Display FPS**); small USB displays always stay at 1 FPS. While sensors and weather are loading, the display shows the Open-TURZX-OWM logo and "LOADING …" in your language.
+- **Standby screen before logon and on the lock screen:** installed together with **Auto Start** (one administrator confirmation). Shows the logo, clock and date at 3 % brightness before Windows logon, on the lock screen and after sign-out. It is removed automatically if you delete the app folder.
+- **Theme Studio editor:** analog needle gauges (12 built-in styles or your own PNG, optional dial with 4 backgrounds and 4 tick styles), layers and groups, locking and visibility, two-color gradients, data binding in two steps (device, then value), its own .openturzx format, import of .otheme, .zip and .turtheme, and .turtheme export with a warning about what gets lost.
+- **Hardware monitoring (System page):** LibreHardwareMonitor with the PawnIO driver; choice of CPU temperature sensor, CPU per core, GPU (hot spot, VRAM, video engine), motherboard (VRM, chipset), fans, memory (number of modules; modules are listed one by one when they differ), SSD health, AIO/PSU/battery and FPS measured through Windows ETW.
+- **Weather, 3-day forecast and Moon phase:** OpenWeatherMap current weather (temperature, feels like, min/max, humidity, pressure, cloudiness, visibility, wind and gusts, sunrise/sunset, rain), 3-day forecast in row or column layout, air quality (AQI, PM2.5), your own text format, Moon phase calculated offline in 6 icon styles, and color thresholds for bars and rings.
+- **Experimental Desktop mode:** on supported USB models the display becomes an additional Windows monitor (needs the driver included in Driver/); it returns automatically unless you confirm.
+
+## Supported displays
+
+The program has definitions for TURZX models of these sizes: 2.1", 2.4", 2.8", 3.38", 3.4", 3.5", 4", 4.3", 4.6", 5", 5.2", 6.2", 6.5", 6.8", 8", 8.8", 9.2", 11.3" and 12".
+
+## User guide
+
+[App guide](https://horatius80.github.io/OPEN-TURZX-OWM/en/app.html) and [editor guide](https://horatius80.github.io/OPEN-TURZX-OWM/en/editor.html).
+
+## Updates
+
+The update check is off by default. Tick **Check for updates** in Settings to let the app look for a new release on GitHub, at most once a day. You can also check at any time with the refresh icon right of the version number in the side bar. When a newer version exists, the icon is replaced by the underlined link **Version X is available**. It opens a window with a short list of changes and the buttons **Skip version**, **Later** and **Update**. Nothing is downloaded until you click **Update**, and the app does not ask GitHub about updates unless the box is ticked or you click the icon.
+
+## Build from source
+
+With the .NET 10 SDK:
+
+```powershell
+dotnet build OpenTurzx.sln -c Release
+dotnet test OpenTurzx.sln -c Release --filter "Category!=Release&Category!=Screenshots&Category!=Perf&Category!=Activation"
+```
+
+## Origin and credits
+
+### How it all started
 
 It all started with one empty field. Weather stopped working on the TURZX display because the data provider's server stopped responding. A small glitch, but when you get used to something every day, you miss it.
 
@@ -18,30 +60,15 @@ But one fix made me want the next. Weather moved straight into the app, then cam
 
 I do this because I like TURZX displays and I think they deserve a more modern app and more users. It is not meant to compete with the original. The original app and official support are at [turzx.com](https://turzx.com).
 
-## Key features
+### Origin and license
 
-- **13 languages** (`cs`, `de`, `en`, `fr`, `hu`, `it`, `ja`, `ko`, `pl`, `sk`, `ua`, `zh-Hans`, `zh-Hant`) with live switching across the app, editor, and weather, plus Light / Dark / System UI themes.
-- **Smooth 4 FPS display rendering & atomic `LOADING …` startup:** 250 ms (4 FPS) live display pacing with a global **Display FPS (`1 FPS / 4 FPS`)** slider (automatic 1 FPS limit on hardware-constrained panels), dynamically scaled **Open-TURZX-OWM logo** above localized `LOADING …` across all 13 languages until all sensors & weather are ready, and ~1 % CPU footprint.
-- **Pre-Logon & Lock-Screen Standby Service (`OpenTURZX.BootService`):** automatically enabled with **Auto Start** (optional one-time UAC, graceful fallback if declined) — displays a discreet 3 %-brightness **logo + live clock & date** before Windows logon and on `Win+L` lock screen and after sign-out, with clean multi-user USB handoff, Windows 11 ARSO support, and automatic self-cleanup if the portable folder is removed.
-- **Standalone Theme Studio** (`OpenTURZX.EditorApp`, `asInvoker`) with **analog needle gauges** (12 built-in vector styles + custom PNG, optional subordinate dial with 4 background styles & 4 tick styles, shared thresholds, editable `MAX value` with dynamic unit in Data Binding for all numeric gauges), **layer groups**, **per-object & per-layer lock/visibility**, **2-color gradients**, **2-step hardware-filtered data binding**, unified **`.openturzx`** save/export (backward-compatible import for `.otheme`/`.zip`/`.turtheme`), and `.turtheme` export with a loss-confirmation dialog.
-- **Extended hardware telemetry & System dashboard:** full **LibreHardwareMonitor + PawnIO** (`https://pawnio.eu`) integration with 100 % stress-load-resilient polling (`AboveNormal` priority, verified with OCCT), selectable whole-CPU temperature modes (**Tctl/Tdie**, **Die average**, **Core/CCD Max**), **per-core CPU**, **GPU** (Hot Spot, VRAM, Video Engine), **motherboard** (VRM, PCH, fans), **DDR5/RAM**, **SSD health**, **AIO/PSU/Battery**, and anti-cheat-safe **ETW FPS** capture.
-- **Rich weather, 3-day forecast & Moon Phase engine:** **OpenWeatherMap** A1+A2 integration (temperature, feels like, min/max, humidity, pressure, cloudiness, visibility, wind & gust, sunrise/sunset, rain, demand-driven **3-day forecast** in row/column templates, **AQI & PM2.5**, custom `{token}` format templates incl. localized `{feelsLabel}`) + **offline astronomical Moon Phase** (`icon` / `text` / `icon+text` in all **6 styles** including 31-day `realistic` icons), and **dynamic color thresholds** (`warn` / `crit`) for bars and rings.
-- **Experimental Desktop mode:** switches capable `0x1CBE` displays into Windows secondary-monitor mode (`Driver/TURZX_display_driver.*` + 20 s safety revert).
+Independent GPL-3.0-or-later clean-room application for TURZX USB secondary displays on Windows. See `LICENSE` and `docs/THIRDPARTY.md`.
 
-## Build & test (Windows, .NET 10)
-
-```powershell
-dotnet build OpenTurzx.sln -c Release
-pwsh -NoProfile -File tools/test.ps1
-```
-
-## Theme Studio port: origin and SPDX policy
-
-- Group A and B1 files are the owner's own work (attested: `docs/audits/themestudio-attestation.md`, `docs/audits/themestudio-provenance.md`), adapted under `GPL-3.0-or-later` with `SPDX-License-Identifier: GPL-3.0-or-later` headers.
-- Group B2 routines were rewritten from specs (clean-room), not copied; Group C (decompiled vendor models) is excluded from the repo.
+- Part of the Theme Studio code is the author's own work (attested by the author), adapted under GPL-3.0-or-later with SPDX-License-Identifier: GPL-3.0-or-later headers.
+- Other routines were rewritten from specifications (clean-room), not copied. Decompiled vendor code is excluded from the repository.
 - Application code and UI contain no decompiled manufacturer code; `Driver/` holds the signed display driver package required by Windows for experimental Desktop mode.
 
-## Credits
+### Credits
 
 Project architect: **Rikhaartti**. Written with the help of **Claude Code** and **Antigravity**.
 

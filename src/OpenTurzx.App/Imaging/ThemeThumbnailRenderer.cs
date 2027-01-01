@@ -2,6 +2,7 @@
 // Copyright (c) Open-TURZX-OWM contributors
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Security.Cryptography;
 using OpenTurzx.Core.OpenTheme;
@@ -23,6 +24,8 @@ public sealed class ThemeThumbnailRenderer
     private readonly object _gate = new();
     private readonly Dictionary<string, Bgra32Image> _cache = new(StringComparer.Ordinal);
     private int _renderCount;
+    // Failed renders are not cached and are retried: log each theme/size once.
+    private readonly HashSet<string> _logged = new(StringComparer.Ordinal);
 
     public ThemeThumbnailRenderer(OpenThemeRenderer renderer, IRenderData data, DateTime localNow)
     {
@@ -56,6 +59,7 @@ public sealed class ThemeThumbnailRenderer
                 }
                 catch (Exception ex) when (ex is not OutOfMemoryException)
                 {
+                    if (_logged.Add(key)) Trace.TraceWarning("thumbnail render: " + ex.GetType().Name);
                     result = null;
                 }
             }

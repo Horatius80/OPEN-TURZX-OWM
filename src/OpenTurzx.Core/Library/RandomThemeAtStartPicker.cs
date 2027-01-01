@@ -80,7 +80,7 @@ public sealed class RandomThemeAtStartCoordinator
     }
 
     // A manual Apply after the pick: the coordinator must not override it.
-    public void NotifyManualApply(string deviceId, string themeId)
+    public void NotifyManualApply(string deviceId)
     {
         lock (_gate) { _done.Add(deviceId); }
     }

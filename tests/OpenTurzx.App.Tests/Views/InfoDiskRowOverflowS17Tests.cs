@@ -32,7 +32,7 @@ public class InfoDiskRowOverflowS17Tests
     private const double MarginLo = 6.0;
     private const double MarginHi = 14.0;
 
-    private static readonly string[] Packs = { "en", "cs", "sk", "de", "fr", "hu", "zh-Hans", "zh-Hant", "ja", "ko" };
+    private static readonly string[] Packs = { "en", "cs", "sk", "de", "fr", "hu", "zh-Hans", "zh-Hant", "ja", "ko", "it", "pl", "ua" };
     private static readonly string[] Synthetic = { "synthetic-latin14", "synthetic-cjk14" };
     private static readonly string[] Values = { "--", "8°", "88°", "100°", "-5°" };
     private static readonly int[] DiskCounts = { 0, 1, 3, 4 }; // 4 = max theme slots (InfoViewModel MaxRings)

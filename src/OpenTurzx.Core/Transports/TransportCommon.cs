@@ -5,6 +5,31 @@ using System.Collections.Generic;
 
 namespace OpenTurzx.Core.Transports;
 
+// Values shared by the serial and WCH transports, discovery and enumeration.
+internal static class TransportValues
+{
+    private static readonly System.Text.RegularExpressions.Regex VidPid = new(@"VID_([0-9A-F]{4})&PID_([0-9A-F]{4})",
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    public static bool TryParseVidPid(string? s, out int vid, out int pid)
+    {
+        vid = pid = -1;
+        if (string.IsNullOrEmpty(s)) return false;
+        var m = VidPid.Match(s);
+        if (!m.Success) return false;
+        vid = int.Parse(m.Groups[1].Value, System.Globalization.NumberStyles.HexNumber, System.Globalization.CultureInfo.InvariantCulture);
+        pid = int.Parse(m.Groups[2].Value, System.Globalization.NumberStyles.HexNumber, System.Globalization.CultureInfo.InvariantCulture);
+        return true;
+    }
+
+    // T921/T922: percent 0-100 becomes the wire byte 0-255.
+    public static byte ToWire(int percent)
+        => (byte)System.Math.Round(System.Math.Clamp(percent, 0, 100) * 255 / 100.0, System.MidpointRounding.AwayFromZero);
+
+    // UNVERIFIED: value mapping; degrees / 90 (0..3).
+    public static byte QuarterTurns(int degrees) => (byte)(((degrees / 90) % 4 + 4) % 4);
+}
+
 // S01 sec 0 (common contract), 0.1 (USB ID table), 1.1 (serial = third '#' segment of device path).
 // Raw-IO seams for the pure protocol layer.
 

@@ -41,6 +41,9 @@ public sealed class AutosaveService(IEditorFileSystem fileSystem, IEditorClock c
     public IEditorClock Clock { get; } = clock;
     public string RecoveryFolder { get; } = recoveryFolder;
 
+    // Message of the last failed write; null after a success or when there is nothing to save.
+    public string? WriteError { get; private set; }
+
     // Writes a recovery copy when dirty and Interval has elapsed since the last write for this key (force skips the gate).
     public bool Tick(string recoveryKey, EditorDocument document, bool dirty, bool force = false)
     {
@@ -48,6 +51,7 @@ public sealed class AutosaveService(IEditorFileSystem fileSystem, IEditorClock c
         if (!dirty)
         {
             _lastWrite.Remove(recoveryKey);
+            WriteError = null;
             return false;
         }
         DateTimeOffset now = Clock.UtcNow;
@@ -77,8 +81,10 @@ public sealed class AutosaveService(IEditorFileSystem fileSystem, IEditorClock c
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
+            WriteError = ex.Message;
             return false;
         }
+        WriteError = null;
         _lastWrite[recoveryKey] = now;
         EnforceKeepTotal(path);
         return true;

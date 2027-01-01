@@ -432,29 +432,29 @@ public class SettingsPageS21Tests
         // sec 3: city block.
         // User request 2026-12-03 (T083): Enter city has the same left/right edges and width as the Select city combo; top/height unchanged.
         var cityCombo = RectOf(r, "Set.Weather.CityList");
-        AssertRect(r, "Set.Weather.CityInput", cityCombo.X, 66, cityCombo.Width, 39);
-        AssertRect(r, "Set.Weather.CityList", 889, 190, 226, 27); // user decision 2026-12-26: K2 layout (T1048)
-        AssertRect(r, "Set.Weather.CitySearch", 939, 130, 176, 35);
-        AssertRect(r, "Set.General.Language", 889, 279, 226, 27);
+        AssertRect(r, "Set.Weather.CityInput", cityCombo.X, 63, cityCombo.Width, 39);
+        AssertRect(r, "Set.Weather.CityList", 889, 168, 226, 27); // K2 layout (T1048), moved up by the Display FPS row (v0.1.3)
+        AssertRect(r, "Set.Weather.CitySearch", 939, 117, 176, 35);
+        AssertRect(r, "Set.General.Language", 889, 247, 226, 27);
 
-        // S21e: S21h grid: left col Autostart, Compat, HideDisks; right col MsgOnBoot, ShortNames, Units; row centres 328 / 383 / 438 (= left rows 5-7), then full-width delay line (box x943 y474 170x38).
+        // S21e: S21h grid: left col Autostart, Compat, HideDisks; right col MsgOnBoot, ShortNames, Units; row centres 306 / 342 / 378, then full-width delay line (box x943 y453 170x38).
         AssertRect(r, "Set.General.Autostart", 744);
-        AssertCentreY(r, "Set.General.Autostart", 339);
+        AssertCentreY(r, "Set.General.Autostart", 306);
         AssertRect(r, "Set.General.Compat", 744);
-        AssertCentreY(r, "Set.General.Compat", 377);
+        AssertCentreY(r, "Set.General.Compat", 342);
         AssertRect(r, "Set.Sensors.HideDisks", 744);
-        AssertCentreY(r, "Set.Sensors.HideDisks", 415);
+        AssertCentreY(r, "Set.Sensors.HideDisks", 378);
         AssertRect(r, "Set.General.MsgOnBoot", 942);
-        AssertCentreY(r, "Set.General.MsgOnBoot", 339);
+        AssertCentreY(r, "Set.General.MsgOnBoot", 306);
         AssertRect(r, "Set.Display.ShortNames", 942);
-        AssertCentreY(r, "Set.Display.ShortNames", 377);
+        AssertCentreY(r, "Set.Display.ShortNames", 342);
         AssertRect(r, "Set.Display.Units", 942);
-        AssertCentreY(r, "Set.Display.Units", 415);
-        AssertRect(r, "Set.General.AutostartDelay", 943, 500, 170, 38);
-        AssertCentreY(r, "Set.General.AutostartDelay", 519);
+        AssertCentreY(r, "Set.Display.Units", 378);
+        AssertRect(r, "Set.General.AutostartDelay", 943, 453, 170, 38);
+        AssertCentreY(r, "Set.General.AutostartDelay", 472);
 
         // sec 6: language & weather button, theme radios (x744, centres 608 / 645 / 682, S33 item 15), save button, restart note.
-        AssertRect(r, "Set.General.LangWeather", 942, 445, 173, 30);
+        AssertRect(r, "Set.General.LangWeather", 942, 404, 173, 30);
         AssertRect(r, "Set.General.Theme.Light", 744);
         AssertCentreY(r, "Set.General.Theme.Light", 608.5);
         AssertRect(r, "Set.General.Theme.Dark", 744);
@@ -621,9 +621,9 @@ public class SettingsPageS21Tests
         double Top(string id) => RectOf(r, id).Y;
         var tops = new (string Id, double Top)[]
         {
-            ("Set.Weather.CityInput", 66), ("Set.Weather.CitySearch", 130), ("Set.Weather.CityList", 190), ("Set.General.Language", 279),
-            ("Set.General.MsgOnBoot", 327), ("Set.General.Autostart", 327), ("Set.Display.ShortNames", 365), ("Set.General.Compat", 365),
-            ("Set.Display.Units", 403), ("Set.Sensors.HideDisks", 403), ("Set.General.LangWeather", 445), ("Set.General.AutostartDelay", 500),
+            ("Set.Weather.CityInput", 63), ("Set.Weather.CitySearch", 117), ("Set.Weather.CityList", 168), ("Set.General.Language", 247),
+            ("Set.General.MsgOnBoot", 294), ("Set.General.Autostart", 294), ("Set.Display.ShortNames", 330), ("Set.General.Compat", 330),
+            ("Set.Display.Units", 366), ("Set.Sensors.HideDisks", 366), ("Set.General.LangWeather", 404), ("Set.General.AutostartDelay", 453),
         };
         foreach (var (id, top) in tops)
         {
@@ -631,14 +631,14 @@ public class SettingsPageS21Tests
         }
     }
 
-    // S22 sec 2: Set.Display.ShortNames checkbox sits in the free option slot row 6 col 2 (x942, centre y383), default unchecked,
+    // S22 sec 2: Set.Display.ShortNames checkbox sits in the free option slot row 6 col 2 (x942, centre y342), default unchecked,
     // toggles and persists info.shortNames (live apply).
     [Fact]
     public void S22_ShortNames_CheckboxAtFreeSlot_DefaultOff_TogglePersistsInfoShortNames()
     {
         using var r = Open();
         AssertRect(r, "Set.Display.ShortNames", 942);
-        AssertCentreY(r, "Set.Display.ShortNames", 377);
+        AssertCentreY(r, "Set.Display.ShortNames", 342);
         Assert.False(r.Ui.Invoke(() => Need<CheckBox>(r.Win, "Set.Display.ShortNames").IsChecked == true), "Short names must default to unchecked");
 
         Toggle(r, "Set.Display.ShortNames");

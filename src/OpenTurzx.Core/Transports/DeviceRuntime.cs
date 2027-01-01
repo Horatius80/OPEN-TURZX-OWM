@@ -97,8 +97,13 @@ public sealed class DeviceRuntime : IDeviceRuntime
 
     private sealed class Slot
     {
-        public Slot(string id, string name, IDeviceLink link, string? code = null) { Id = id; Name = name; Link = link; Code = code; }
+        public Slot(string id, string baseId, string address, string name, IDeviceLink link, string? code = null)
+        {
+            Id = id; BaseId = baseId; Address = address; Name = name; Link = link; Code = code;
+        }
         public string Id { get; }
+        public string BaseId { get; }
+        public string Address { get; }
         public string Name { get; }
         public IDeviceLink Link { get; }
         public string? Code { get; }
@@ -110,12 +115,20 @@ public sealed class DeviceRuntime : IDeviceRuntime
     private readonly object _gate = new();
     private readonly Dictionary<string, Slot> _slots = new();
     private readonly Dictionary<string, List<PendingEntry>> _pending = new();
+    // T1215: ids whose port a release still closes (discovery leaves them alone), and the end of all releases so far.
+    private readonly HashSet<string> _releasingIds = new();
+    private Task _released = Task.CompletedTask;
+    // T1219: slots out of service whose port the scan thread still has to close.
+    private readonly Dictionary<Slot, TaskCompletionSource> _closing = new();
 
     private sealed record PendingEntry(Action<IDeviceLink> Send, string? Kind);
     private IDisposable? _schedule;
     private IDisposable? _busySchedule;
 
     public event Action? DevicesChanged;
+
+    // T1215: called outside _gate before a link is closed; returns when no other thread uses the link any more.
+    public Action<IDeviceLink>? BeforeLinkClose { get; set; }
 
     // S01 A7: true after 60 s of continuous companion-only presence (CA88 seen, no display candidate).
     public bool CompanionOnly
@@ -131,11 +144,11 @@ public sealed class DeviceRuntime : IDeviceRuntime
     private DateTimeOffset? _companionSince;
     private bool _companionLogged;
     private bool _companionWakeSent;
+    private bool _companionPublished;
 
     private void UpdateCompanion(IReadOnlyList<DeviceCandidate> found, ref bool changed)
     {
         bool present = found.Count == 0 && (found is ScanResult { CompanionPresent: true } || _options.CompanionPresent());
-        bool wasOnly = CompanionOnly;
         Action? wakeToRun = null;
         lock (_gate)
         {
@@ -161,7 +174,11 @@ public sealed class DeviceRuntime : IDeviceRuntime
             _companionLogged = true;
             Log(OpenTurzx.Core.Logging.LogLevel.Info, "companion only: display missing");
         }
-        if (isOnly != wasOnly) changed = true;
+        if (isOnly != _companionPublished)
+        {
+            _companionPublished = isOnly;
+            changed = true;
+        }
     }
 
     // Current device list keyed by stable id (S08 5.5).
@@ -189,6 +206,9 @@ public sealed class DeviceRuntime : IDeviceRuntime
         $"{c.Transport}:{(string.IsNullOrEmpty(c.Serial) ? c.Address : c.Serial)}";
 
     private static bool HasSerial(string? s) => !string.IsNullOrWhiteSpace(s) && s.IndexOf('&') < 0;
+
+    // T1225: unique id for a colliding panel; appends #N suffix to the base id.
+    internal static string CollidedId(string baseId, int collisionIndex) => $"{baseId}#{collisionIndex}";
 
     // Completes once the first scan has run, even when it failed; stays incomplete until discovery starts.
     public Task FirstScan => _firstScan.Task;
@@ -294,6 +314,39 @@ public sealed class DeviceRuntime : IDeviceRuntime
         }
     }
 
+    private static string AddressOf(DeviceCandidate c) => (c.Address ?? "").Trim().ToUpperInvariant();
+
+    // T1225: devices with one base id on different ports get #N ids. A connected device keeps its id,
+    // whatever the scan order; the others take the first free one. Called under _gate.
+    private List<(DeviceCandidate Candidate, string Id)> AssignIds(IReadOnlyList<DeviceCandidate> found)
+    {
+        var entries = new List<(DeviceCandidate Candidate, string BaseId, string Address)>();
+        var known = new HashSet<(string, string)>();
+        foreach (DeviceCandidate c in found)
+        {
+            string baseId = StableId(c), address = AddressOf(c);
+            if (known.Add((baseId, address))) entries.Add((c, baseId, address));
+        }
+        var ids = new string?[entries.Count];
+        var taken = new HashSet<string>();
+        for (int i = 0; i < entries.Count; i++)
+            foreach (Slot s in _slots.Values)
+                if (s.BaseId == entries[i].BaseId && s.Address == entries[i].Address && taken.Add(s.Id))
+                {
+                    ids[i] = s.Id;
+                    break;
+                }
+        var result = new List<(DeviceCandidate, string)>();
+        for (int i = 0; i < entries.Count; i++)
+        {
+            string id = ids[i] ?? entries[i].BaseId;
+            if (ids[i] is null)
+                for (int n = 1; !taken.Add(id); n++) id = CollidedId(entries[i].BaseId, n);
+            result.Add((entries[i].Candidate, id));
+        }
+        return result;
+    }
+
     private void TickCore()
     {
         IReadOnlyList<DeviceCandidate> found;
@@ -317,14 +370,15 @@ public sealed class DeviceRuntime : IDeviceRuntime
         {
             if (_schedule is null) return;
             var seen = new HashSet<string>();
-            foreach (DeviceCandidate c in found)
+            foreach ((DeviceCandidate c, string id) in AssignIds(found))
             {
-                string id = StableId(c);
-                if (!seen.Add(id)) continue;
+                if (!seen.Add(id) || _releasingIds.Contains(id)) continue;
+                // Same device on another port: it keeps its id, the link to the old port closes and a new one opens.
+                if (_slots.TryGetValue(id, out Slot? held) && held.Address != AddressOf(c)) Retire(held);
                 if (!_slots.TryGetValue(id, out Slot? slot))
                 {
                     var savedName = _options.NameLookup?.Invoke(id);
-                    slot = new Slot(id, string.IsNullOrWhiteSpace(savedName) ? $"{c.Transport} {c.Vid:X4}:{c.Pid:X4}" : savedName, _linkFactory(c), $"VID_{c.Vid:X4}&PID_{c.Pid:X4}");
+                    slot = new Slot(id, StableId(c), AddressOf(c), string.IsNullOrWhiteSpace(savedName) ? $"{c.Transport} {c.Vid:X4}:{c.Pid:X4}" : savedName, _linkFactory(c), $"VID_{c.Vid:X4}&PID_{c.Pid:X4}");
                     _slots[id] = slot;
                     Log(OpenTurzx.Core.Logging.LogLevel.Info, $"found {RedId(id)} {c.Transport}");
                     string legacy = LegacyStableId(c);
@@ -339,20 +393,25 @@ public sealed class DeviceRuntime : IDeviceRuntime
             }
             foreach (string id in new List<string>(_slots.Keys))
             {
-                if (seen.Contains(id)) continue;
-                Slot gone = _slots[id];
-                _slots.Remove(id);
-                _pending.Remove(id);
-                gone.Removed = true;
-                Log(OpenTurzx.Core.Logging.LogLevel.Info, $"lost {RedId(id)}");
-                if (!gone.Opening) toClose.Add(gone);
-                changed = true;
+                if (!seen.Contains(id)) Retire(_slots[id]);
             }
         }
-        foreach (Slot s in toClose) CloseLink(s.Link);
+        foreach (Slot s in toClose) CloseRemoved(s);
         foreach ((string legacy, string id) in migrations) MigrateId(legacy, id);
         OpenSlots(toOpen, ref changed, toOpen.Count > 0 && ProbeOwned());
         if (changed) DevicesChanged?.Invoke();
+
+        // Called under _gate.
+        void Retire(Slot gone)
+        {
+            _slots.Remove(gone.Id);
+            _pending.Remove(gone.Id);
+            gone.Removed = true;
+            Log(OpenTurzx.Core.Logging.LogLevel.Info, $"lost {RedId(gone.Id)}");
+            _closing[gone] = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            if (!gone.Opening) toClose.Add(gone);
+            changed = true;
+        }
     }
 
     // Hook runs outside _gate; a failing migration never blocks the connection.
@@ -417,6 +476,7 @@ public sealed class DeviceRuntime : IDeviceRuntime
             foreach (Slot s in toYield)
             {
                 Log(OpenTurzx.Core.Logging.LogLevel.Info, $"foreign owner detected, releasing {RedId(s.Id)}");
+                InvokeBeforeLinkClose(s.Link);
                 try { s.Link.Close(); } catch { }
             }
             OpenSlots(toOpen, ref changed, owned);
@@ -439,7 +499,7 @@ public sealed class DeviceRuntime : IDeviceRuntime
                     removed = s.Removed;
                     if (!removed) s.State = DeviceRuntimeState.Busy;
                 }
-                if (removed) CloseLink(s.Link);
+                if (removed) CloseRemoved(s);
                 changed = true;
                 continue;
             }
@@ -483,7 +543,7 @@ public sealed class DeviceRuntime : IDeviceRuntime
                 var ident = s.Link as IDeviceIdentity;
                 Log(OpenTurzx.Core.Logging.LogLevel.Info, $"open ok {RedId(s.Id)} panel={ident?.PanelName ?? "unknown"} rom={ident?.RomVersion ?? "unknown"}");
             }
-            if (closeNow) CloseLink(s.Link);
+            if (closeNow) CloseRemoved(s);
             changed = true;
         }
     }
@@ -509,29 +569,65 @@ public sealed class DeviceRuntime : IDeviceRuntime
         }
     }
 
+    // A failing hook is logged and never keeps the link open.
+    private void InvokeBeforeLinkClose(IDeviceLink link)
+    {
+        try { BeforeLinkClose?.Invoke(link); }
+        catch (Exception ex)
+        {
+            Log(OpenTurzx.Core.Logging.LogLevel.Warn, "before-close hook failed: " + ex.GetType().Name);
+        }
+    }
+
     private static void CloseLink(IDeviceLink link)
     {
         try { link.Close(); } catch { }
         try { (link as IDisposable)?.Dispose(); } catch { }
     }
 
+    // Closes a removed or released slot on the scan thread and lets a waiting release continue.
+    private void CloseRemoved(Slot s)
+    {
+        InvokeBeforeLinkClose(s.Link);
+        CloseLink(s.Link);
+        lock (_gate)
+        {
+            _releasingIds.Remove(s.Id);
+            if (_closing.Remove(s, out TaskCompletionSource? done)) done.SetResult();
+        }
+    }
+
     public async Task ReleaseAsync(bool forceOff, CancellationToken ct)
     {
         StopPipeline();
-        List<Slot> all;
-        var connected = new Dictionary<Slot, bool>();
+        Task released;
         lock (_gate)
         {
-            all = new List<Slot>(_slots.Values);
-            _slots.Clear();
-            foreach (Slot s in all) { connected[s] = s.State == DeviceRuntimeState.Connected; s.Removed = true; s.State = DeviceRuntimeState.Disconnected; }
-        }
-        var tasks = new List<Task>();
-        foreach (Slot s in all)
-        {
-            bool wasConnected = connected[s];
-            tasks.Add(Task.Run(() =>
+            // A release that still runs is awaited too: the caller may hand the ports over when this returns.
+            var tasks = new List<Task>();
+            if (!_released.IsCompleted) tasks.Add(_released);
+            foreach (Slot s in _slots.Values)
             {
+                bool wasConnected = s.State == DeviceRuntimeState.Connected;
+                s.Removed = true;
+                s.State = DeviceRuntimeState.Disconnected;
+                _releasingIds.Add(s.Id);
+                // An opening link belongs to the scan thread, which closes it when Open returns.
+                if (s.Opening) _closing[s] = new(TaskCreationOptions.RunContinuationsAsynchronously);
+                else tasks.Add(Task.Run(() => ReleaseSlot(s, wasConnected)));
+            }
+            _slots.Clear();
+            foreach (TaskCompletionSource pending in _closing.Values) tasks.Add(pending.Task);
+            released = _released = Task.WhenAll(tasks);
+        }
+        DevicesChanged?.Invoke();
+        await released.WaitAsync(ct).ConfigureAwait(false);
+
+        void ReleaseSlot(Slot s, bool wasConnected)
+        {
+            try
+            {
+                InvokeBeforeLinkClose(s.Link);
                 if (wasConnected)
                 {
                     SendStopVideo(s.Link, s.Id);
@@ -554,9 +650,8 @@ public sealed class DeviceRuntime : IDeviceRuntime
                     }
                 }
                 CloseLink(s.Link);
-            }));
+            }
+            finally { lock (_gate) _releasingIds.Remove(s.Id); }
         }
-        DevicesChanged?.Invoke();
-        await Task.WhenAll(tasks).WaitAsync(ct).ConfigureAwait(false);
     }
 }

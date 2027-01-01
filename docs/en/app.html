@@ -35,7 +35,8 @@
       <a href="#weather">6. Weather OWM &amp; Look</a>
       <a href="#themes">7. Theme Pack</a>
       <a href="#folders">8. Folders &amp; About</a>
-      <a href="#faq">9. Troubleshooting</a>
+      <a href="#updates">9. Updates</a>
+      <a href="#faq">10. Troubleshooting</a>
     </aside>
 
     <main class="content">
@@ -49,15 +50,15 @@
         <div class="steps-4">
           <div class="step-tile">
             <b>Windows 10 / 11 (64-bit)</b>
-            <span>Download the portable ZIP from GitHub Releases and extract it anywhere (e.g. <code>C:\Apps\OpenTURZX\</code>).</span>
+            <span>Download <code>OpenTURZX-&lt;version&gt;-win-x64.zip</code> from GitHub Releases and extract it anywhere (e.g. <code>C:\Apps\OpenTURZX\</code>). The app needs the .NET 10 Desktop Runtime (x64) and runs with administrator rights.</span>
           </div>
           <div class="step-tile">
             <b>PawnIO Driver</b>
-            <span>Install the signed driver from <a href="https://pawnio.eu/" target="_blank" rel="noopener">pawnio.eu</a> for CPU, VRM, RAM, and fan telemetry without anti-cheat issues.</span>
+            <span>Install the signed driver from <a href="https://pawnio.eu/" target="_blank" rel="noopener">pawnio.eu</a> to read fan speeds, temperatures and other sensors.</span>
           </div>
           <div class="step-tile">
             <b>Connect USB Display</b>
-            <span>Plug in your TURZX USB display. The app automatically detects your screen and warms up sensors on the splash screen.</span>
+            <span>Plug your TURZX display into a USB port. The app detects it after start.</span>
           </div>
           <div class="step-tile">
             <b>Launch OpenTURZX.exe</b>
@@ -77,7 +78,7 @@
           <li><strong>CPU &amp; GPU:</strong> live load, temperature, clock speed, and fan RPM.</li>
           <li><strong>RAM &amp; System:</strong> memory usage graph and disk usage rings + drive temperature.</li>
           <li><strong>Network &amp; Data:</strong> live upload/download chart plus CPU/GPU power and voltage.</li>
-          <li><strong>Left Sidebar:</strong> instant switching between <em>Info</em>, <em>Settings</em>, <em>System</em>, and your connected display (e.g. <code>88inch</code>).</li>
+          <li><strong>Left sidebar:</strong> switch between <em>Info</em>, <em>Settings</em>, <em>System</em> and the connected display (e.g. <code>Turzx 8.8"</code>). The version number at the bottom has a refresh icon that checks for updates.</li>
         </ul>
       </section>
 
@@ -111,7 +112,7 @@
         <ul class="clean-list" style="margin-top:14px;">
           <li><strong>CPU:</strong> total load, hottest/busiest core (<em>Max Core</em>), clock, temperature, <code>CCD1 / CCD2</code>, power (W), and voltage (V).</li>
           <li><strong>GPU:</strong> total <code>VRAM</code> (e.g. <code>16 GiB</code>), load, <em>Video Engine</em>, core &amp; <code>VRAM</code> clocks, <em>Hot Spot / VRAM</em> temps, power, and fan <code>RPM</code>.</li>
-          <li><strong>Motherboard &amp; RAM:</strong> <code>VRM</code> and chipset (<code>PCH</code>) temperatures, RAM module summary, and <em>Used / Free</em> capacity.</li>
+          <li><strong>Motherboard &amp; RAM:</strong> <code>VRM</code> and chipset (<code>PCH</code>) temperatures, the number of memory modules (listed one by one when they differ), and <em>Used / Free</em> capacity.</li>
           <li><strong>Storage, Network &amp; Fans:</strong> free space + SSD S.M.A.R.T. health, <em>Download / Upload</em> bars, and all detected board fans (CPU, OPT, Pump, Case).</li>
         </ul>
       </section>
@@ -122,12 +123,12 @@
           <div>
             <ul class="clean-list">
               <li><strong>Network adapter &amp; units:</strong> choose which adapter to monitor and toggle between bytes (<code>KiB/s, MiB/s</code>) and bits (<code>Kb/s, Mb/s</code>).</li>
-              <li><strong>CPU sensors (Temperature / Voltage / Usage):</strong> choose the whole-CPU temperature source — <code>CPU (Tctl/Tdie / Package)</code>, <code>CPU Die (average)</code>, or <code>CPU Max (Core / CCD)</code> with instant live switching. Both app and helper run at <code>AboveNormal</code> priority with stress-resilient timeouts to prevent freezes under 100 % PC load.</li>
+              <li><strong>CPU sensors (Temperature / Voltage / Usage):</strong> choose the whole-CPU temperature source — <code>CPU (Tctl/Tdie / Package)</code>, <code>CPU Die (average)</code>, or <code>CPU Max (Core / CCD)</code> with instant live switching. The app runs with raised priority so the display keeps updating when the PC is busy.</li>
               <li><strong>GPU &amp; Fans:</strong> select the active GPU and click <strong>Options</strong> to choose from the fan channels detected on your motherboard.</li>
               <li><strong>Model CPU / GPU / RAM size:</strong> leave <em>Auto</em> checked for auto-detection, or uncheck to type a custom label.</li>
               <li><strong>Import &amp; Refresh themes:</strong> imports <code>.openturzx</code>, <code>.otheme</code>, <code>.zip</code>, and <code>.turtheme</code>; clicking <strong>Refresh</strong> on the main device tab also rescans the theme library on disk.</li>
             </ul>
-            <div class="tip"><strong>Note:</strong> Options marked with an asterisk require an app restart after saving; all other changes apply immediately.</div>
+            <div class="tip"><strong>Note:</strong> Some settings require a restart of the software; all others apply immediately.</div>
           </div>
           <figure class="shot">
             <img src="../images/guide/en/app-settings-sensors.png" alt="Settings — left column with sensors and theme import" />
@@ -144,9 +145,13 @@
               <li><strong>Weather OWM:</strong> click the blue <strong>Weather OWM</strong> button and paste your free API key from <a href="https://openweathermap.org/api" target="_blank" rel="noopener">openweathermap.org</a>.</li>
               <li><strong>City search:</strong> type a city in <em>Enter city</em> → <strong>Search</strong> → choose it from <em>Select city</em>.</li>
               <li><strong>Interface language:</strong> 13 built-in languages (including <code>en</code>, <code>cs</code>, <code>de</code>, <code>sk</code>, <code>ua</code>) or <em>Automatic</em>.</li>
-              <li><strong>Startup, Units &amp; Display FPS:</strong> <em>Auto Start</em> (also registers the optional <code>OpenTURZX.BootService</code> to show a discreet 3 %-brightness logo + live clock &amp; date before Windows logon and on <code>Win+L</code> lock screen and after sign-out, with clean multi-user USB handoff), <em>Imperial units</em> (<code>°F</code>), <em>Disable HDD</em> (avoids waking sleeping drives), <em>Autostart delay</em>, and the 2-step <strong>Display FPS</strong> slider (<code>1 FPS</code> power-saving / <code>4 FPS</code> smooth for 5&quot;, 8.8&quot;, 9.2&quot; serial panels; smaller USB panels automatically keep their 1 FPS hardware limit). On startup, the display shows the scaled logo with localized <em>LOADING …</em> until all sensors and weather are ready.</li>
+              <li><em>Startup:</em> <em>Auto Start</em> (also installs the optional service that shows the logo, clock and date at 3 % brightness before Windows logon, on <code>Win+L</code> lock and after sign-out), <em>Autostart delay</em> and <em>Disable HDD</em> (avoids waking sleeping drives).</li>
+              <li><em>Units:</em> <em>Imperial units</em> (<code>°F</code>).</li>
+              <li><em>Display FPS:</em> the <strong>Display FPS</strong> slider has two steps: power-saving <code>1 FPS</code> and smooth <code>4 FPS</code> for 5&quot;, 8.8&quot; and 9.2&quot; serial displays. Smaller USB displays stay at 1 FPS.</li>
+              <li><em>Loading screen:</em> after start, the display shows the logo and the text <em>LOADING …</em> until the data is ready.</li>
               <li><strong>Appearance:</strong> <em>Light / Dark / System</em> theme, <em>Animations in the app</em>, and 4-step <strong>Font weight</strong>.</li>
               <li><strong>Utility buttons:</strong> <em>Create editor shortcut</em> on Desktop, <em>Clear cache</em>, and <em>Download log</em> for troubleshooting.</li>
+              <li><strong>Other options:</strong> <em>Check for updates</em> (off by default), <em>Compatibility startup</em> (if the computer cannot reconnect to the display after a restart), <em>Show Startup Tips</em> and <em>Short names</em>.</li>
             </ul>
           </div>
           <figure class="shot">
@@ -158,7 +163,7 @@
 
       <section id="themes" class="section-card">
         <h2><span class="step-num">7</span> Included Theme Pack for 8.8&quot; Displays (1920×480)</h2>
-        <p>A separate theme bundle (<code>OpenTURZX-Themes-4801920-v0.1.3.1.zip</code>) is available on <a href="https://github.com/Horatius80/OPEN-TURZX-OWM/releases" target="_blank" rel="noopener">GitHub Releases</a> with three ready-to-use themes for 8.8&quot; widescreen displays (<code>1920×480</code>), packaged as single-file <code>.openturzx</code> archives. Import them directly via <em>Settings → Import themes</em> — all themes remain fully editable in <a href="editor.html">Theme Studio Editor</a>.</p>
+        <p>A separate theme bundle (<code>OpenTURZX-Themes-4801920-v&lt;version&gt;.zip</code>) is available on <a href="https://github.com/Horatius80/OPEN-TURZX-OWM/releases" target="_blank" rel="noopener">GitHub Releases</a> with three ready-to-use themes for 8.8&quot; widescreen displays (<code>1920×480</code>), packaged as single-file <code>.openturzx</code> archives. Import them directly via <em>Settings → Import themes</em> — all themes remain fully editable in <a href="editor.html">Theme Studio Editor</a>.</p>
 
         <h3 style="margin:18px 0 8px;">SilverGadgets</h3>
         <figure class="shot">
@@ -166,7 +171,7 @@
           <figcaption>SilverGadgets — dark chrome cards inspired by SilverAzide/Gadgets with dynamic color thresholds, 3-day forecast, and Moon Phase.</figcaption>
         </figure>
         <ul class="clean-list" style="margin-top:12px;">
-          <li><strong>All CPU Meter &amp; GPU/FPS Meter:</strong> 16-core CPU equalizer with dynamic <em>Bar Thresholds</em>, <code>CCD1 / CCD2</code> temps, live <code>LIVE FPS</code> readout, <code>VRAM</code>, power draw, and GPU fan RPM.</li>
+          <li><strong>All CPU Meter &amp; GPU/FPS Meter:</strong> 16-core CPU equalizer with dynamic <em>Bar Thresholds</em>, <code>CCD1 / CCD2</code> temps, live FPS readout, <code>VRAM</code>, power draw, and GPU fan RPM.</li>
           <li><strong>Memory, Drives, Network &amp; Cooling:</strong> <code>VRM / PCH</code> temps, drive usage bars with thresholds + temps, live <code>DL / UL</code> network charts, and 5 fan channels (<code>CPU FAN</code>, <code>CPU OPT</code>, <code>AIO PUMP</code>, <code>CASE 1</code>, <code>CASE 2</code>).</li>
           <li><strong>Clock &amp; Moon + Weather:</strong> offline astronomical Moon Phase (Realistic style), sunrise/sunset, <code>AQI</code>, live OWM conditions, and compact 3-day forecast.</li>
         </ul>
@@ -188,8 +193,8 @@
           <figcaption>GT Cockpit 3D Carbon — functional showcase of the new analog needle gauges, dials, tick scales, and shared thresholds in a 3D carbon cockpit.</figcaption>
         </figure>
         <ul class="clean-list" style="margin-top:12px;">
-          <li><strong>Purpose:</strong> included primarily as a live showcase demonstrating the variety of new <code>v0.1.3</code> gauge options — 7 distinct needle styles (classic, sport, modern slim, technical, cyber blade, floating chevron &amp; rectangle), all 4 dial backgrounds, and all 4 tick styles.</li>
-          <li><strong>Sync &amp; custom MAX value:</strong> hero CPU/GPU pods pair needles with 100 % frame-synced rings, while <code>CPU PWR (195 W)</code> and <code>FPS (240)</code> demonstrate custom <em>MAX value</em> scaling and shared color thresholds.</li>
+          <li><strong>Purpose:</strong> included primarily as a live showcase of the analog gauge options — 7 distinct needle styles (classic, sport, modern slim, technical, cyber blade, floating chevron &amp; rectangle), all 4 dial backgrounds, and all 4 tick styles.</li>
+          <li><strong>Sync &amp; custom MAX value:</strong> hero CPU/GPU pods pair needles with synced rings, while <code>CPU PWR (195 W)</code> and <code>FPS (240)</code> demonstrate custom <em>MAX value</em> scaling and shared color thresholds.</li>
         </ul>
       </section>
 
@@ -210,12 +215,18 @@
         </div>
       </section>
 
+      <section id="updates" class="section-card">
+        <h2><span class="step-num">9</span> Updating the app</h2>
+        <p>The update check is off by default. Tick <strong>Check for updates</strong> in Settings to let the app look for a new release on GitHub, at most once a day. You can also check at any time with the refresh icon right of the version number in the side bar. When a newer version exists, the icon is replaced by the underlined link <strong>Version X is available</strong>. It opens a window with a short list of changes and the buttons <strong>Skip version</strong>, <strong>Later</strong> and <strong>Update</strong>. Nothing is downloaded until you click <strong>Update</strong>, and the app does not ask GitHub about updates unless the box is ticked or you click the icon.</p>
+        <p>During the update the app closes and starts again. Your themes and settings are kept. If the new version does not start, the previous one is restored.</p>
+      </section>
+
       <section id="faq" class="section-card">
-        <h2><span class="step-num">9</span> Quick Troubleshooting</h2>
+        <h2><span class="step-num">10</span> Quick Troubleshooting</h2>
         <table class="mini-table">
           <thead><tr><th>Issue</th><th>Solution</th></tr></thead>
           <tbody>
-            <tr><td><strong>Display not detected</strong></td><td>Close the original TURZX app, check the USB cable, and click <em>Refresh</em>.</td></tr>
+            <tr><td><strong>Display not detected</strong></td><td>Close the original TURZX app and any other program using the display, check the USB cable, and click <em>Refresh</em>.</td></tr>
             <tr><td><strong>Missing CPU or VRM temps</strong></td><td>Install the <strong>PawnIO</strong> driver (<a href="https://pawnio.eu/" target="_blank" rel="noopener">pawnio.eu</a>) and restart Open-TURZX-OWM.</td></tr>
             <tr><td><strong>Weather shows no data</strong></td><td>Check your OpenWeatherMap API key in <em>Weather OWM</em> and selected city. New OWM keys take 15–60 minutes to activate.</td></tr>
             <tr><td><strong>Want to customize a theme</strong></td><td>Click the pencil icon next to your display → <em>Edit current theme</em> (<a href="editor.html">Editor Guide →</a>).</td></tr>

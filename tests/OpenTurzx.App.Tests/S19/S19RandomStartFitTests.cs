@@ -8,7 +8,7 @@ using Xunit;
 
 namespace OpenTurzx.App.Tests.S19;
 
-// S19 item 3: random-theme-at-start draws from the same per-device listing (exact fit after rotation swap).
+// S19 item 3: random-theme-at-start draws from the same per-device listing (W x H and H x W both fit, whatever the rotation).
 public sealed class S19RandomStartFitTests : IDisposable
 {
     private readonly string _dir = Path.Combine(Path.GetTempPath(), "ot-s19-rnd", Guid.NewGuid().ToString("N"));
@@ -40,17 +40,14 @@ public sealed class S19RandomStartFitTests : IDisposable
         return JsonNode.Parse(File.ReadAllText(Path.Combine(_dir, "settings", "devices.json")))!["devices"]!["D"]!["activeThemeId"]!.GetValue<string>();
     }
 
-    [Fact]
-    public void Rotation0_TransposedTheme_IsNotACandidate()
+    [Theory]
+    [InlineData(0, 320, 960)]
+    [InlineData(0, 960, 320)]
+    [InlineData(90, 320, 960)]
+    [InlineData(90, 960, 320)]
+    public void BothOrientations_AreCandidates_OtherSizesNever(int rotation, int w, int h)
     {
-        Theme("wide", 960, 320); Theme("tall", 320, 960);
-        Assert.Equal("wide", PickedFor(0, "wide"));
-    }
-
-    [Fact]
-    public void Rotation90_OnlyTallThemeIsACandidate()
-    {
-        Theme("wide", 960, 320); Theme("tall", 320, 960);
-        Assert.Equal("tall", PickedFor(90, "wide"));
+        Theme("fits", w, h); Theme("other", 640, 480); Theme("other2", 480, 640);
+        for (int i = 0; i < 12; i++) Assert.Equal("fits", PickedFor(rotation, "other"));
     }
 }

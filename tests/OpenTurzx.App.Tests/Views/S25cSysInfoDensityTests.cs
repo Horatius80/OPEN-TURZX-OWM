@@ -33,7 +33,8 @@ namespace OpenTurzx.App.Tests.Views;
 // - A column that does not fit at 22 px makes the single page ScrollViewer scroll; no per-card ScrollViewer.
 // Measurement conventions (same as S25b): metric value rows = TextBlock Tag "Number"; bars = Border Tag "Bar".
 // Row pitch of a card = most frequent delta between consecutive visual lines (distinct Number tops, rounded to 0.5).
-// Block-start group gaps are the minority deltas: pitch + one extra gap (residual beyond pitch); font = first Number.
+// Network block-start gaps are the minority deltas: pitch + one extra gap (residual beyond pitch); font = first Number.
+// Storage block gaps (user decision 2027-01-01: half the group gap) are the blank px between two disk row boxes.
 // Off-screen 1140x800 MainWindow (UiSession.ShowOffscreen). Pixels/geometry come from the visual tree only.
 // No input APIs, no screen capture.
 [Collection("Views")]
@@ -76,6 +77,7 @@ public class S25cSysInfoDensityTests
         Assert.Equal("density:L32/R32", snap.Level);
         AssertColumn(snap, LeftIdx, 32, "normal left");
         AssertColumn(snap, RightIdx, 32, "normal right");
+        Assert.Equal(2, snap.Gaps[StorageIdx].Count);
         AssertNoPageScroll(snap, "normal fixture");
     }
 
@@ -98,11 +100,15 @@ public class S25cSysInfoDensityTests
         Assert.True(rightPitch >= PitchFloor && rightPitch < PitchCap,
             $"Right column pitch must be in [22, 32) for the heavy fixture at 1140x800; was {rightPitch:F1} px.");
         AssertColumn(snap, RightIdx, rightPitch, "heavy right");
+        Assert.Equal(4, snap.Gaps[StorageIdx].Count);
 
-        // Largest fitting 1 px step: the column bottom sits within about one pitch of the viewport bottom.
-        var gap = snap.ViewportBottom - snap.RightBottom;
-        Assert.True(gap >= -Tol && gap <= rightPitch + Tol,
-            $"Right column bottom must sit within ~pitch ({rightPitch:F1} px) of the viewport bottom; gap {gap:F1} px.");
+        // Largest fitting 1 px step of the pre-2027-01-01 spacing: the height freed by the tighter lists stays empty
+        // (it must not raise the pitch). Freed = 4 disk boundaries x (slot + gap/2), minus gap + 2 added under the one RAM line.
+        var slot = rightPitch - DerivedLine(rightPitch);
+        var freed = 4 * (slot + DerivedGap(rightPitch) / 2) - (DerivedGap(rightPitch) + 2);
+        var slack = snap.ViewportBottom - snap.RightBottom - freed;
+        Assert.True(slack >= -Tol && slack <= rightPitch + Tol,
+            $"Right column bottom must sit the freed {freed:F1} px plus at most one pitch ({rightPitch:F1} px) above the viewport bottom; rest {slack:F1} px.");
         AssertTagMatchesMeasured(snap, "heavy fixture");
     }
 
@@ -120,6 +126,7 @@ public class S25cSysInfoDensityTests
         Assert.Equal("density:L32/R22", snap.Level);
         AssertColumn(snap, LeftIdx, 32, "extreme left");
         AssertColumn(snap, RightIdx, 22, "extreme right");
+        Assert.Equal(9, snap.Gaps[StorageIdx].Count);
         Assert.True(snap.PageScrollVisible,
             $"Extreme fixture must show the single page scrollbar (extent {snap.Extent:F1}, viewport {snap.Viewport:F1}).");
         Assert.True(snap.Extent > snap.Viewport,
@@ -158,6 +165,7 @@ public class S25cSysInfoDensityTests
             $"Right column pitch must increase after resize to 1000 px: {rightBefore:F1} -> {rightAfter:F1} px.");
         AssertColumn(after, LeftIdx, 32, "resized left");
         AssertColumn(after, RightIdx, rightAfter, "resized right");
+        Assert.Equal(4, after.Gaps[StorageIdx].Count);
         AssertTagMatchesMeasured(after, "resized heavy fixture");
     }
 
@@ -179,6 +187,7 @@ public class S25cSysInfoDensityTests
         {
             var card = CardOf(window, CardIds[i]);
             pitches[i] = CardPitch(window, card, out var g);
+            if (i == StorageIdx) g = DiskBlanks(window, card);
             gaps[i] = g;
             Assert.True(g.All(x => x > Tol),
                 $"{CardIds[i]} block-start gap must be positive above the pitch; gaps {string.Join(", ", g.Select(x => x.ToString("F1", CultureInfo.InvariantCulture)))}.");
@@ -223,13 +232,29 @@ public class S25cSysInfoDensityTests
             if (i == StorageIdx || i == NetIdx)
             {
                 Assert.NotEmpty(snap.Gaps[i]);
+                var expected = i == StorageIdx ? gap / 2 : gap;
                 foreach (var g in snap.Gaps[i])
                 {
-                    Assert.True(Math.Abs(g - gap) <= Tol,
-                        $"[{label}] {CardIds[i]} block-start group gap must be {gap:F1} px at pitch {pitch:F1}; gap {g:F1} px.");
+                    Assert.True(Math.Abs(g - expected) <= Tol,
+                        $"[{label}] {CardIds[i]} block-start group gap must be {expected:F1} px at pitch {pitch:F1}; gap {g:F1} px.");
                 }
             }
         }
+    }
+
+    // Blank px above every disk block but the first: top of its "X: model" row box minus bottom of the row box before it.
+    private static List<double> DiskBlanks(Window window, DependencyObject card)
+    {
+        var rows = Descendants<TextBlock>(card)
+            .Where(t => (t.Tag as string) == NumberTag)
+            .Select(t => (Grid)VisualTreeHelper.GetParent(t))
+            .Select(g => (Rect: RectIn(window, g), Starts: Descendants<TextBlock>(g).Any(t => Regex.IsMatch(t.Text, "^[A-Z]: "))))
+            .OrderBy(r => r.Rect.Top)
+            .ToList();
+        return Enumerable.Range(1, rows.Count - 1)
+            .Where(i => rows[i].Starts)
+            .Select(i => Round05(rows[i].Rect.Top - rows[i - 1].Rect.Bottom))
+            .ToList();
     }
 
     private static void AssertNoPageScroll(Snapshot snap, string label)
@@ -262,6 +287,9 @@ public class S25cSysInfoDensityTests
     private static double DerivedBar(double pitch) => pitch >= 27 ? 6 : 4;
 
     private static double DerivedFont(double pitch) => pitch >= 26 ? 15 : pitch >= 24 ? 14 : 13;
+
+    private static double DerivedLine(double pitch) =>
+        Math.Min(DerivedFont(pitch) == 15 ? 22 : DerivedFont(pitch) == 14 ? 20 : 18, pitch - DerivedBar(pitch));
 
     private static double DerivedGap(double pitch) => pitch >= 28 ? 8 : pitch >= 24 ? 6 : 4;
 

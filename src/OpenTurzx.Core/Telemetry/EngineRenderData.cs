@@ -6,7 +6,7 @@ using OpenTurzx.Core.Render;
 
 namespace OpenTurzx.Core.Telemetry;
 
-// S03 render data over the S06 engine (RED stub).
+// S03 render data over the S06 engine.
 // Key convention: "name" for sub "", "name|sub" otherwise. GetHistory reads up to 512 newest samples.
 public sealed class EngineRenderData : IRenderData
 {

@@ -123,7 +123,7 @@ public class E09AddChartE2ETests
             Assert.Equal(n0 + 1, Count(ui, w));
             var chart = TopChart(ui, w);
             Assert.Equal("chart", chart.Kind);
-            Assert.Equal("chart", LayerKind(ui, w));
+            Assert.Equal(EditorE2EKit.KindName(ui, w, "chart"), LayerKind(ui, w));
             Assert.Equal(new[] { chart.Id }, ui.Invoke(() => w.Document!.Selection.Ids.ToArray()));
             Assert.Equal(d0 + 1, UndoDepth(ui, w));
             Assert.Equal("CPUCLOCK_G", chart.Binding?.Key);
@@ -166,12 +166,13 @@ public class E09AddChartE2ETests
         {
             AddChart(ui, w);
             var side = Side(ui, w);
-            Assert.Equal(new[] { "left", "right" }, side.Entries);
-            Assert.Equal("left", side.Selected);
+            var (left, right) = ui.Invoke(() => (w.Loc!.Get("edt.val.newestside.left"), w.Loc!.Get("edt.val.newestside.right")));
+            Assert.Equal(new[] { left, right }, side.Entries);
+            Assert.Equal(left, side.Selected);
             int d0 = UndoDepth(ui, w);
             SelectSide(ui, w, 1);
             Assert.Equal("right", TopChart(ui, w).NewestSide);
-            Assert.Equal("right", Side(ui, w).Selected);
+            Assert.Equal(right, Side(ui, w).Selected);
             Assert.Equal(d0 + 1, UndoDepth(ui, w));
         }
         finally { EditorE2EKit.CloseAll(ui, opener, w); }
@@ -212,7 +213,7 @@ public class E09AddChartE2ETests
                 Assert.Equal(before.FillColor, after.FillColor, ignoreCase: true);
                 Assert.Equal(before.BorderColor, after.BorderColor, ignoreCase: true);
                 Assert.Equal((before.LineWidth, before.BorderWidth), (after.LineWidth, after.BorderWidth));
-                Assert.Equal("chart", LayerKind(ui, w2));
+                Assert.Equal(EditorE2EKit.KindName(ui, w2, "chart"), LayerKind(ui, w2));
             }
             finally { EditorE2EKit.CloseAll(ui, null, w2); }
         }

@@ -17,6 +17,10 @@ public interface IDeviceFileOps
     // Names in device order; empty on empty reply or failed connect.
     Task<IReadOnlyList<string>> ListAsync(string id, string root);
     Task<bool> UploadAsync(string id, string root, string localPath);
+    // Null = unknown: no such query on this link, or it failed.
+    Task<DeviceFit?> QueryFitAsync(string id, string root, string localPath) => Task.FromResult<DeviceFit?>(null);
+    // allowPurge = the user agreed that videos may be deleted to make room.
+    Task<bool> UploadAsync(string id, string root, string localPath, bool allowPurge) => UploadAsync(id, root, localPath);
     Task<bool> DeleteAsync(string id, string root, string name);
     Task<bool> PlayAsync(string id, string root, string name);
     Task StopAsync(string id);
@@ -36,6 +40,26 @@ public interface IDeviceFilePicker
 public interface IImageFitter
 {
     string? FitToPanel(string localPath, int w, int h);
+}
+
+// One file operation per panel, shared by all view models of that panel.
+public sealed class DevicePanelBusy
+{
+    private readonly HashSet<string> _ids = new();
+    public event Action<string>? Changed;
+    public bool IsBusy(string id) => _ids.Contains(id);
+
+    public bool TryEnter(string id)
+    {
+        if (!_ids.Add(id)) return false;
+        Changed?.Invoke(id);
+        return true;
+    }
+
+    public void Exit(string id)
+    {
+        if (_ids.Remove(id)) Changed?.Invoke(id);
+    }
 }
 
 // S20 device sub-page "Zarizeni". Strings are lang keys (dev.sub.*); the view localizes them.
@@ -64,7 +88,8 @@ public sealed class DeviceSubPageViewModel : INotifyPropertyChanged
     private DeviceSettingsDto _settings;
     private DeviceStorage? _storage;
     private bool _attached;
-    private bool _busy;
+    private bool _detached;
+    private readonly DevicePanelBusy _panelBusy;
     private int _rootIndex = -1;
     private int _startMode;
     private int _sleepMinutes;
@@ -76,7 +101,7 @@ public sealed class DeviceSubPageViewModel : INotifyPropertyChanged
     public DeviceSubPageViewModel(DeviceInfo info, IDeviceSource devices, IDeviceSettingsStore store, ILiveDeviceSink sink,
         IDeviceFileOps ops, IDeviceFilePicker picker, IDialogService dialogs, Func<string, string>? text = null,
         IDeviceThemeLists? themeLists = null, IImageFitter? fitter = null,
-        IVideoToolHost? videoHost = null)
+        IVideoToolHost? videoHost = null, DevicePanelBusy? busy = null)
     {
         _id = info.Id;
         _devices = devices;
@@ -101,6 +126,8 @@ public sealed class DeviceSubPageViewModel : INotifyPropertyChanged
         _sleepMinutes = _settings.SleepDelayMin;
         _flip = _settings.Flip != 0;
         devices.Changed += OnDevicesChanged;
+        _panelBusy = busy ?? new();
+        _panelBusy.Changed += OnPanelBusyChanged;
         RefreshStorageCommand = new DelegateCommand(() => _ = RefreshStorageAsync(), () => FileOpsEnabled);
         RestartCommand = new DelegateCommand(() => _ = RestartAsync(), () => RestartEnabled);
         SaveCommand = new DelegateCommand(Save);
@@ -128,7 +155,7 @@ public sealed class DeviceSubPageViewModel : INotifyPropertyChanged
     public System.Windows.Input.ICommand ClearCacheCommand { get; }
 
     // A running theme does NOT disable the page (S20 sec 3); only no device or a running device operation does.
-    public bool ActionsEnabled => _attached && !_busy;
+    public bool ActionsEnabled => _attached && !_detached && !_panelBusy.IsBusy(_id);
     public bool FileOpsEnabled => ActionsEnabled && _ops.IsSupported(_id);
     // These send a device stop or reboot, which would kill a running theme.
     public bool WriteOpsEnabled => FileOpsEnabled && !_sink.IsRunning(_id);
@@ -261,7 +288,15 @@ public sealed class DeviceSubPageViewModel : INotifyPropertyChanged
             {
                 var file = image ? FitImage(path) : await Task.Run(() => ConvertVideo(path));
                 copy = file != path ? file : null;
-                if (file is null || !await _ops.UploadAsync(_id, root, file)) { await ShowNoticeAsync("dev.sub.err.upload"); return; }
+                if (file is null) { await ShowNoticeAsync("dev.sub.err.upload"); return; }
+                var fit = await _ops.QueryFitAsync(_id, root, file);
+                if (fit == DeviceFit.NoRoom) { await ShowNoticeAsync("dev.sub.err.noroom"); return; }
+                if (fit == DeviceFit.FitsAfterPurge)
+                {
+                    var yes = await _dialogs.ConfirmAsync(new ConfirmRequest("Dlg.Confirm", "dev.sub.purge.title", "dev.sub.purge.msg", DialogButton.Cancel, "dlg.btn.yes", "dlg.btn.no"));
+                    if (!yes || !_attached || _detached || _sink.IsRunning(_id)) return; // device left or theme started while the dialog was open
+                }
+                if (!await _ops.UploadAsync(_id, root, file, fit == DeviceFit.FitsAfterPurge)) { await ShowNoticeAsync("dev.sub.err.upload"); return; }
                 await LoadFilesAsync();
             }
             catch (Exception)
@@ -342,7 +377,7 @@ public sealed class DeviceSubPageViewModel : INotifyPropertyChanged
         if (!yes || !WriteOpsEnabled) return;
         await RunAsync(async () =>
         {
-            await _ops.DeleteAsync(_id, root, name);
+            if (!await _ops.DeleteAsync(_id, root, name)) { await ShowNoticeAsync("dev.sub.err.delete"); return; }
             await LoadFilesAsync();
         });
     }
@@ -380,14 +415,22 @@ public sealed class DeviceSubPageViewModel : INotifyPropertyChanged
     // All page controls are disabled while a device operation runs, also on failure.
     private async Task RunAsync(Func<Task> op)
     {
-        _busy = true;
-        Raise(nameof(ActionsEnabled), nameof(FileOpsEnabled), nameof(WriteOpsEnabled), nameof(RestartEnabled));
+        if (!_panelBusy.TryEnter(_id)) return;
         try { await op(); }
-        finally
-        {
-            _busy = false;
-            Raise(nameof(ActionsEnabled), nameof(FileOpsEnabled), nameof(WriteOpsEnabled), nameof(RestartEnabled));
-        }
+        finally { _panelBusy.Exit(_id); }
+    }
+
+    private void OnPanelBusyChanged(string id)
+    {
+        if (id == _id) RaiseEnabled();
+    }
+
+    // Command-bound buttons also need CanExecuteChanged, or a page opened while busy stays disabled.
+    private void RaiseEnabled()
+    {
+        Raise(nameof(ActionsEnabled), nameof(FileOpsEnabled), nameof(WriteOpsEnabled), nameof(RestartEnabled));
+        foreach (var command in new[] { RefreshStorageCommand, RestartCommand, ReloadCommand, UploadCommand, DeleteCommand, PlayCommand, StopCommand, ClearCacheCommand })
+            ((DelegateCommand)command).RaiseCanExecuteChanged();
     }
 
     private string Line(string key, long bytes) => _text(key) + ":" + Size(bytes);
@@ -401,6 +444,25 @@ public sealed class DeviceSubPageViewModel : INotifyPropertyChanged
     internal static bool IsFamily207(string? name) => name?.Contains("207", StringComparison.Ordinal) == true;
 
     private static bool IsAttached(DeviceInfo i) => i.State is not (DeviceConnectionState.Off or DeviceConnectionState.Disconnected);
+
+    // A closed page stops listening; _attached is kept so Attach can still report a device that left meanwhile.
+    public void Detach()
+    {
+        if (_detached) return;
+        _detached = true;
+        _devices.Changed -= OnDevicesChanged;
+        _panelBusy.Changed -= OnPanelBusyChanged;
+    }
+
+    public void Attach()
+    {
+        if (!_detached) return;
+        _detached = false;
+        _devices.Changed += OnDevicesChanged;
+        _panelBusy.Changed += OnPanelBusyChanged;
+        RaiseEnabled();
+        OnDevicesChanged(this, EventArgs.Empty);
+    }
 
     private void OnDevicesChanged(object? sender, EventArgs e)
     {

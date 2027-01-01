@@ -63,6 +63,12 @@ public sealed class SerialPortAdapter : ISerialPort, IDisposable
             _port = port;
             return true;
         }
+        catch (UnauthorizedAccessException)
+        {
+            // Busy port: let the caller map it to Busy instead of restarting USB.
+            try { port?.Dispose(); } catch (Exception) { }
+            throw;
+        }
         catch (Exception)
         {
             try { port?.Dispose(); } catch (Exception) { }

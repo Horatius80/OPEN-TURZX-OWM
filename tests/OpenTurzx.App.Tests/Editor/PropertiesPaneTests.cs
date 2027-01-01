@@ -30,10 +30,10 @@ public class PropertiesPaneTests
     // 6.1 kind-specific rows in display order (common x, y, W, H excluded). Our kinds only.
     public static IEnumerable<object[]> KindFieldOrder() => new[]
     {
-        new object[] { "ring", "thickness|startAngle|sweep|segments.arc|segments.gap|roundCaps|segments|reverse|trackVisible|border" },
-        new object[] { "bar", "direction|cornerRadius|borderWidth|knobSize|segments.length|segments.gap|segments|gradient|trackVisible|trackFilled" },
-        new object[] { "chart", "borderWidth|binding.max|newestSide" },
-        new object[] { "hand", "pivotX|pivotY|startAngle|sweep|part|anchorX|anchorY|smooth" },
+        new object[] { "ring", "thickness|startAngle|sweep|segments.arc|segments.gap|roundCaps|segments|gradient|thresholds|reverse|trackVisible|border|binding.max" },
+        new object[] { "bar", "direction|cornerRadius|borderWidth|knobSize|segments.length|segments.gap|segments|gradient|thresholds|trackVisible|trackFilled|binding.max" },
+        new object[] { "chart", "borderWidth|newestSide|binding.max" },
+        new object[] { "hand", "pivotX|pivotY|startAngle|sweep|part|anchorX|anchorY|smooth|binding.max" },
     };
 
     [Theory]
@@ -242,8 +242,15 @@ public class PropertiesPaneTests
         var (window, _, _) = ShowSelected(ui, "ring");
         ui.Invoke(() =>
         {
+            // Two steps: the category first, then the value of that category.
+            var category = Assert.IsType<ComboBox>(Find(window, "Edt.Binding.Category"));
+            Assert.True(category.IsEnabled, "Category must be enabled for one selected element.");
+            Assert.False(Assert.IsType<ComboBox>(Find(window, "Edt.Binding.Pick")).IsEnabled, "No category: nothing to pick.");
+            category.SelectedIndex = 1;
+            window.UpdateLayout();
             var pick = Assert.IsType<ComboBox>(Find(window, "Edt.Binding.Pick"));
-            Assert.True(pick.IsEnabled, "Binding picker must be enabled for one selected element.");
+            Assert.True(pick.IsEnabled, "Binding picker must be enabled once a category is chosen.");
+            Assert.True(pick.Items.Count > 0);
             return true;
         });
     }
@@ -939,7 +946,7 @@ public class PropertiesPaneTests
             var apply = typeof(EditorWindow).GetMethod("ApplyLanguage", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
             List<string>? firstIds = null;
             var tags = ShippedTags();
-            Assert.Equal(10, tags.Length);
+            Assert.Equal(13, tags.Length);
             foreach (var lang in tags)
             {
                 var loc = LoadLang(lang);
@@ -956,11 +963,11 @@ public class PropertiesPaneTests
                     var id = CollectPropIds(row).First();
                     var expected = Translated(loc, "edt.prop." + id);
                     Assert.True(expected == label.Text, $"{lang} {kind}: {id} shows '{label.Text}', want '{expected}'");
-                    Assert.Equal(90, label.Width);
+                    Assert.Equal(100, label.Width);
                     Assert.Equal(TextWrapping.Wrap, label.TextWrapping);
                     var oneLine = new TextBlock { Text = "X", FontFamily = label.FontFamily, FontSize = label.FontSize };
                     oneLine.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
-                    label.Measure(new Size(90, double.PositiveInfinity));
+                    label.Measure(new Size(100, double.PositiveInfinity));
                     Assert.True(label.DesiredSize.Height <= 2 * oneLine.DesiredSize.Height + 0.5, $"{lang}: '{label.Text}' needs more than two lines");
                     var editor = Find(row, "Edt.Prop." + id)!;
                     Assert.True(expected == AutomationProperties.GetName(editor), $"{lang} {kind}: {id} name '{AutomationProperties.GetName(editor)}'");
@@ -1856,7 +1863,7 @@ public class PropertiesPaneTests
             double input = Mid("y") - Mid("x");
             // Pairs of adjacent rows with one-line labels; every check box row of this element is in at least one.
             foreach (var (above, below) in new[] { ("y", "visible"), ("visible", "rotation"), ("segments.gap", "roundCaps"),
-                ("roundCaps", "segments"), ("segments", "reverse"), ("reverse", "trackVisible"), ("trackVisible", "border") })
+                ("roundCaps", "segments"), ("segments", "gradient"), ("gradient", "thresholds"), ("thresholds", "reverse"), ("reverse", "trackVisible"), ("trackVisible", "border") })
             {
                 double pitch = Mid(below) - Mid(above);
                 Assert.True(Math.Abs(pitch - input) <= 1.0, $"{above} -> {below}: pitch {pitch}, input rows {input}");
@@ -1898,6 +1905,7 @@ public class PropertiesPaneTests
             var buttons = new[] { (Button)Find(window, "Edt.Assets.Import")!, (Button)Find(window, "Edt.Assets.RemoveUnused")!, swatch };
             foreach (var b in buttons)
             {
+                b.ApplyTemplate(); // the asset buttons sit in a collapsed panel and get no layout pass
                 var bd = b.Template.FindName("bd", b) as Border;
                 Assert.True(bd is not null, b.Name + ": no rounded border");
                 Assert.Equal(new CornerRadius(4), bd!.CornerRadius);

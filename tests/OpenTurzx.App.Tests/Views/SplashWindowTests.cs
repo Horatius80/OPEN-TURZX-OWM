@@ -180,7 +180,10 @@ public class SplashWindowTests
         {
             var texts = LayoutChecker.Descendants(window).OfType<TextBlock>().Select(t => t.Text).ToList();
             foreach (var expected in new[] { "TURZX", "Open", "OWM" }) Assert.Single(texts, t => t == expected);
-            Assert.Equal("v0.1.0", Text(window, "VersionText").Text);
+            string shown = Text(window, "VersionText").Text;
+            string built = System.Reflection.CustomAttributeExtensions.GetCustomAttribute<System.Reflection.AssemblyInformationalVersionAttribute>(window.GetType().Assembly)!.InformationalVersion;
+            Assert.Matches(@"^v\d+(\.\d+){2,3}$", shown);
+            Assert.Equal("v" + built.Split('+')[0], shown);
             return true;
         });
     }

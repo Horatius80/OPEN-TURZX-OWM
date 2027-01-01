@@ -27,6 +27,7 @@ public interface IAppSettingsStore
     string? Read(string key);
     void Write(string key, string value);
     int WriteCount { get; }
+    bool SaveIfPending() => true; // false: pending changes are not on disk
 }
 
 public enum FpsState { Running, Idle, Off, NeedsElevation, HelperUnavailable, Error }
@@ -93,7 +94,6 @@ public interface ISensorHelperLauncher
 public interface IThemeLibrary
 {
     IReadOnlyList<string> Themes { get; }
-    bool Delete(string name);
 
     // S09 sec 6.1/6.2, S08 sec 5.2-5.3. String parameters are opaque theme KEYS (Core theme id in the App adapter).
     string DisplayName(string key) => key;

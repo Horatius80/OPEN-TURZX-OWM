@@ -13,6 +13,7 @@ public sealed class DiskInfoProvider : ITelemetryProvider
 {
     private readonly IDiskVolumes _source;
     private Dictionary<char, string>? _cache;
+    private bool _readFailed;
 
     public DiskInfoProvider(IDiskVolumes source) => _source = source;
 
@@ -32,7 +33,15 @@ public sealed class DiskInfoProvider : ITelemetryProvider
             _cache ??= Build();
             return _cache.TryGetValue(letter, out var v) ? v : null;
         }
-        catch { return null; }
+        catch (Exception ex)
+        {
+            if (!_readFailed)
+            {
+                _readFailed = true;
+                System.Diagnostics.Trace.TraceWarning("disk.info unavailable: " + ex.GetType().Name);
+            }
+            return null;
+        }
     }
 
     private Dictionary<char, string> Build()

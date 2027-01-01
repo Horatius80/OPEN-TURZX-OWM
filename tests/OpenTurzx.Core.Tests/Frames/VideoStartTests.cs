@@ -165,7 +165,7 @@ public class VideoStartTests
         public Task<IReadOnlyList<string>?> ListAsync(string folder, CancellationToken ct) =>
             Task.FromResult<IReadOnlyList<string>?>(Array.Empty<string>());
 
-        public Task<bool> DeleteAsync(string path, CancellationToken ct) => Task.FromResult(false);
+        public Task<bool> DeleteAsync(string path, CancellationToken ct) { Record($"Delete:{path}"); return Task.FromResult(false); }
 
         public Task<long> SizeAsync(string path, CancellationToken ct)
         {
@@ -349,6 +349,31 @@ public class VideoStartTests
         Assert.Equal(0, CountPrefix(ops, "Size:"));
         Assert.Equal(0, CountPrefix(ops, "Upload:"));
         Assert.Equal(0, CountPrefix(ops, "Play:"));
+    }
+
+    // T1230: the automatic theme upload never deletes anything on a full panel.
+    [Fact]
+    public void VideoStart_FullPanel_NoDeleteOneLogLineOneUpload()
+    {
+        string dir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "t1230-log-" + Guid.NewGuid().ToString("N"));
+        var log = new OpenTurzx.Core.Logging.RollingLog(new OpenTurzx.Core.Logging.RollingLogOptions { Directory = dir });
+        try
+        {
+            var link = new FileLink { PanelName = NonWide, Kind = DeviceTransportKind.Serial, UploadReply = DeviceFileOutcome.NoRoom };
+            using var rig = new Rig(VideoDoc(), () => link, log: log);
+            string Text() => string.Concat(System.IO.Directory.GetFiles(dir).Select(System.IO.File.ReadAllText));
+            bool warned = rig.Pump(() => Text().Contains("video upload failed"));
+            bool retried = rig.Pump(() => CountPrefix(rig.File.Snapshot(), "Upload:") > 1, 1);
+            IReadOnlyList<string> ops = rig.File.Snapshot();
+
+            Assert.True(warned, "no warning: " + string.Join(",", ops));
+            Assert.False(retried, "upload retried: " + string.Join(",", ops));
+            Assert.Equal(1, CountPrefix(ops, "Upload:"));
+            Assert.Equal(0, CountPrefix(ops, "Delete:"));
+            Assert.Equal(0, CountPrefix(ops, "Play:"));
+            Assert.Equal(2, Text().Split("video upload failed").Length);
+        }
+        finally { log.Dispose(); try { System.IO.Directory.Delete(dir, true); } catch (System.IO.IOException) { } }
     }
 
     // RED seam: the resolver ctor param does not exist yet. Reflection only asserts existence.
@@ -785,8 +810,8 @@ public class VideoStartTests
         var counting = (IDeviceLink)controller.GetType()
             .GetField("_link", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(controller)!;
 
-        rig.Found.Clear();
-        rig.Rt.Advance(Rescan);
+        // T1215: a runtime remove retires the link (Open refused), so drop the session by a per-device stop.
+        Assert.True(rig.Mgr.SetRunState(Id, false));
         Assert.Equal(0, rig.Mgr.ActiveSessionCount);   // session really dropped before the reopen
 
         int opensBefore = CountPrefix(rig.File.Snapshot(), "open");

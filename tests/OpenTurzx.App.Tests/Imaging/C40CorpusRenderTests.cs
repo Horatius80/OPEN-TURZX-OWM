@@ -33,7 +33,8 @@ public sealed class C40CorpusRenderTests
 
     private sealed class C40Data : IRenderData
     {
-        public double? GetValue(string key) => 42.0;
+        // Fans run to thousands of rpm: 42 rpm of 8000 is less than one pixel of a bar.
+        public double? GetValue(string key) => key.Contains("FAN", StringComparison.Ordinal) ? 3360.0 : 42.0;
         public IReadOnlyList<double> GetHistory(string key) => new double[] { 10, 20, 30, 40, 50 };
     }
 
@@ -92,19 +93,24 @@ public sealed class C40CorpusRenderTests
                 continue;
             }
 
+            // Over a video the app sends a transparent overlay, so black text is visible there although it equals the
+            // theme background; draw such themes the same way.
+            bool overVideo = visible.Any(e => e is OpenVideoElement);
+            Bgra32Image Draw() => overVideo ? renderer.RenderOverlay(doc, data, Now) : renderer.Render(doc, data, Now);
+
             var original = doc.Elements.Select(e => e.Visible).ToArray();
             try
             {
                 // Blank frame: nothing visible, so every pixel is the theme background.
                 foreach (OpenElement e in doc.Elements) e.Visible = false;
-                uint bg = renderer.Render(doc, data, Now).Pixels[0];
+                uint bg = Draw().Pixels[0];
 
                 var ctx = new RenderGeometryContext(text, data, Now, decoder, doc.Assets);
                 var themeFails = new List<string>();
                 // Metric (C40 triage h1-h3, p): drawn = pixels changed versus a render WITHOUT the element,
                 // both renders at the document's original visibility. Not versus the background colour.
                 for (int i = 0; i < original.Length; i++) doc.Elements[i].Visible = original[i];
-                Bgra32Image full = renderer.Render(doc, data, Now);
+                Bgra32Image full = Draw();
                 for (int ti = 0; ti < doc.Elements.Count; ti++)
                 {
                     OpenElement target = doc.Elements[ti];
@@ -119,9 +125,12 @@ public sealed class C40CorpusRenderTests
                         excluded.Add(name + " H2 outside-canvas " + label + " box=(" + bx + "," + by + " " + bw + "x" + bh + ") canvas=" + full.Width + "x" + full.Height);
                         continue;
                     }
+                    // The box of a hand is only a small placeholder around its pivot, so a picture that does not
+                    // cross the pivot lies outside it: measure the whole canvas.
+                    if (target is OpenHandElement) { x0 = 0; y0 = 0; x1 = full.Width; y1 = full.Height; }
                     target.Visible = false;
                     Bgra32Image without;
-                    try { without = renderer.Render(doc, data, Now); }
+                    try { without = Draw(); }
                     finally { target.Visible = original[ti]; }
                     int drawn = 0;
                     for (int y = y0; y < y1; y++)
@@ -130,7 +139,7 @@ public sealed class C40CorpusRenderTests
                     if (drawn > 0) continue;
                     // Zero changed pixels: H1 if the element alone paints only the background colour (e.g. opaque black over black).
                     foreach (OpenElement e in doc.Elements) e.Visible = ReferenceEquals(e, target);
-                    Bgra32Image solo = renderer.Render(doc, data, Now);
+                    Bgra32Image solo = Draw();
                     for (int i = 0; i < original.Length; i++) doc.Elements[i].Visible = original[i];
                     bool soloIsBg = true;
                     for (int y = y0; y < y1 && soloIsBg; y++)
@@ -142,7 +151,7 @@ public sealed class C40CorpusRenderTests
                         themeFails.Add(label + ": 0 px changed vs element-free render box=(" + bx + "," + by + " " + bw + "x" + bh + ") solo-bg=" + soloIsBg + " ");
                 }
                 foreach (OpenElement e in doc.Elements) e.Visible = original[doc.Elements.ToList().IndexOf(e)];
-                Bgra32Image frame = renderer.Render(doc, data, Now);
+                Bgra32Image frame = Draw();
                 int changed = frame.Pixels.Count(p => p != bg);
                 double ratio = (double)changed / frame.Pixels.Length;
                 if (ratio < 0.01) themeFails.Add("theme non-background " + ratio.ToString("P2") + " < 1%");

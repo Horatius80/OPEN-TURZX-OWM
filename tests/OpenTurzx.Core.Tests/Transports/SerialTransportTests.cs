@@ -43,6 +43,7 @@ public class SerialTransportTests
         public Queue<byte[]> Replies { get; } = new();
         public SerialPortSettings? OpenedWith { get; private set; }
         public int ReadCount { get; private set; }
+        public long Now { get; private set; } // fake clock, advanced by each counted read
 
         // T798: optional hook run inside Write before the record is appended; lets a test widen the
         // interleaving window between two concurrent writers on the same port.
@@ -51,6 +52,7 @@ public class SerialTransportTests
 
         public bool Open(SerialPortSettings settings)
         {
+            if (DenyOpen) throw new UnauthorizedAccessException();
             OpenedWith = settings;
             _closed = false;
             _trace.Add($"{_name}:open");
@@ -61,6 +63,7 @@ public class SerialTransportTests
         public Action? OnClose { get; set; }
         public bool FailWhenClosed { get; set; }
         public int FailNextWrites { get; set; }
+        public bool DenyOpen { get; set; } // another program holds the port
         private volatile bool _closed;
 
         public void Close()
@@ -92,6 +95,7 @@ public class SerialTransportTests
             // T967: the 50 ms drain finds nothing pending; scripted replies arrive only after the command.
             if (timeoutMs == 50) return Array.Empty<byte>();
             ReadCount++;
+            Now += timeoutMs;
             _trace.Add($"{_name}:read");
             return Replies.Count > 0 ? Replies.Dequeue() : Array.Empty<byte>();
         }
@@ -143,7 +147,10 @@ public class SerialTransportTests
             Companion = new FakePort("companion", Trace);
             Delay = new FakeDelay(Trace);
             Restarter = new FakeRestarter(Trace);
-            Transport = new SerialTransport(Port, Companion, Delay, Restarter, new FrameDeviceSettings(SleepMode: false));
+            Transport = new SerialTransport(Port, Companion, Delay, Restarter, new FrameDeviceSettings(SleepMode: false))
+            {
+                Clock = () => Port.Now,
+            };
         }
 
         public List<string> Trace { get; }
@@ -1157,6 +1164,7 @@ public class SerialTransportTests
             Transport = new SerialTransport(Port, new FakePort("companion", Trace), new FakeDelay(Trace), new FakeRestarter(Trace), new FrameDeviceSettings(SleepMode: false))
             {
                 Log = withLog ? _log : null,
+                Clock = () => Port.Now,
             };
         }
 
@@ -1574,6 +1582,19 @@ public class SerialTransportTests
         rig.Transport.Close();
         Assert.Empty(rig.Port.Writes);
         Assert.Equal(new[] { "port:close", "port:close" }, rig.Trace);
+    }
+
+    [Theory]
+    [InlineData(FrameDecisionKind.Full)]
+    [InlineData(FrameDecisionKind.Delta)]
+    public void SerialTransport_ReopenDenied_SendFailsWithoutThrowing(FrameDecisionKind kind)
+    {
+        var rig = new Rig();
+        rig.Port.Replies.Enqueue(Text("chs_5inch.dev1_rom1.90"));
+        Assert.True(rig.Transport.Open());
+        rig.Port.FailNextWrites = 1;
+        rig.Port.DenyOpen = true;
+        Assert.False(rig.Transport.Send(kind, new byte[500]));
     }
 
     [Fact]

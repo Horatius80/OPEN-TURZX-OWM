@@ -63,7 +63,7 @@
           </div>
           <div class="step-tile">
             <b>Dole — Stavový řádek</b>
-            <span>Přiblížení plátna, rozlišení motivu, vybraný prvek a rychlá obnova změn.</span>
+            <span>Přiblížení plátna, rozlišení motivu, vybraný prvek, přepínač jazyka a rychlá obnova změn.</span>
           </div>
         </div>
       </section>
@@ -77,7 +77,7 @@
         <table class="mini-table">
           <thead><tr><th>Skupina</th><th>Tlačítka a funkce</th></tr></thead>
           <tbody>
-            <tr><td><strong>Soubor &amp; displej</strong></td><td><em>Nový</em>, <em>Otevřít</em>, <em>Uložit</em> / <em>Uložit jako</em> (<code>.otheme</code>), <strong>Použít</strong> (okamžitě odešle motiv na displej), <em>Exportovat</em> (<code>.turtheme</code>).</td></tr>
+            <tr><td><strong>Soubor &amp; displej</strong></td><td><em>Nový</em>, <em>Otevřít</em>, <em>Uložit</em> / <em>Uložit jako</em> (<code>.openturzx</code>), <strong>Použít</strong> (okamžitě odešle motiv na displej), <em>Exportovat</em> (<code>.turtheme</code>).</td></tr>
             <tr><td><strong>Historie &amp; pohled</strong></td><td><em>Zpět / Vpřed</em>, přiblížení <code>− / +</code>, <em>Přizpůsobit</em> oknu, <code>100%</code>.</td></tr>
             <tr><td><strong>Simulace</strong></td><td><strong>Ukázková data</strong> (otevře posuvníky hodnot) a <strong>Náhled</strong> (simulace živého chodu).</td></tr>
             <tr><td><strong>Tvorba prvků</strong></td><td><em>Zarovnat</em> (vybrané objekty), <strong>Přidat</strong> (Text, Pruh, Kruhový graf, Graf, Obrázek, Počasí / 3denní předpověď / Fáze měsíce), <em>Orientace</em> (na šířku / na výšku), <em>Pozadí</em> (obrázek / video).</td></tr>
@@ -90,7 +90,7 @@
         <div class="split-visual narrow-img">
           <div>
             <ul class="clean-list">
-              <li><strong>Pořadí vykreslování:</strong> horní vrstva v seznamu se kreslí <em>nad</em> spodní. Standardní 3 vrstvy jsou <strong>Texty a data</strong> (nahoře), <strong>Grafika</strong> (uprostřed) a <strong>Pozadí</strong> (nejhlouběji).</li>
+              <li><strong>Pořadí vykreslování:</strong> vrstva výše v seznamu se kreslí přes vrstvy pod ní. Vrstva <strong>Pozadí</strong> je vždy dole a nad ní mohou být nejvýše 3 další vrstvy (např. <strong>Texty a data</strong> a <strong>Grafika</strong>).</li>
               <li><strong>Tlačítko <code>+ Vrstva</code>:</strong> přidá vlastní vrstvu; prvek přetáhnete do jiné vrstvy myší.</li>
               <li><strong>Ikona zámku (🔒):</strong> zamkne jednotlivý objekt nebo celou vrstvu — nelze jej nechtěně posunout, upravit ani označit při skupinovém výběru.</li>
               <li><strong>Ikona oka (👁️):</strong> dočasně skryje vybraný prvek nebo celou vrstvu pro přehlednější práci.</li>
@@ -110,7 +110,7 @@
           <div>
             <ul class="clean-list">
               <li><strong>Přechod (Gradient):</strong> po zaškrtnutí volby <em>Přechod</em> se zobrazí <strong>Barva výplně</strong>, <strong>Barva přechodu</strong> a živý barevný proužek náhledu.</li>
-              <li><strong>Analogové ručičkové ukazatele (<code>needle</code>):</strong> 12 vestavěných vektorových stylů (klasický tachometr, sportovní, moderní tenká, technický přístroj, sci-fi/fantasy a 4 plovoucí ukazatele vč. obdélníku s poměrem stran) + vlastní PNG, volitelný ciferník (4 pozadí, 4 styly stupnic s 10 % / 5 % dílky), sdílené prahy pro ručičku i stupnici a 100 % synchronizace s <code>Ring</code>.</li>
+              <li><strong>Ručičkové ukazatele (<code>needle</code>):</strong> 12 vestavěných stylů ručiček a vlastní PNG, volitelný ciferník (4 pozadí, 4 styly stupnice). Ručička i stupnice používají stejné barevné prahy.</li>
               <li><strong>Dynamické barevné prahy (<code>Thresholds</code>):</strong> u ručiček, pruhů a kruhových ukazatelů lze zapnout automatickou změnu barvy podle zaplnění (<em>Normální → Varování → Kritické</em>, např. 70 % / 85 %) se živým třízónovým náhledem.</li>
               <li><strong>Dílky &amp; Podklad:</strong> pruhy a kruhové ukazatele lze rozdělit na dílky (<em>Délka dílku</em>, <em>Mezera dílků</em>) nebo podbarvit pozadím ukazatele.</li>
               <li><strong>Dvoustupňová datová vazba &amp; <code>MAX hodnota</code>:</strong>
@@ -120,7 +120,7 @@
                 </ol>
               </li>
               <li><strong>Vlastní formát <code>{token}</code>:</strong> u textových prvků počasí můžete kombinovat 21 tokenů (např. <code>{temp}</code>, <code>{feelsLabel}: {feels}</code>, <code>{humidity}</code>, <code>{pressure}</code>, <code>{aqi}</code>, <code>{moon}</code>, <code>{moonIllum}</code>) — token <code>{feelsLabel}</code> se automaticky překládá podle zvoleného jazyka rozhraní.</li>
-              <li><strong>Pouze dostupný HW:</strong> editor nabízí jen senzory skutečně přítomné ve vašem počítači.</li>
+              <li>Nabídka senzorů obsahuje jen ty, které váš počítač skutečně poskytuje.</li>
             </ul>
           </div>
           <figure class="shot">
@@ -171,10 +171,11 @@
             <tr><td><kbd>Ctrl</kbd> + <kbd>Z</kbd> / <kbd>Ctrl</kbd> + <kbd>Y</kbd></td><td>Zpět / Vpřed</td></tr>
             <tr><td><kbd>Šipky</kbd> / <kbd>Shift</kbd> + <kbd>Šipky</kbd></td><td>Posun vybraného prvku o <code>1 px</code> / <code>10 px</code></td></tr>
             <tr><td><kbd>Delete</kbd></td><td>Smazat vybraný odemčený prvek</td></tr>
-            <tr><td><kbd>Ctrl</kbd> + <kbd>C</kbd> / <kbd>Ctrl</kbd> + <kbd>V</kbd></td><td>Duplikovat prvek včetně stylu a vazby</td></tr>
+            <tr><td><kbd>Ctrl</kbd> + <kbd>C</kbd> / <kbd>Ctrl</kbd> + <kbd>V</kbd></td><td>Zkopírovat / vložit prvek</td></tr>
+            <tr><td><kbd>Ctrl</kbd> + <kbd>D</kbd></td><td>Duplikovat prvek</td></tr>
           </tbody>
         </table>
-        <div class="tip"><strong>Uložení a export:</strong> Nativní motivy editoru i aplikace se ukládají a exportují jednotně jako jeden soubor <code>.openturzx</code> (import podporuje zpětně i <code>.otheme</code>, <code>.zip</code> a <code>.turtheme</code>). Tlačítkem <strong>Exportovat</strong> v editoru převedete motiv do formátu <code>.turtheme</code> pro originální aplikaci TURZX — před exportem zobrazí editor přehledný <strong>potvrzovací dialog</strong> se seznamem funkcí (např. ručičkové ukazatele, barevné prahy, 3denní předpověď, fáze měsíce), které formát <code>.turtheme</code> nepodporuje.</div>
+        <div class="tip"><strong>Uložení a export:</strong> Motivy se ukládají i exportují jako jeden soubor <code>.openturzx</code>; importovat lze i soubory <code>.otheme</code>, <code>.zip</code> a <code>.turtheme</code>. Tlačítkem <strong>Exportovat</strong> v editoru převedete motiv do formátu <code>.turtheme</code> pro originální aplikaci TURZX — před exportem zobrazí editor přehledný <strong>potvrzovací dialog</strong> se seznamem funkcí (např. ručičkové ukazatele, barevné prahy, 3denní předpověď, fáze měsíce), které formát <code>.turtheme</code> nepodporuje.</div>
       </section>
     </main>
   </div>

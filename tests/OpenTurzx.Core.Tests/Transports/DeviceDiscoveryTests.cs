@@ -98,6 +98,44 @@ public class DeviceDiscoveryTests
         Assert.Equal("5&1A2B3C&0&2", c.Serial);
     }
 
+    // T1257: serial candidates carry the PnP instance id for scoped restart; Address stays the COM name.
+    [Fact]
+    public void Serial_candidate_carries_pnp_instance_id_and_keeps_address_as_port_name()
+    {
+        var result = Make(
+            serial: new[] { new SerialPortEntry("COM7", @"USB\VID_1D6B&PID_A068\5&1A2B3C&0&2") }).Scan();
+
+        var c = Assert.Single(result);
+        Assert.Equal("COM7", c.Address);
+        Assert.Equal(@"USB\VID_1D6B&PID_A068\5&1A2B3C&0&2", c.PnpInstanceId);
+    }
+
+    // T1257: an interface id (&MI_0x) is kept verbatim; no stripping or normalization.
+    [Fact]
+    public void Serial_candidate_keeps_mi_child_interface_id_verbatim()
+    {
+        var id = @"USB\VID_1D6B&PID_A068&MI_00\6&ABC&0&0000";
+        var result = Make(serial: new[] { new SerialPortEntry("COM9", id) }).Scan();
+
+        var c = Assert.Single(result);
+        Assert.Equal(id, c.PnpInstanceId);
+        Assert.Equal("6&ABC&0&0000", c.Serial);
+    }
+
+    // T1257: WCH/207/HID candidates have no PnP id (null); 5-arg constructions keep compiling.
+    [Fact]
+    public void Non_serial_candidates_carry_null_pnp_instance_id()
+    {
+        var wchPath = DevPath("USB", "VID_43A8&PID_0E61", "WCHSER01");
+        var hidPath = DevPath("HID", "VID_1A86&PID_AD11", "HIDSER03");
+
+        var usb = Assert.Single(Make(usb: new[] { new UsbDeviceEntry(wchPath, 0x43A8, 0x0E61) }).Scan());
+        var hid = Assert.Single(Make(hid: new[] { new HidEntry(hidPath, 0x1A86, 0xAD11) }).Scan());
+
+        Assert.Null(usb.PnpInstanceId);
+        Assert.Null(hid.PnpInstanceId);
+    }
+
     [Fact]
     public void Serial_candidate_takes_plain_instance_id_as_serial()
     {

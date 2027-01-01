@@ -20,6 +20,7 @@ public sealed class PreviewWindow : Window
     private const int Fps = 4; // owner: re-render at least every 250 ms (live clock) plus on every edit
     private readonly EditorDocument _doc;
     private readonly PreviewRenderer _renderer;
+    internal WpfTextRasterizer Text { get; } = new();
     private readonly TelemetrySampleSource _telemetry;
     private readonly Func<DateTime> _clock;
     private readonly Image _img = new() { Stretch = Stretch.Fill };
@@ -46,7 +47,7 @@ public sealed class PreviewWindow : Window
         _doc = document ?? throw new ArgumentNullException(nameof(document));
         _telemetry = telemetry ?? throw new ArgumentNullException(nameof(telemetry));
         _clock = clock ?? (() => DateTime.Now);
-        _renderer = new PreviewRenderer(new WicImageDecoder(), new WpfTextRasterizer()) { NetModeSource = () => NetUnitSource(), CultureSource = () => CultureSource() ?? System.Globalization.CultureInfo.CurrentCulture, WindNameSource = code => WindNameSource(code) };
+        _renderer = new PreviewRenderer(new WicImageDecoder(), Text) { NetModeSource = () => NetUnitSource(), CultureSource = () => CultureSource() ?? System.Globalization.CultureInfo.CurrentCulture, WindNameSource = code => WindNameSource(code) };
         Title = title ?? "Preview";
         ShowInTaskbar = false;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
@@ -61,7 +62,7 @@ public sealed class PreviewWindow : Window
         _timer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(1000.0 / Fps) };
         _timer.Tick += (_, _) => Refresh();
         Loaded += (_, _) => { Refresh(); _timer.Start(); };
-        Closed += (_, _) => { _closed = true; _timer.Stop(); _img.Source = null; };
+        Closed += (_, _) => { _closed = true; _timer.Stop(); _img.Source = null; Text.Dispose(); };
         // T986 (user decision 2026-12-25): shared dialog frame; onClose=null keeps old system-close semantics.
         Content = null;
         Content = new Border { Background = Brushes.Black, Child = _vb }; // letterbox stays black, as before the frame

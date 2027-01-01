@@ -78,7 +78,7 @@ public sealed class EditorWindowWindNameTests
         });
 
         Assert.Equal(expected, geometry);
-        Assert.Contains(expected + "2Level", text);
+        Assert.Contains(expected + "2" + loc.Get("data.weather.level.label"), text);
         Assert.Equal(wanted, canvas);
 
         UiNavigation.InvokeControl(ui, editor, "Edt.Tb.Data.Preview");

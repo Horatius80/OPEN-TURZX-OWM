@@ -177,19 +177,6 @@ public partial class InfoView : UserControl
         }
     }
 
-    private bool IsIn(DependencyObject d, int card)
-    {
-        for (DependencyObject? p = d; p is not null; p = LogicalTreeHelper.GetParent(p) ?? VisualTreeHelper.GetParent(p))
-        {
-            if (ReferenceEquals(p, Page.Children[card]))
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
     // S23 items 2-5: name spans the full header width, cap height == tag cap height, cap height == tag cap height - 2 px, line 1 baseline 32 s (ink cap top y 120 at 1140x800, as the approved crop).
     // Shrinks uniformly (floor 0.7 x full) when a line is too wide or line 2 would come within 4 px of the hero digit top; then ellipsis + tooltip.
     private const double UnitTopFix = -1;
@@ -250,26 +237,6 @@ public partial class InfoView : UserControl
                 yield return x;
             }
         }
-    }
-
-    private IEnumerable<TextBlock> HeroBlocks()
-    {
-        var found = new List<TextBlock>();
-        void Walk(DependencyObject d)
-        {
-            foreach (var c in LogicalTreeHelper.GetChildren(d).OfType<DependencyObject>())
-            {
-                if (c is TextBlock { Tag: "Hero" } t)
-                {
-                    found.Add(t);
-                }
-
-                Walk(c);
-            }
-        }
-
-        Walk(Page);
-        return found;
     }
 
     // Two shared-scale polylines; one point per history sample (null = 0).

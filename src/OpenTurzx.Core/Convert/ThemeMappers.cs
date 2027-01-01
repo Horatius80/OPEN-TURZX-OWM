@@ -834,7 +834,7 @@ internal static class OtToTurMapper
             if (el is not OpenDateTimeElement) subName ??= MapUtil.Str(MapUtil.Get(mdata, "SubName"));
         }
         if (el is OpenLabelElement { Binding: null } sl && typeName == "Text" && MapUtil.Get(mdata, "content") is JsonElement rawContent
-            && (MapUtil.Str(rawContent) ?? "") == sl.Text)
+            && (MapUtil.Str(rawContent) ?? MapUtil.Str(MapUtil.Get(mdata, "_Value")) ?? "") == sl.Text)
             content = MapUtil.Str(rawContent);
 
         return new TurthemeGraphItem

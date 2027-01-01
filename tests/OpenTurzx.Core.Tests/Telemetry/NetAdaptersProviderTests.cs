@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (c) Open-TURZX-OWM contributors
+using System;
 using System.Collections.Generic;
+using OpenTurzx.Core.Telemetry;
 using OpenTurzx.Core.Telemetry.Providers;
 using Xunit;
 
@@ -10,7 +12,7 @@ namespace OpenTurzx.Core.Tests.Telemetry;
 // Line = "name|description|bitsPerSecond" (CEO 2026-11-19). Empty part = unknown (description null/blank, speed 0).
 // bitsPerSecond = invariant integer bits/s; VM formats "2,5 Gb/s".
 // Excluded: down, loopback, tunnel, virtual. No up adapter -> null (row hidden).
-// Static: adapter list read once per provider lifetime. Fakes only, no hardware, headless.
+// The adapter list is read again at most every 5 s. Fakes only, no hardware, headless.
 public sealed class NetAdaptersProviderTests
 {
     private sealed class FakeAdapter : INetAdapter
@@ -41,15 +43,35 @@ public sealed class NetAdaptersProviderTests
     {
         public List<INetAdapter> Items { get; } = new();
         public int Reads { get; private set; }
+        public bool Throws { get; set; }
         public IReadOnlyList<INetAdapter> Adapters
         {
             get
             {
                 Reads++;
-                return Items;
+                return Throws ? throw new InvalidOperationException("adapter read failed") : Items;
             }
         }
     }
+
+    private sealed class FakeClock : ITimeSource
+    {
+        public long MonotonicMs { get; set; }
+    }
+
+    // Completes every read at once.
+    private sealed class InlineScheduler : IReadScheduler
+    {
+        private sealed record Ticket(object? Value) : IReadTicket
+        {
+            public bool IsCompleted => true;
+            public Exception? Fault => null;
+        }
+
+        public IReadTicket Start(ITelemetryProvider provider, string key, string sub) => new Ticket(provider.Read(key, sub));
+    }
+
+    private static FakeAdapter Up(string name) => new(name, name + " card", true, false, false, false, 1000000000L);
 
     private static (NetAdaptersProvider Provider, FakeAdapters Source) Make(params INetAdapter[] adapters)
     {
@@ -129,15 +151,82 @@ public sealed class NetAdaptersProviderTests
     }
 
     [Fact]
-    public void Read_ReadsAdaptersOnce_StaticPartsCached()
+    public void Read_ReadsAgainOnlyAfterFiveSeconds()
     {
-        var (provider, source) = Make(new FakeAdapter("Ethernet", "Intel(R) Ethernet Controller (3) I225-V", true, false, false, false, 2500000000L));
-
+        var clock = new FakeClock();
+        var source = new FakeAdapters();
+        source.Items.Add(Up("Ethernet"));
+        var provider = new NetAdaptersProvider(source, clock);
         var first = provider.Read("net.adapters", "");
-        var second = provider.Read("net.adapters", "");
 
-        Assert.Equal("Ethernet|Intel(R) Ethernet Controller (3) I225-V|2500000000||", first);
-        Assert.Equal(first, second);
+        source.Items.Add(Up("Wi-Fi"));
+        clock.MonotonicMs = 4999;
+        Assert.Equal(first, provider.Read("net.adapters", ""));
         Assert.Equal(1, source.Reads);
+
+        clock.MonotonicMs = 5000;
+        Assert.Equal("Ethernet|Ethernet card|1000000000||\nWi-Fi|Wi-Fi card|1000000000||", provider.Read("net.adapters", ""));
+        Assert.Equal(2, source.Reads);
+    }
+
+    [Fact]
+    public void Read_ReturnsEmptyText_WhenLastUpAdapterGoesDown()
+    {
+        var clock = new FakeClock();
+        var source = new FakeAdapters();
+        source.Items.Add(Up("Wi-Fi"));
+        var provider = new NetAdaptersProvider(source, clock);
+        provider.Read("net.adapters", "");
+
+        source.Items.Clear();
+        clock.MonotonicMs = 5000;
+
+        Assert.Equal(string.Empty, provider.Read("net.adapters", ""));
+    }
+
+    [Fact]
+    public void Read_KeepsLastList_WhenReadThrows()
+    {
+        var clock = new FakeClock();
+        var source = new FakeAdapters();
+        source.Items.Add(Up("Ethernet"));
+        var provider = new NetAdaptersProvider(source, clock);
+        var first = provider.Read("net.adapters", "");
+
+        source.Throws = true;
+        clock.MonotonicMs = 5000;
+
+        Assert.Equal(first, provider.Read("net.adapters", ""));
+        Assert.Equal(2, source.Reads);
+    }
+
+    [Fact]
+    public void Engine_PublishesNewAdapterAndRemovedAdapter_WithoutRestart()
+    {
+        var clock = new FakeClock();
+        var source = new FakeAdapters();
+        source.Items.Add(Up("Ethernet"));
+        using var engine = new TelemetryEngine(clock, new InlineScheduler(),
+            new ITelemetryProvider[] { new NetAdaptersProvider(source, clock) }, new TelemetryEngineOptions());
+        engine.SetDemand(new[] { new TelemetryBinding("net.adapters") });
+
+        void Run(int ms)
+        {
+            for (var t = 0; t < ms; t += 250)
+            {
+                clock.MonotonicMs += 250;
+                engine.Tick();
+            }
+        }
+
+        Run(1000);
+        source.Items.Add(Up("Wi-Fi"));
+        Run(6000);
+        Assert.Contains("Wi-Fi|", Assert.IsType<string>(engine.Get("net.adapters").Value));
+        Assert.InRange(source.Reads, 2, 3);
+
+        source.Items.Clear();
+        Run(6000);
+        Assert.Equal(string.Empty, engine.Get("net.adapters").Value);
     }
 }

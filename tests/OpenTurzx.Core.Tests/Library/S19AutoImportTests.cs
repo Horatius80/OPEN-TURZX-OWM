@@ -20,12 +20,6 @@ namespace OpenTurzx.Core.Tests.Library;
 // Headless: temp dirs and fake probes only; no real registry, processes or drives. RED until the API below exists.
 public sealed class S19AutoImportTests : IDisposable
 {
-    private sealed class FakeRecycleSink : IRecycleSink
-    {
-        public List<string> Recycled { get; } = new();
-        public void Recycle(string folderPath) => Recycled.Add(folderPath);
-    }
-
     private sealed class FakeLocator : IManufacturerThemeLocator
     {
         private readonly Func<IReadOnlyList<string>> _find;
@@ -46,7 +40,6 @@ public sealed class S19AutoImportTests : IDisposable
     private readonly string _root;
     private readonly string _src;
     private readonly string _settingsDir;
-    private readonly FakeRecycleSink _sink = new();
 
     public S19AutoImportTests()
     {
@@ -64,7 +57,7 @@ public sealed class S19AutoImportTests : IDisposable
         if (Directory.Exists(_base)) Directory.Delete(_base, recursive: true);
     }
 
-    private ThemeLibrary NewLibrary() => new(_root, _sink);
+    private ThemeLibrary NewLibrary() => new(_root);
 
     // Synthetic .turtheme bytes via the S04 NRBF builder (reflection, as in S19ThemeStorageTests). Name is embedded, so distinct names -> distinct hashes.
     private static byte[] ThemeBytes(string name)

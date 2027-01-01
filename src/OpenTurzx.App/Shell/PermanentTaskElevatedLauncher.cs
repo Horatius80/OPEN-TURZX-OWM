@@ -37,9 +37,11 @@ public sealed class PermanentTaskElevatedLauncher : IElevatedLauncher
                 if (r.Process is not null && r.Win32Error == 0) return r with { ViaTask = true };
             }
         }
-        catch (Exception ex) when (ex is COMException or InvalidOperationException or UnauthorizedAccessException)
+        catch (Exception ex) when (ex is COMException or InvalidOperationException or UnauthorizedAccessException
+            or ArgumentException or System.IO.FileNotFoundException)
         {
-            // task unavailable: fall through to runas
+            // task unavailable or its helper already gone: fall through to runas
+            System.Diagnostics.Trace.TraceWarning("helper task not used: " + ex.GetType().Name);
         }
         return _runas.Launch(request);
     }

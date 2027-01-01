@@ -82,12 +82,12 @@ public sealed class HelperProductionWiringPermanentTests : IDisposable
         Assert.Single(runas.Requests);
     }
 
-    // T283: cpu.temp / cpu.power bindings alone also demand the helper (one elevation, FanDemand on); PawnIO gate kept.
+    // T283: cpu.temp / cpu.power bindings alone switch the fan poll on. The helper itself starts once with the app, whatever the key.
     [Theory]
-    [InlineData("cpu.power", 1)]
-    [InlineData("cpu.temp", 1)]
-    [InlineData("cpu.load", 0)]
-    public void HelperDemandKeyBinding_RequestsElevationOnce_OtherKeysNone(string key, int expected)
+    [InlineData("cpu.power", true)]
+    [InlineData("cpu.temp", true)]
+    [InlineData("cpu.load", false)]
+    public void HelperDemandKeyBinding_RequestsElevationOnce_OnlyCpuSensorKeysDemandFans(string key, bool fans)
     {
         var runas = new WireLauncher(new ElevatedLaunchResult(new WireProcess(7777), 0));
         var hashes = new List<string>();
@@ -106,8 +106,8 @@ public sealed class HelperProductionWiringPermanentTests : IDisposable
         devices.DemandSink?.Invoke(new[] { new TelemetryBinding(key) });
         devices.DemandSink?.Invoke(new[] { new TelemetryBinding(key) });
 
-        Assert.Equal(expected, runas.Requests.Count);
-        Assert.Equal(expected == 1, ((HelperFpsClient)devices.FanSensors!).FanDemand);
+        Assert.Single(runas.Requests);
+        Assert.Equal(fans, ((HelperFpsClient)devices.FanSensors!).FanDemand);
     }
 
     // T977: a theme that binds only extra.* sensors must demand the fan poll (extras arrive only in it).
@@ -214,8 +214,9 @@ public sealed class HelperProductionWiringPermanentTests : IDisposable
 
         public void TickSeconds()
         {
+            // One second of time: every job runs as often as its period fits (helper and engine ticks are 250 ms).
             foreach (var t in _ticks.ToArray())
-                if (t.Period == TimeSpan.FromSeconds(1)) t.Tick();
+                for (var at = t.Period; at <= TimeSpan.FromSeconds(1); at += t.Period) t.Tick();
         }
 
         private sealed class Nop : IDisposable { public void Dispose() { } }

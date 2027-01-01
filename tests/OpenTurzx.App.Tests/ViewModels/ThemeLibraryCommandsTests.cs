@@ -207,7 +207,6 @@ internal sealed class FakeCommandLibrary : IThemeLibrary
     public List<string> ImportedPaths { get; } = new();
     public List<string> CopyImportPaths { get; } = new();
 
-    public bool Delete(string name) => _themes.Remove(name);
 
     public string Duplicate(string name)
     {

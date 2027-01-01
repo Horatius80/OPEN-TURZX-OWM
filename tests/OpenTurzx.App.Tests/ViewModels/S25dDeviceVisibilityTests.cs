@@ -199,7 +199,7 @@ public class S25dDeviceVisibilityTests
     {
         var model = NewModel();
 
-        Assert.True(model.ShowFanPlaceholders(new SysInfoDeviceCandidate[0], fanSensorsPresent: false));
+        Assert.True(model.ShowFanPlaceholders(fanSensorsPresent: false));
     }
 
     [Fact]
@@ -212,7 +212,7 @@ public class S25dDeviceVisibilityTests
             new SysInfoDeviceCandidate(StableDeviceIds.Fan("gpu"), "GPU FAN", IsActive: false, LiveValue: "0 RPM"),
         };
 
-        Assert.False(model.ShowFanPlaceholders(fans, fanSensorsPresent: true));
+        Assert.False(model.ShowFanPlaceholders(fanSensorsPresent: true));
     }
 
     // ---- 6. stable ids ----

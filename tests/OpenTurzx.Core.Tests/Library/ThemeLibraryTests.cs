@@ -17,19 +17,12 @@ using Xunit;
 
 namespace OpenTurzx.Core.Tests.Library;
 
-// S08 sec 7 acceptance tests A12-A15 (+ sec 5.2 archive rules, sec 5.2 (b) S05 convert + S03 load path). Headless: temp dir only.
+// S08 sec 7 acceptance tests A12-A14 (+ sec 5.2 archive rules, sec 5.2 (b) S05 convert + S03 load path). Headless: temp dir only.
 public sealed class ThemeLibraryTests : IDisposable
 {
-    private sealed class FakeRecycleSink : IRecycleSink
-    {
-        public List<string> Recycled { get; } = new();
-        public void Recycle(string folderPath) => Recycled.Add(folderPath);
-    }
-
     private readonly string _base;
     private readonly string _root;
     private readonly string _src;
-    private readonly FakeRecycleSink _sink = new();
 
     public ThemeLibraryTests()
     {
@@ -45,7 +38,7 @@ public sealed class ThemeLibraryTests : IDisposable
         if (Directory.Exists(_base)) Directory.Delete(_base, recursive: true);
     }
 
-    private ThemeLibrary NewLibrary(ImportLimits? limits = null) => new(_root, _sink, limits);
+    private ThemeLibrary NewLibrary(ImportLimits? limits = null) => new(_root, limits);
 
     // Synthetic manufacturer .turtheme bytes via the S04 NRBF builder of TurthemeReaderTests (reflection, as in TurthemeWriterTests).
     // Minimal valid 1x1 PNG; every synthetic bitmap is replaced with it so strict import accepts the fixture.
@@ -113,7 +106,7 @@ public sealed class ThemeLibraryTests : IDisposable
     {
         ThemeLibrary lib = NewLibrary();
         string id = ImportOne(lib, "Synthetic Loader");
-        string folder = Path.Combine(_root, id);
+        string folder = ThemeLibrary.ResolveFolder(_root, id);
         Assert.True(File.Exists(Path.Combine(folder, "theme.json")), "S05 converter output theme.json missing");
         OpenThemeDocument doc = OpenThemeLoader.LoadFolder(folder);
         Assert.Equal("Synthetic Loader", doc.Name);
@@ -125,7 +118,7 @@ public sealed class ThemeLibraryTests : IDisposable
     {
         ThemeLibrary lib = NewLibrary();
         string id = ImportOne(lib, "Synthetic Folder");
-        string folder = Path.Combine(_root, id);
+        string folder = ThemeLibrary.ResolveFolder(_root, id);
         byte[] raw = File.ReadAllBytes(Path.Combine(folder, "theme.json"));
         Assert.False(raw.Length >= 2 && raw[0] == (byte)'P' && raw[1] == (byte)'K', "theme.json holds zip bytes");
         JsonNode? node = JsonNode.Parse(raw);
@@ -245,52 +238,5 @@ public sealed class ThemeLibraryTests : IDisposable
         string zip = Path.Combine(_src, "size-bomb.openturzx");
         WriteZip(zip, ("theme.json", Encoding.UTF8.GetBytes("{}")), ("big.bin", new byte[2 * 1024 * 1024]));
         AssertArchiveRejected(zip, new ImportLimits(MaxTotalBytes: 1024 * 1024), ImportRejectReason.TotalSize);
-    }
-
-    // A15
-    [Fact]
-    public void A15_DeleteMovesThemeFolderToRecycleSink()
-    {
-        ThemeLibrary lib = NewLibrary();
-        string id = ImportOne(lib, "Synthetic Del");
-        string folder = Path.Combine(_root, id);
-        Assert.True(Directory.Exists(folder), "precondition: imported folder missing");
-
-        lib.Delete(id);
-
-        Assert.Single(_sink.Recycled);
-        Assert.Equal(Path.GetFullPath(folder), Path.GetFullPath(_sink.Recycled[0]));
-        Assert.False(Directory.Exists(folder));
-        Assert.Empty(lib.ThemeIds());
-    }
-
-    [Fact]
-    public void A15_DeleteActiveTheme_FallsBackToNone_OtherThemesUntouched()
-    {
-        ThemeLibrary lib = NewLibrary();
-        string a = ImportOne(lib, "Synthetic A");
-        string b = ImportOne(lib, "Synthetic B");
-        string c = ImportOne(lib, "Synthetic C");
-        lib.SetActive("dev-A", b);
-        Assert.Equal(b, lib.ActiveThemeOf("dev-A"));
-
-        lib.Delete(b);
-
-        Assert.Null(lib.ActiveThemeOf("dev-A"));
-        Assert.True(Directory.Exists(Path.Combine(_root, a)), "unrelated theme was touched");
-        Assert.True(Directory.Exists(Path.Combine(_root, c)), "unrelated theme was touched");
-    }
-
-    [Fact]
-    public void A15_DeleteActiveTheme_WithNoNext_FallsBackToNone()
-    {
-        ThemeLibrary lib = NewLibrary();
-        string a = ImportOne(lib, "Synthetic Only");
-        lib.SetActive("dev-A", a);
-        Assert.Equal(a, lib.ActiveThemeOf("dev-A"));
-
-        lib.Delete(a);
-
-        Assert.Null(lib.ActiveThemeOf("dev-A"));
     }
 }

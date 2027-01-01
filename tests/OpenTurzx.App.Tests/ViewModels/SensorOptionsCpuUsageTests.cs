@@ -78,7 +78,7 @@ public sealed class SensorOptionsCpuUsageTests
         {
             File.WriteAllText(Path.Combine(dir, "settings.json"),
                 JsonSerializer.Serialize(new { telemetry = new { cpuUsageSource = "Total CPU Usage" } }));
-            using ComposedDevices devices = DeviceRuntimeComposer.Create(dir, o => DeviceRuntimeComposer.Compose(o with
+            using ComposedDevices devices = DeviceRuntimeComposer.Create(dir, o => DeviceRuntimeComposer.Compose(ComposeTestSeams.WithoutHelper(o) with
             {
                 Scheduler = new IdleScheduler(),
                 AppBuild = null,

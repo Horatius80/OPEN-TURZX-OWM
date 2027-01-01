@@ -427,6 +427,24 @@ public sealed class WeatherServiceTests
         Assert.DoesNotContain("appid=", dump);
     }
 
+    // A refused key is forgotten as soon as a later answer for the same settings is good.
+    [Fact]
+    public void T1338_GoodAnswerAfterRefusedKey_ClearsTheKeyError()
+    {
+        Ctx t = Make(Settings());
+        t.Http.Respond = n =>
+        {
+            if (n != 1) return Reply(HttpStatusCode.OK, Sample);
+            t.Svc.RefreshForLanguage();
+            return Reply(HttpStatusCode.Unauthorized, "");
+        };
+
+        t.Svc.Tick();
+
+        Assert.Equal(2, t.Http.Calls);
+        Assert.Equal(WeatherState.Ok, t.Svc.Current.State);
+    }
+
     [Fact]
     public void T22_ManualRefreshBypassesCacheAndDebouncesTenSeconds()
     {

@@ -13,7 +13,6 @@ namespace OpenTurzx.App.Tests.S19;
 // S19 review fix A: vendor folders and nested destinations are rejected before anything is created.
 public sealed class S19LibraryFolderServiceTests : IDisposable
 {
-    private sealed class NoRecycle : IRecycleSink { public void Recycle(string folderPath) { } }
     private sealed class Loc(string vendor) : IManufacturerThemeLocator { public IReadOnlyList<string> Find() => new[] { vendor }; }
 
     private readonly string _dir = Path.Combine(Path.GetTempPath(), "ot-s19-svc", Guid.NewGuid().ToString("N"));
@@ -29,7 +28,7 @@ public sealed class S19LibraryFolderServiceTests : IDisposable
     {
         var store = new SettingsStore(_dir);
         store.Load();
-        return new LibraryFolderService(new ThemeLibrary(root, new NoRecycle()), store, new Loc(vendor), null!,
+        return new LibraryFolderService(new ThemeLibrary(root), store, new Loc(vendor), null!,
             () => throw new InvalidOperationException(), () => { }, Path.Combine(_dir, "a"), Path.Combine(_dir, "b"), io);
     }
 

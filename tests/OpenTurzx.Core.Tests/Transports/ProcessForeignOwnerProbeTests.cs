@@ -82,4 +82,31 @@ public class ProcessForeignOwnerProbeTests
             new ForeignProcessInfo(1234, "TURZX", @"C:\Program Files\TURZX\TURZX.exe"));
         Assert.True(probe.IsPanelOwnedByOther());
     }
+
+    private const int OwnSession = 1;
+    private const int OtherSession = 2;
+
+    private static ProcessForeignOwnerProbe SessionProbe(params ForeignProcessInfo[] procs) =>
+        new(() => procs, OwnPid, OwnSession);
+
+    [Theory]
+    [InlineData("OpenTURZX", OtherSession, false)]
+    [InlineData("openturzx", OtherSession, false)]
+    [InlineData("OpenTURZX", OwnSession, true)]
+    [InlineData("openturzx", OwnSession, true)]
+    [InlineData("OpenTURZX", null, true)]
+    [InlineData("TURZX", OtherSession, true)]
+    [InlineData("turzx", OtherSession, true)]
+    public void T1212_SessionRule(string name, int? session, bool owned)
+    {
+        ProcessForeignOwnerProbe probe = SessionProbe(new ForeignProcessInfo(5555, name, null, session));
+        Assert.Equal(owned, probe.IsPanelOwnedByOther());
+    }
+
+    [Fact]
+    public void T1212_NoOwnSession_OtherSessionOpenTurzx_Owned()
+    {
+        ProcessForeignOwnerProbe probe = Probe(new ForeignProcessInfo(5555, "OpenTURZX", null, OtherSession));
+        Assert.True(probe.IsPanelOwnedByOther());
+    }
 }

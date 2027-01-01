@@ -201,4 +201,39 @@ public sealed class UsbRestartTests
     }
 
     private static bool IsRootHub(string id) => id.StartsWith(@"USB\ROOT_HUB", System.StringComparison.OrdinalIgnoreCase);
+
+    // T1224: scoped restart touches only the named panel.
+    [Fact]
+    public void TwoPanels_ScopedRestart_TouchesOnlyTarget()
+    {
+        var f = new FakeControl(PanelId, PanelId2);
+        var restarter = Restarter(f);
+        Assert.True(restarter.Restart(PanelId));
+        Assert.Equal(new[] { "D:" + PanelId, "E:" + PanelId }, f.Calls);
+    }
+
+    // T1224: instance not found -> no calls, no exception, one log line with no serial and no USB\ prefix.
+    [Fact]
+    public void ScopedRestart_NotFound_NoCalls_OneLogLine()
+    {
+        var log = new List<string>();
+        var f = new FakeControl(PanelId);
+        var restarter = Restarter(f, log: log);
+        Assert.False(restarter.Restart(@"USB\VID_0000&PID_0000\NOPE"));
+        Assert.Empty(f.Calls);
+        Assert.Single(log);
+        Assert.DoesNotContain("SN0001", log[0]);
+        Assert.DoesNotContain(@"USB\", log[0]);
+    }
+
+    // T1224: case-insensitive match for scoped restart.
+    [Fact]
+    public void ScopedRestart_CaseInsensitive_Matches()
+    {
+        const string lower = @"usb\vid_1d6b&pid_0106\sn0001";
+        var f = new FakeControl(lower);
+        var restarter = Restarter(f);
+        Assert.True(restarter.Restart(PanelId));
+        Assert.Equal(new[] { "D:" + lower, "E:" + lower }, f.Calls);
+    }
 }

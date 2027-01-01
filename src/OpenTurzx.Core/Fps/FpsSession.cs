@@ -6,7 +6,6 @@ using System.Collections.Generic;
 namespace OpenTurzx.Core.Fps;
 
 // S13 sec 4.5 status and sec 5 session lifecycle.
-// RED STUB: members return neutral values; behaviour is implemented in the GREEN step.
 
 public enum FpsSessionStatus
 {
@@ -126,13 +125,14 @@ public sealed class FpsSessionController
     public void Tick()
     {
         long now = _clock.NowMs;
-        if (_endedName != null && _endedName == SessionName)
+        // Taken in one step: an end raised from now on stays for the next tick.
+        string? ended = System.Threading.Interlocked.Exchange(ref _endedName, null);
+        if (ended != null && ended == SessionName)
         {
             SessionName = null;
             _notBeforeMs = _endedAtMs + RetryMs;
         }
 
-        _endedName = null;
         if (SessionName != null)
         {
             if (!_demand && now - _demandEndMs >= StopDelayMs)
@@ -188,11 +188,16 @@ public sealed class FpsSessionController
         }
 
         string session = Prefix + _ownPid + "-" + Guid.NewGuid().ToString("N").Substring(0, 8);
-        switch (_factory.Start(session, true))
+        // Named before Start: an end raised while Start still runs must be recognised.
+        SessionName = session;
+        TraceStartResult? result = null;
+        try { result = _factory.Start(session, true); }
+        finally { if (result != TraceStartResult.Ok) SessionName = null; }
+
+        switch (result)
         {
             case TraceStartResult.Ok:
-                SessionName = session;
-                Status = FpsSessionStatus.Ok;
+                if (_endedName != session) Status = FpsSessionStatus.Ok;
                 break;
             case TraceStartResult.AccessDenied:
                 Status = FpsSessionStatus.NeedsAdmin;

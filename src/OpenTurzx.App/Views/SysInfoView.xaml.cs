@@ -50,6 +50,7 @@ public partial class SysInfoView : UserControl
     private const double UnitColumnWidth = 44;
 
     private Density _d = ForPitch(PitchMax);
+    private double _tightened;
     private double _lastHeight = -1;
 
     private readonly InfoLoc _loc = new();
@@ -255,7 +256,8 @@ public partial class SysInfoView : UserControl
             }
 
             column.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
-            if (column.DesiredSize.Height <= avail + 0.01)
+            // Height freed by the tighter RAM/storage lists must not raise the pitch (the other cards keep their size).
+            if (column.DesiredSize.Height + Math.Max(0, _tightened) <= avail + 0.01)
             {
                 return pitch;
             }
@@ -265,6 +267,7 @@ public partial class SysInfoView : UserControl
     private void BuildColumn(bool right, double pitch)
     {
         _d = ForPitch(pitch);
+        _tightened = 0;
         var column = right ? RightColumn : LeftColumn;
         foreach (var k in _live.Keys.Where(k => Cards.Any(c => c.Right == right && c.Title == k.Item1)).ToList())
         {
@@ -358,6 +361,7 @@ public partial class SysInfoView : UserControl
 
         // Uniform rhythm: every text line is 32 px pitch (22 line + 10 bar slot, empty when no bar); one GroupGap before each block start after the first.
         StackPanel? disk = null;
+        StackPanel? diskBlock = null;
         _curTitle = titleKey;
         _curRow = -1;
         foreach (var row in group?.Rows ?? Array.Empty<SysInfoRow>())
@@ -366,9 +370,18 @@ public partial class SysInfoView : UserControl
             if (row.LabelKey is null && row.Text is not null)
             {
                 var target = Target();
-                disk = new StackPanel { Margin = new Thickness(0, rows.Children.Count > 0 ? _d.Gap : 0, 0, 0) };
+                var top = 0.0;
+                if (rows.Children.Count > 0)
+                {
+                    // user decision 2027-01-01: disk blocks sit half a group gap apart.
+                    top = titleKey == "sysinfo.group.storage" && diskBlock is not null ? CloseBlock(diskBlock, _d.Gap / 2) : _d.Gap;
+                    _tightened += _d.Gap - top;
+                }
+
+                disk = new StackPanel { Margin = new Thickness(0, top, 0, 0) };
                 disk.Children.Add(BuildRow(row, hue));
                 target.Children.Add(disk);
+                diskBlock = disk;
             }
             else if (row.LabelKey == "sysinfo.disk.free" && disk is not null)
             {
@@ -390,6 +403,18 @@ public partial class SysInfoView : UserControl
         }
 
         Flush();
+        if (titleKey == "sysinfo.group.ram")
+        {
+            // user decision 2027-01-01: modules sit half a group gap apart, clearly apart from the usage row below them.
+            var names = rows.Children.OfType<TextBlock>().ToList();
+            for (var i = 0; i < names.Count; i++)
+            {
+                var margin = new Thickness(0, i == 0 ? 1 : _d.Gap / 2, 0, i == names.Count - 1 ? _d.Slot + _d.Gap + 1 : 0);
+                _tightened += names[i].Margin.Top + names[i].Margin.Bottom - margin.Top - margin.Bottom;
+                names[i].Margin = margin;
+            }
+        }
+
         if (group is { Rows.Count: 0, HiddenCount: > 0 })
         {
             var empty = Text(_loc["sysinfo.filter.allHidden"], "BodyFontRegular");
@@ -406,6 +431,21 @@ public partial class SysInfoView : UserControl
         AutomationProperties.SetAutomationId(card, id);
         AutomationProperties.SetName(card, _loc[titleKey]);
         return card;
+    }
+
+    // A disk block ends in an empty bar slot: shrink it to the wanted space; returns what the next block still has to add on top.
+    private double CloseBlock(Panel block, double space)
+    {
+        var last = block.Children[^1];
+        if (last is Grid row)
+        {
+            _tightened += row.Margin.Bottom - space;
+            row.Margin = new Thickness(0, 0, 0, space);
+            return 0;
+        }
+
+        var track = (Border)((Panel)last).Children[^1];
+        return Math.Max(0, space - track.Margin.Bottom);
     }
 
     // S25d: title | hidden-count badge | funnel button (option B), plus the popup checklist opening upward.

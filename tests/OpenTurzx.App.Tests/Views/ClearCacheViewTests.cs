@@ -59,14 +59,14 @@ public class ClearCacheViewTests
     }
 
     [Fact]
-    public void ClearCache_Key_InAllTenLangPacksAndUiIds()
+    public void ClearCache_Key_InAllLangPacksAndUiIds()
     {
         string root = RepoRoot();
         var ids = JsonDocument.Parse(File.ReadAllText(Path.Combine(root, "src", "OpenTurzx.App.ViewModels", "ui-ids.json")))
             .RootElement.EnumerateArray().Select(e => e.GetString()).ToList();
         Assert.Contains("Set.ClearCache", ids);
         var packs = Directory.GetFiles(Path.Combine(root, "lang"), "*.json");
-        Assert.Equal(10, packs.Length);
+        Assert.Equal(13, packs.Length);
         foreach (string pack in packs)
         {
             var obj = JsonDocument.Parse(File.ReadAllText(pack)).RootElement;

@@ -35,7 +35,7 @@ public class ThemeViewTests
         "Thm.Edit",
         "Thm.Duplicate",
         "Thm.Export",
-        "Thm.Delete",
+        
         "Thm.Import",
         "Thm.Preview",
     };

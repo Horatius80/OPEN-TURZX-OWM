@@ -22,6 +22,12 @@ public static class NetworkPolicy
     // S40: pinned look-alike font download host.
     public const string FontHost = "raw.githubusercontent.com";
 
+    // Update files start at the release download path of this host and may be redirected once to the asset host.
+    // Only the update download client may contact these two hosts.
+    public const string DownloadHost = "github.com";
+    public const string ReleaseAssetHost = "release-assets.githubusercontent.com";
+    public const string ReleaseDownloadPath = "/Horatius80/Open-TURZX-OWM/releases/download/";
+
     // Allowlisted outbound hosts (sec 6.1, S40).
     public static IReadOnlyList<string> AllowedHosts { get; } = new[] { WeatherHost, UpdateHost, FontHost };
 
@@ -33,6 +39,15 @@ public static class NetworkPolicy
     {
         var guard = new NetworkGuardHandler(transport, updateChecksEnabled, disposeTransport);
         var client = new HttpClient(guard, disposeHandler: true) { Timeout = TimeSpan.FromSeconds(10) };
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("OpenTURZX/" + (appVersion ?? new Version(1, 0, 0)).ToString(3));
+        return client;
+    }
+
+    // Client for update files only. It has no total timeout, so the caller must end a stalled download.
+    public static HttpClient CreateUpdateDownloadClient(HttpMessageHandler transport, Version appVersion, bool disposeTransport = true)
+    {
+        var guard = new UpdateDownloadGuardHandler(transport, disposeTransport);
+        var client = new HttpClient(guard, disposeHandler: true) { Timeout = Timeout.InfiniteTimeSpan };
         client.DefaultRequestHeaders.UserAgent.ParseAdd("OpenTURZX/" + (appVersion ?? new Version(1, 0, 0)).ToString(3));
         return client;
     }
@@ -93,7 +108,61 @@ public sealed class NetworkGuardHandler : DelegatingHandler
         return response;
     }
 
-    private static bool IsRedirect(HttpStatusCode c) =>
+    internal static bool IsRedirect(HttpStatusCode c) =>
         c is HttpStatusCode.MovedPermanently or HttpStatusCode.Found or HttpStatusCode.SeeOther
             or HttpStatusCode.TemporaryRedirect or HttpStatusCode.PermanentRedirect;
+}
+
+// Guard for update files: https only, starts at the release download path, follows one redirect to the asset host.
+internal sealed class UpdateDownloadGuardHandler : DelegatingHandler
+{
+    private readonly bool _disposeInner;
+
+    public UpdateDownloadGuardHandler(HttpMessageHandler inner, bool disposeInner) : base(inner) => _disposeInner = disposeInner;
+
+    protected override void Dispose(bool disposing) => base.Dispose(disposing && _disposeInner);
+
+    // The inherited synchronous path would reach the transport without any address check.
+    protected override HttpResponseMessage Send(HttpRequestMessage request, CancellationToken cancellationToken) =>
+        throw new NotSupportedException("Update downloads are asynchronous only.");
+
+    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+        Uri start = CheckAddress(request.RequestUri, NetworkPolicy.DownloadHost);
+        // Uri resolves dot segments itself but keeps escaped separators, so any escape in the path is refused.
+        if (!start.AbsolutePath.StartsWith(NetworkPolicy.ReleaseDownloadPath, StringComparison.OrdinalIgnoreCase)
+            || start.AbsolutePath.Contains('%'))
+            throw new HttpRequestException("Request refused: not a release download path.");
+
+        HttpResponseMessage response = await base.SendAsync(request, cancellationToken).ConfigureAwait(false);
+        if (!IsRedirectWithTarget(response)) return response;
+
+        Uri.TryCreate(start, response.Headers.Location, out Uri? location);
+        response.Dispose();
+        Uri target = CheckAddress(location, NetworkPolicy.ReleaseAssetHost);
+
+        // Credentials and cookies of the first request must not reach the other host.
+        using var next = new HttpRequestMessage(HttpMethod.Get, target);
+        if (request.Headers.TryGetValues("User-Agent", out var userAgent))
+            next.Headers.TryAddWithoutValidation("User-Agent", userAgent);
+        response = await base.SendAsync(next, cancellationToken).ConfigureAwait(false);
+        if (!IsRedirectWithTarget(response)) return response;
+
+        response.Dispose();
+        throw new HttpRequestException("Request refused: too many redirects.");
+    }
+
+    private static bool IsRedirectWithTarget(HttpResponseMessage response) =>
+        NetworkGuardHandler.IsRedirect(response.StatusCode) && response.Headers.Location is not null;
+
+    private static Uri CheckAddress(Uri? uri, string host)
+    {
+        if (uri is null || !uri.IsAbsoluteUri || uri.Scheme != Uri.UriSchemeHttps)
+            throw new HttpRequestException("Request refused: https required.");
+        if (!uri.IsDefaultPort || uri.UserInfo.Length != 0)
+            throw new HttpRequestException("Request refused: port or credentials in the address.");
+        if (!string.Equals(uri.Host, host, StringComparison.OrdinalIgnoreCase))
+            throw new HttpRequestException("Request refused: host not allowed.");
+        return uri;
+    }
 }

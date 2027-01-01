@@ -172,9 +172,15 @@ public sealed class HelperHost
             (ticks as IDisposable)?.Dispose();
             return 0;
         }
-        catch
+        catch (Exception ex)
         {
-            return cancellationToken.IsCancellationRequested ? 0 : 1;
+            if (cancellationToken.IsCancellationRequested)
+            {
+                return 0;
+            }
+
+            System.Diagnostics.Trace.TraceError("helper host failed: " + ex.GetType().Name);
+            return 1;
         }
         finally
         {

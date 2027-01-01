@@ -8,6 +8,4 @@ public static class WeatherUnitsScope
 {
     // Weather units equal the global display.units (metric | imperial). A stored weather `units` is ignored.
     public static string Derive(string displayUnits) => displayUnits == "imperial" ? "imperial" : "metric";
-
-    public static string Resolve(string? storedUnits, string displayUnits) => Derive(displayUnits);
 }

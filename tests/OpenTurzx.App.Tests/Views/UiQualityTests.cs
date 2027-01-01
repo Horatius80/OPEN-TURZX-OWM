@@ -35,7 +35,6 @@ public class UiQualityTests
         "DevDetail.Sleep.Delay",
         "DevDetail.Display.Rotation",
         "DevDetail.Display.StartMode",
-        "DevDetail.Display.OfflineMode",
         "DevDetail.Theme.Active",
         "DevDetail.Schedule",
     };
@@ -296,7 +295,7 @@ public class UiQualityTests
 
     private static readonly string[] DevDetailComboIds =
     {
-        "DevDetail.Display.StartMode", "DevDetail.Display.OfflineMode", "DevDetail.Theme.Active",
+        "DevDetail.Display.StartMode", "DevDetail.Theme.Active", // T1234: OfflineMode is hidden until it works
     };
 
     private static Window ShowRealMain(UiSession ui, ThemeMode mode, LocalizationService loc)
@@ -553,7 +552,7 @@ public class UiQualityTests
 
     private static readonly string[] ClosedComboIds =
     {
-        "DevDetail.Display.StartMode", "DevDetail.Display.OfflineMode", "DevDetail.Theme.Active",
+        "DevDetail.Display.StartMode", "DevDetail.Theme.Active", // T1234: OfflineMode is hidden until it works
         "Set.Sensors.Netcard", "Set.Sensors.CpuTemp", "Set.Sensors.CpuUsage",
     };
 

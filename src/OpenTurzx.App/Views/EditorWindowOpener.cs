@@ -210,6 +210,7 @@ public sealed class EditorWindowOpener : IEditorWindowOpener
             Dialogs = Dialogs,
             NewRequested = (name, w, h, bg, msg) => Show(Prepare(name, w, h, bg), null, window).ShowMessage(msg),
             ReplaceRequested = (doc, msg) => Show(doc, null, window).ShowMessage(msg),
+            LibraryThemeRequested = OpenTheme,
             // The requesting window already asked. After a theme restore it closes itself; after recovery (no path) it is closed here.
             DocumentRequested = (doc, path) => { Show(doc, path, window); if (path is null) window!.CloseReplaced(); },
             SettingsStore = SettingsStore,

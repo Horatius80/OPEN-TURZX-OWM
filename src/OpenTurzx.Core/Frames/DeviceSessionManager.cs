@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (c) Open-TURZX-OWM contributors
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.ExceptionServices;
 using System.Threading;
 using System.Threading.Tasks;
 using OpenTurzx.Core.OpenTheme;
@@ -27,6 +29,37 @@ public sealed record FrameRenderOptions(bool HideData = false, bool Fahrenheit =
 
 public sealed class DeviceSessionManager : IDisposable
 {
+    // T1215: one lane per link. The thread that holds Io does the port work; all others only queue.
+    private sealed class Lane
+    {
+        public readonly object Io = new();
+        public readonly ConcurrentQueue<Work> Pending = new();
+        public volatile bool Retired; // the runtime closes this link; nothing may use it any more
+
+        // Runs all queued work. A failure of own is returned to the thread that posted it; any other failure is logged.
+        public ExceptionDispatchInfo? Drain(Work? own = null)
+        {
+            ExceptionDispatchInfo? failed = null;
+            while (Pending.TryDequeue(out Work? work))
+            {
+                try { work.Run(); }
+                catch (Exception e)
+                {
+                    if (ReferenceEquals(work, own)) failed = ExceptionDispatchInfo.Capture(e);
+                    else work.LogFailure(e);
+                }
+            }
+            return failed;
+        }
+    }
+
+    private sealed class Work
+    {
+        public Work(Action run, Action<Exception> logFailure) { Run = run; LogFailure = logFailure; }
+        public Action Run { get; }
+        public Action<Exception> LogFailure { get; }
+    }
+
     private sealed class Session
     {
         public Session(IDeviceLink link, FramePipelineController controller, DeviceSessionConfig config)
@@ -36,11 +69,14 @@ public sealed class DeviceSessionManager : IDisposable
         public DeviceSessionConfig Config { get; set; }
         public OpenThemeDocument? Theme { get; set; }
         public IDisposable? Timer { get; set; }
+        public Lane Lane { get; set; } = new(); // replaced by the lane of the link when the session is added
+        public bool Retired => Lane.Retired;
         public int PeriodMs { get; set; }
         public int Flip;
         public long FramesSent;
         public long StartedAtMs;
         public volatile bool LiveFrameSent;
+        public volatile bool AfterUnlock;
         public volatile bool StartupStopDone = true;
         public long LastCounterLogMs;
         // T100 device video start: one in-flight chain per session, newest generation wins.
@@ -48,7 +84,10 @@ public sealed class DeviceSessionManager : IDisposable
         public Task VideoTask = Task.CompletedTask;
         public OpenThemeDocument? VideoTheme;
         public bool StopSent;
-        public volatile bool Uploading; // T925: the transport holds the port; ticks must not wait for it under _gate.
+        // T925: the transport holds the port; ticks must not wait for it. One flag per kind of upload.
+        public volatile bool VideoUploading;
+        public volatile bool ManualUploading;
+        public bool Uploading => VideoUploading || ManualUploading;
         public readonly CancellationTokenSource VideoCts = new();
     }
 
@@ -64,6 +103,7 @@ public sealed class DeviceSessionManager : IDisposable
         public CountingLink(IDeviceLink inner, Action<string> first, Action<string>? warn = null, Action? onReopened = null, Action? onResync = null) { _inner = inner; _first = first; _warn = warn; _onReopened = onReopened; _onResync = onResync; }
         public IDeviceLink Inner => _inner;
         public Session? Owner { get; set; }
+        private bool Retired => Owner?.Retired == true; // T1215: only the runtime closes a retired link
         public string? PanelName => (_inner as IDeviceIdentity)?.PanelName;
         public string? RomVersion => (_inner as IDeviceIdentity)?.RomVersion;
         public DeviceTransportKind Kind => _inner.Kind;
@@ -71,6 +111,7 @@ public sealed class DeviceSessionManager : IDisposable
         // First Open after session start is a no-op (link already open); a reopen after Close is real.
         public bool Open()
         {
+            if (Retired) return false;
             if (_alreadyOpen) { _alreadyOpen = false; return true; }
             bool ok = _inner.Open();
             if (ok) _onReopened?.Invoke();
@@ -79,17 +120,19 @@ public sealed class DeviceSessionManager : IDisposable
         // T149: the device asked for a resend (S01:572): its video state is stale, replay the start like a reopen.
         public DevicePollResult? PollDeviceStatus()
         {
+            if (Retired) return null;
             DevicePollResult? pr = LinkSeams.Find<IDeviceStatusPollLink>(_inner)?.PollDeviceStatus();
             if (pr?.NeedResend == true) _onResync?.Invoke();
             return pr;
         }
-        public void Close() { _alreadyOpen = false; _inner.Close(); }
-        public bool SetBrightness(int percent) => _inner.SetBrightness(percent);
-        public bool SetRotation(int degrees) => _inner.SetRotation(degrees);
-        public bool PowerOff() => _inner.PowerOff();
-        public bool Wake() => _inner.Wake();
+        public void Close() { _alreadyOpen = false; if (!Retired) _inner.Close(); }
+        public bool SetBrightness(int percent) => !Retired && _inner.SetBrightness(percent);
+        public bool SetRotation(int degrees) => !Retired && _inner.SetRotation(degrees);
+        public bool PowerOff() => !Retired && _inner.PowerOff();
+        public bool Wake() => !Retired && _inner.Wake();
         public bool Send(FrameDecisionKind kind, byte[] payload)
         {
+            if (Retired) return false;
             bool ok = _inner.Send(kind, payload);
             if (ok && Owner is { } s && ++s.FramesSent == 1) _first("first frame sent");
             if (!ok) _warn?.Invoke("frame send failed");
@@ -104,7 +147,17 @@ public sealed class DeviceSessionManager : IDisposable
     private readonly ITimeSource _clock;
     private readonly Func<TimeSpan> _localTime;
     private readonly Func<OpenThemeDocument, (string Name, byte[] Data)?>? _videoResolver;
+    // T1215 lock order: lane (Lane.Io) -> _gate -> runtime _gate. Never wait for a lane or do lane work under _gate.
+    // _renderGate, _configGate and _lastWarnMs come last and never cover port I/O.
     private readonly object _gate = new();
+    private readonly object _renderGate = new(); // the renderer is shared by all sessions
+    private readonly object _configGate = new();
+    // T1222: counts setting changes (under _gate); a session built across one is stale.
+    private int _configChanges;
+    // T1223: time of the last unlock (0 = none) and the panels already started since then (both under _gate).
+    private long _unlockMarkMs;
+    private readonly HashSet<string> _unlockStarted = new();
+    private readonly Dictionary<IDeviceLink, Lane> _lanes = new(ReferenceEqualityComparer.Instance);
     private readonly Dictionary<string, Session> _sessions = new();
     private readonly HashSet<string> _stopped = new();
     private readonly Dictionary<string, Task> _videoStops = new(); // T966: a new session's video chain starts behind these
@@ -139,6 +192,7 @@ public sealed class DeviceSessionManager : IDisposable
         _clock = clock;
         _demandSink = demandSink;
         _localTime = localTime ?? (() => DateTime.Now.TimeOfDay);
+        _runtime.BeforeLinkClose += OnBeforeLinkClose; // stays attached after Dispose: a release still waits for a running send
         _runtime.DevicesChanged += OnDevicesChanged;
         Reconcile();
     }
@@ -160,53 +214,235 @@ public sealed class DeviceSessionManager : IDisposable
 
     public bool IsRunning(string deviceId) { lock (_gate) return _sessions.ContainsKey(deviceId); }
 
+    // Pauses the frames of one panel while a manual upload holds its port. False: no session, or an upload already runs.
+    // T1221: returns after the running port work of the panel ends, or after SuspendWaitMs.
+    public bool TryBeginManualUpload(string deviceId, out int token)
+    {
+        lock (_gate)
+            if (!ClaimManualUpload(deviceId, out token)) return false;
+        WaitForPanelIo(deviceId, token);
+        return true;
+    }
+
+    // Called under _gate.
+    private bool ClaimManualUpload(string deviceId, out int token)
+    {
+        token = -1;
+        if (_manualUploads.ContainsKey(deviceId)) return false; // T1217: the pause belongs to the device, not to a session
+        if (!_sessions.TryGetValue(deviceId, out Session? s) || s.Uploading) return false;
+        _manualUploads[deviceId] = token = ++_uploadToken;
+        s.ManualUploading = true;
+        return true;
+    }
+
+    // Never called under _gate. A session recreated during the wait is waited for too.
+    private void WaitForPanelIo(string deviceId, int token)
+    {
+        long deadline = Environment.TickCount64 + SuspendWaitMs;
+        Session? waited = null;
+        while (true)
+        {
+            Session? s;
+            lock (_gate)
+            {
+                if (!_manualUploads.TryGetValue(deviceId, out int active) || active != token) return;
+                if (!_sessions.TryGetValue(deviceId, out s) || ReferenceEquals(s, waited)) return;
+            }
+            if (!Monitor.TryEnter(s.Lane.Io, (int)Math.Max(0, deadline - Environment.TickCount64))) return;
+            try { s.Lane.Drain(); }
+            finally { Monitor.Exit(s.Lane.Io); }
+            Pump(s.Lane);
+            waited = s;
+        }
+    }
+
+    public void EndManualUpload(string deviceId, int token)
+    {
+        lock (_gate)
+        {
+            if (!_manualUploads.TryGetValue(deviceId, out int active) || active != token) return;
+            _manualUploads.Remove(deviceId);
+            if (_sessions.TryGetValue(deviceId, out Session? s)) s.ManualUploading = false;
+        }
+    }
+
+    // T1217: one manager-wide counter; the active token is kept per device, so a recreated session stays paused.
+    private int _uploadToken;
+    private readonly Dictionary<string, int> _manualUploads = new(); // guarded by _gate
+
+    // Release action for a manual upload. Without a session the pause waits for the next one. Null: an upload already runs.
+    public Action? GuardManualUpload(string deviceId)
+    {
+        int token;
+        lock (_gate)
+            if (!ClaimManualUpload(deviceId, out token))
+            {
+                if (_manualUploads.ContainsKey(deviceId) || _sessions.ContainsKey(deviceId)) return null;
+                int pending = ++_uploadToken;
+                _manualUploads[deviceId] = pending;
+                return () => EndManualUpload(deviceId, pending);
+            }
+        WaitForPanelIo(deviceId, token);
+        return () => EndManualUpload(deviceId, token);
+    }
+
+    private const int SuspendWaitMs = 1500; // for all panels together
+
     // S02 4.2 P5: PC suspend/resume (brightness 0 / restore + FULL frame). Lock/unlock: nothing.
-    public void SystemSuspend() { lock (_gate) foreach (Session s in _sessions.Values) s.Controller.OnSystemSuspend(); }
-    public void SystemResume() { lock (_gate) foreach (Session s in _sessions.Values) s.Controller.OnSystemResume(); }
+    public void SystemSuspend()
+    {
+        var posted = new List<(Lane Lane, Work Work)>();
+        lock (_gate)
+            foreach ((string id, Session s) in _sessions) posted.Add((s.Lane, Post(id, s, s.Controller.OnSystemSuspend)));
+        try { PumpAll(posted); }
+        finally
+        {
+            // T1215: the PC sleeps soon after the return, so give a running send the time to end.
+            long deadline = Environment.TickCount64 + SuspendWaitMs;
+            foreach ((Lane lane, _) in posted)
+            {
+                if (!Monitor.TryEnter(lane.Io, (int)Math.Max(0, deadline - Environment.TickCount64))) continue;
+                try { lane.Drain(); }
+                finally { Monitor.Exit(lane.Io); }
+                Pump(lane);
+            }
+        }
+    }
+
+    public void SystemResume()
+    {
+        var posted = new List<(Lane Lane, Work Work)>();
+        lock (_gate)
+            foreach ((string id, Session s) in _sessions) posted.Add((s.Lane, Post(id, s, s.Controller.OnSystemResume)));
+        PumpAll(posted);
+    }
 
     private void OnDevicesChanged() => Reconcile();
+
+    // Called under _gate.
+    private Lane LaneFor(IDeviceLink link)
+    {
+        if (!_lanes.TryGetValue(link, out Lane? lane)) _lanes[link] = lane = new Lane();
+        return lane;
+    }
+
+    // Queues lane work; the caller runs Pump after leaving _gate. Queueing under _gate keeps the order of the state changes.
+    // The work is skipped for a retired link, and for a dropped session unless evenIfDropped.
+    private Work Post(string id, Session s, Action action, bool evenIfDropped = false)
+    {
+        var work = new Work(() =>
+        {
+            if (s.Retired) return;
+            if (!evenIfDropped)
+                lock (_gate) if (_disposed || !_sessions.ContainsValue(s)) return;
+            action();
+        }, e => WarnLimited(id, "queued panel command failed: " + e.GetType().Name + " " + RedId(id)));
+        s.Lane.Pending.Enqueue(work);
+        return work;
+    }
+
+    // Runs queued work if the lane is free. A busy lane is drained by its holder, so the caller never waits.
+    // own = the work the caller has just posted: if it runs and fails here, the caller gets the exception.
+    private static void Pump(Lane lane, Work? own = null)
+    {
+        if (Monitor.IsEntered(lane.Io)) return; // called from lane work: the outer drain goes on
+        ExceptionDispatchInfo? failed = null;
+        while (!lane.Pending.IsEmpty && Monitor.TryEnter(lane.Io))
+        {
+            try { failed = lane.Drain(own) ?? failed; }
+            finally { Monitor.Exit(lane.Io); }
+        }
+        failed?.Throw();
+    }
+
+    // One failing panel does not keep the others from their work; the caller gets the first failure.
+    private static void PumpAll(List<(Lane Lane, Work Work)> posted)
+    {
+        ExceptionDispatchInfo? failed = null;
+        foreach ((Lane lane, Work work) in posted)
+        {
+            try { Pump(lane, work); }
+            catch (Exception e)
+            {
+                if (failed is null) failed = ExceptionDispatchInfo.Capture(e);
+                else work.LogFailure(e);
+            }
+        }
+        failed?.Throw();
+    }
+
+    // The runtime is about to close the link: end its session, then wait until a running send is over.
+    private void OnBeforeLinkClose(IDeviceLink link)
+    {
+        Lane? lane;
+        lock (_gate)
+        {
+            if (!_lanes.Remove(link, out lane)) return;
+            lane.Retired = true;
+            foreach (string id in _sessions.Where(kv => kv.Value.Lane == lane).Select(kv => kv.Key).ToList()) Drop(id);
+        }
+        lock (lane.Io) lane.Pending.Clear();
+    }
 
     // Per-device run/stop. false: end the session (link stays open); the id stays stopped across Reconcile.
     // true: clear the stop and report whether a session exists afterwards. Disposed: false.
     public bool SetRunState(string deviceId, bool running)
     {
+        Session? s = null;
+        Work? stop = null;
         lock (_gate)
         {
             if (_disposed) return false;
-            if (!running)
+            if (running) _stopped.Remove(deviceId);
+            else
             {
                 _stopped.Add(deviceId);
-                if (_sessions.TryGetValue(deviceId, out Session? s))
-                {
-                    if (s.VideoTask.IsCompleted) _runtime.StopDeviceVideo(deviceId);
-                    else
-                    {
-                        // T865: a running video chain may still send play: cancel it first, stop once it has ended.
-                        Drop(deviceId);
-                        s.VideoTask.ContinueWith(_ =>
-                        {
-                            lock (_gate) if (!_disposed && _stopped.Contains(deviceId)) _runtime.StopDeviceVideo(deviceId);
-                        }, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
-                    }
-                    StopSerialVideo(deviceId, s);
-                }
-                Drop(deviceId);
-                PushDemand();
-                return true;
+                if (_sessions.TryGetValue(deviceId, out s)) stop = Post(deviceId, s, () => StopVideo(s), evenIfDropped: true);
             }
-            _stopped.Remove(deviceId);
         }
-        Reconcile(); // outside _gate: it reads the runtime device list before locking
-        lock (_gate) return _sessions.ContainsKey(deviceId);
+        if (running)
+        {
+            Reconcile(); // outside _gate: it reads the runtime device list before locking
+            lock (_gate) return _sessions.ContainsKey(deviceId);
+        }
+        if (s is not null) Pump(s.Lane, stop);
+        bool restarted;
+        lock (_gate)
+        {
+            if (_sessions.TryGetValue(deviceId, out Session? current) && current == s) Drop(deviceId);
+            PushDemand();
+            restarted = !_stopped.Contains(deviceId);
+        }
+        if (restarted) Reconcile(); // a start came in meanwhile and still saw the old session
+        return true;
+
+        void StopVideo(Session old)
+        {
+            if (old.VideoTask.IsCompleted) _runtime.StopDeviceVideo(deviceId);
+            else
+            {
+                // T865: a running video chain may still send play: stop once it has ended (the drop cancels it).
+                old.VideoTask.ContinueWith(_ =>
+                {
+                    Post(deviceId, old, () =>
+                    {
+                        lock (_gate) if (_disposed || !_stopped.Contains(deviceId)) return;
+                        _runtime.StopDeviceVideo(deviceId);
+                    }, evenIfDropped: true);
+                    Pump(old.Lane);
+                }, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
+            }
+            StopSerialVideo(deviceId, old);
+        }
     }
 
     // T966: StopDeviceVideo covers WCH only; other links stop a running theme video here, after the video chain ended.
-    // Called under _gate.
+    // Runs on the lane.
     private void StopSerialVideo(string id, Session s)
     {
         IDeviceFileLink? file = LinkSeams.Find<IDeviceFileLink>(s.Link);
         if (file is null || s.Link.Kind == DeviceTransportKind.Wch || s.VideoTheme is null) return;
-        _videoStops[id] = s.VideoTask.ContinueWith(async _ =>
+        Task stop = s.VideoTask.ContinueWith(async _ =>
         {
             lock (_gate) if (_disposed) return;
             try
@@ -215,11 +451,13 @@ public sealed class DeviceSessionManager : IDisposable
             }
             catch (Exception e) { WarnLimited(id, "video stop failed: " + e.GetType().Name + " " + RedId(id)); }
         }, CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default).Unwrap();
+        lock (_gate) _videoStops[id] = stop;
     }
 
     private void Reconcile()
     {
         IReadOnlyList<DeviceRuntimeEntry> devices = _runtime.Devices;
+        var added = new List<(string Id, IDeviceLink Link)>();
         lock (_gate)
         {
             if (_disposed) return;
@@ -234,14 +472,34 @@ public sealed class DeviceSessionManager : IDisposable
                     if (ReferenceEquals(existing.Link, link)) continue;
                     Drop(d.Id);
                 }
-                DeviceSessionConfig? cfg = _config(d.Id);
-                if (cfg is null) continue;
-                StartSession(d.Id, link, cfg);
+                added.Add((d.Id, link));
             }
             foreach (string id in new List<string>(_sessions.Keys))
                 if (!connected.Contains(id)) Drop(id);
-            PushDemand();
         }
+        ExceptionDispatchInfo? failed = null;
+        foreach ((string id, IDeviceLink link) in added)
+        {
+            try
+            {
+                DeviceSessionConfig? cfg;
+                int seen;
+                do // T1222: a setting changed during the start: read the config and build again
+                {
+                    lock (_gate) seen = _configChanges;
+                    lock (_configGate) cfg = _config(id);
+                }
+                while (cfg is not null && !StartSession(id, link, cfg, seen));
+            }
+            catch (Exception e)
+            {
+                // The other panels still start; the caller gets the first failure.
+                if (failed is null) failed = ExceptionDispatchInfo.Capture(e);
+                else WarnLimited(id, "session start failed: " + e.GetType().Name + " " + RedId(id));
+            }
+        }
+        lock (_gate) if (!_disposed) PushDemand();
+        failed?.Throw();
     }
 
     private const OpenTurzx.Core.Logging.LogLevel Info = OpenTurzx.Core.Logging.LogLevel.Info;
@@ -269,13 +527,14 @@ public sealed class DeviceSessionManager : IDisposable
     private sealed class GuardedSource : IFrameSource
     {
         private readonly IFrameSource _inner;
+        private readonly object _renderGate;
         private readonly Action<string> _warn;
         private readonly int _w, _h;
         private Bgra32Image? _last;
-        public GuardedSource(IFrameSource inner, Action<string> warn, int w, int h) { _inner = inner; _warn = warn; _w = w; _h = h; }
+        public GuardedSource(IFrameSource inner, object renderGate, Action<string> warn, int w, int h) { _inner = inner; _renderGate = renderGate; _warn = warn; _w = w; _h = h; }
         public Bgra32Image RenderNext()
         {
-            try { return _last = _inner.RenderNext(); }
+            try { lock (_renderGate) return _last = _inner.RenderNext(); }
             catch (Exception e)
             {
                 _warn("render failed: " + e.GetType().Name);
@@ -287,16 +546,18 @@ public sealed class DeviceSessionManager : IDisposable
     private sealed class LoadingGateSource : IFrameSource
     {
         private const long MaxWaitMs = 10000;
+        private const long MinLoadingMs = 1500;
         private readonly IFrameSource _inner;
         private readonly Func<bool> _isReady;
         private readonly Func<Bgra32Image> _makeLoading;
         private readonly ITimeSource _clock;
         private readonly long _startedAt;
         private readonly Action _onLive;
+        private readonly Func<bool> _afterUnlock;
         private Bgra32Image? _loading;
         private bool _released;
 
-        public LoadingGateSource(IFrameSource inner, Func<bool> isReady, Func<Bgra32Image> makeLoading, ITimeSource clock, long startedAt, Action onLive)
+        public LoadingGateSource(IFrameSource inner, Func<bool> isReady, Func<Bgra32Image> makeLoading, ITimeSource clock, long startedAt, Action onLive, Func<bool> afterUnlock)
         {
             _inner = inner;
             _isReady = isReady;
@@ -304,13 +565,15 @@ public sealed class DeviceSessionManager : IDisposable
             _clock = clock;
             _startedAt = startedAt;
             _onLive = onLive;
+            _afterUnlock = afterUnlock;
         }
 
         public Bgra32Image RenderNext()
         {
             if (!_released)
             {
-                if (!_isReady() && _clock.MonotonicMs - _startedAt < MaxWaitMs)
+                long elapsed = _clock.MonotonicMs - _startedAt;
+                if ((!_isReady() && elapsed < MaxWaitMs) || (_afterUnlock() && elapsed < MinLoadingMs))
                     return _loading ??= _makeLoading();
                 _released = true;
             }
@@ -320,46 +583,98 @@ public sealed class DeviceSessionManager : IDisposable
         }
     }
 
-    // T101: one place for every theme (re)build: video flag -> controller, inner source overlay mode, guard wrap.
+    private sealed class FirstFrameSource : IFrameSource
+    {
+        private readonly IFrameSource _inner;
+        private readonly Action _onLive;
+
+        public FirstFrameSource(IFrameSource inner, Action onLive)
+        {
+            _inner = inner;
+            _onLive = onLive;
+        }
+
+        public Bgra32Image RenderNext()
+        {
+            Bgra32Image img = _inner.RenderNext();
+            _onLive();
+            return img;
+        }
+    }
+
+    // T101: one place for every theme (re)build: inner source overlay mode, guard wrap.
+    // Runs on the caller thread outside _gate; the queued apply action sets the video flag of the controller.
     private IFrameSource BuildSource(string id, FramePipelineController controller, OpenThemeDocument theme, FrameRenderOptions options, Session? loadingSession = null)
     {
-        controller.SetThemeHasVideo(theme.Elements.Any(e => e is OpenVideoElement && e.Visible));
         IFrameSource inner = _sourceFactory(theme, options);
-        if (inner is ThemeFrameSource tfs) tfs.OverlayMode = () => controller.ThemeHasVideo;
+        if (inner is ThemeFrameSource tfs)
+        {
+            tfs.OverlayMode = () => controller.ThemeHasVideo;
+            tfs.RenderFailed = e => WarnLimited(id, "render failed: " + e.GetType().Name + " " + RedId(id));
+        }
         IFrameSource wrapped = WrapSource(id, inner, theme);
         if (loadingSession is not null && _isTelemetryReady is not null && _loadingFrameFactory is not null)
         {
-            return new LoadingGateSource(wrapped, () => loadingSession.StartupStopDone && _isTelemetryReady(), () => _loadingFrameFactory(theme), _clock, loadingSession.StartedAtMs, () => loadingSession.LiveFrameSent = true);
+            return new LoadingGateSource(wrapped, () => loadingSession.StartupStopDone && _isTelemetryReady(), () => { lock (_renderGate) return _loadingFrameFactory(theme); }, _clock, loadingSession.StartedAtMs, () => loadingSession.LiveFrameSent = true, () => loadingSession.AfterUnlock);
+        }
+        if (_loadingFrameFactory is not null)
+        {
+            // R1-A11: a source built without the gate still has to mark the first live frame.
+            Session? pending = loadingSession;
+            if (pending is null) lock (_gate) _sessions.TryGetValue(id, out pending);
+            if (pending is { LiveFrameSent: false })
+                return new FirstFrameSource(wrapped, () => pending.LiveFrameSent = true);
         }
         return wrapped;
     }
 
     private IFrameSource WrapSource(string id, IFrameSource inner, OpenThemeDocument theme) =>
-        new GuardedSource(inner, m => WarnLimited(id, m + " " + RedId(id)), Math.Max(1, theme.Canvas?.Width ?? 1), Math.Max(1, theme.Canvas?.Height ?? 1));
+        new GuardedSource(inner, _renderGate, m => WarnLimited(id, m + " " + RedId(id)), Math.Max(1, theme.Canvas?.Width ?? 1), Math.Max(1, theme.Canvas?.Height ?? 1));
+
+    // T1223: the next start of each panel keeps the LOADING picture for a minimum time.
+    public void MarkUnlockStart(long atMs)
+    {
+        lock (_gate)
+        {
+            _unlockMarkMs = atMs;
+            _unlockStarted.Clear();
+        }
+    }
 
     // T925: live brightness/rotation are stored in the session so reconnect and later theme (re)applies keep them.
     public bool SetBrightness(string deviceId, int percent)
     {
+        Session? s;
+        Work work;
         lock (_gate)
         {
-            if (_disposed || !_sessions.TryGetValue(deviceId, out Session? s)) return false;
+            _configChanges++;
+            if (_disposed || !_sessions.TryGetValue(deviceId, out s)) return false;
             s.Config = s.Config with { Brightness = percent };
-            s.Controller.SetBrightness(percent);
-            return true;
+            work = Post(deviceId, s, () => s.Controller.SetBrightness(percent));
         }
+        Pump(s.Lane, work);
+        return true;
     }
 
     public bool SetRotation(string deviceId, int degrees)
     {
+        Session? s;
+        Work work;
         lock (_gate)
         {
-            if (_disposed || !_sessions.TryGetValue(deviceId, out Session? s)) return false;
+            _configChanges++;
+            if (_disposed || !_sessions.TryGetValue(deviceId, out s)) return false;
             bool turned = (s.Config.RotationDegrees == 180) != (degrees == 180);
             s.Config = s.Config with { RotationDegrees = degrees };
-            s.Controller.SetRotation(degrees);
-            if (turned) SendVideoTurnAsync(deviceId, s);
-            return true;
+            work = Post(deviceId, s, () =>
+            {
+                s.Controller.SetRotation(degrees);
+                if (turned) SendVideoTurnAsync(deviceId, s);
+            });
         }
+        Pump(s.Lane, work);
+        return true;
     }
 
     // T998: panel rotation of a connected device's session; false when there is no session for the id.
@@ -385,6 +700,7 @@ public sealed class DeviceSessionManager : IDisposable
     {
         lock (_gate)
         {
+            _configChanges++;
             if (_disposed || !_sessions.TryGetValue(deviceId, out Session? s)) return;
             s.Flip = flip & 3;
         }
@@ -394,14 +710,15 @@ public sealed class DeviceSessionManager : IDisposable
     public void ApplyGlobalRefreshMs(int refreshMs)
     {
         int clamped = Math.Max(250, refreshMs);
+        var posted = new List<(Lane Lane, Work Work)>();
         lock (_gate)
         {
             _globalRefreshMs = clamped;
             if (_disposed) return;
-            foreach (Session s in _sessions.Values)
+            foreach ((string id, Session s) in _sessions)
             {
                 int p = Math.Max(clamped, s.Link.MinPeriodMs);
-                s.Controller.SetRefreshMs(p);
+                posted.Add((s.Lane, Post(id, s, () => s.Controller.SetRefreshMs(p))));
                 if (p != s.PeriodMs)
                 {
                     s.Timer?.Dispose();
@@ -410,6 +727,7 @@ public sealed class DeviceSessionManager : IDisposable
                 }
             }
         }
+        PumpAll(posted);
     }
 
     private int ResolvePeriodMs(OpenThemeDocument? theme, IDeviceLink link) =>
@@ -418,40 +736,71 @@ public sealed class DeviceSessionManager : IDisposable
     // S08 SCOPE3: global units change reaches running sessions; new source from the next frame, no reconnect, no link op.
     public void ApplyGlobalUnits(bool imperial)
     {
+        var changed = new List<(string Id, Session S, OpenThemeDocument Theme, FrameRenderOptions Options)>();
         lock (_gate)
         {
+            _configChanges++;
             if (_disposed) return;
-            foreach (KeyValuePair<string, Session> kv in _sessions)
+            foreach ((string id, Session s) in _sessions)
             {
-                Session s = kv.Value;
                 FrameRenderOptions o = (s.Config.RenderOptions ?? new FrameRenderOptions()) with { Fahrenheit = imperial };
                 s.Config = s.Config with { RenderOptions = o };
-                if (s.Theme is { } theme)
-                {
-                    s.Controller.ApplyTheme(BuildSource(kv.Key, s.Controller, theme, o), s.Config.RotationDegrees);
-                    StartThemeVideoAsync(kv.Key, s, theme);
-                }
+                if (s.Theme is { } theme) changed.Add((id, s, theme, o));
             }
+        }
+        foreach ((string id, Session s, OpenThemeDocument theme, FrameRenderOptions o) in changed)
+        {
+            IFrameSource source = BuildSource(id, s.Controller, theme, o);
+            Work work;
+            lock (_gate)
+            {
+                // A newer theme or option change brings its own source.
+                if (!ReferenceEquals(s.Theme, theme) || s.Config.RenderOptions != o) continue;
+                int rotation = s.Config.RotationDegrees;
+                work = Post(id, s, () =>
+                {
+                    s.Controller.SetThemeHasVideo(theme.Elements.Any(e => e is OpenVideoElement && e.Visible));
+                    s.Controller.ApplyTheme(source, rotation);
+                    StartThemeVideoAsync(id, s, theme);
+                });
+            }
+            Pump(s.Lane, work);
         }
     }
 
     // S08 RO1/RO8: per-device display options reach the running session; new source from the next frame, no reconnect, no link op.
     public void ApplyDisplayOptions(string deviceId, bool? hideData, bool? burnPrevent = null)
     {
+        Session? s;
+        FrameRenderOptions o;
+        OpenThemeDocument? theme;
+        Work? work = null;
         lock (_gate)
         {
-            if (_disposed || !_sessions.TryGetValue(deviceId, out Session? s)) return;
-            FrameRenderOptions o = (s.Config.RenderOptions ?? new FrameRenderOptions()) with { };
+            _configChanges++;
+            if (_disposed || !_sessions.TryGetValue(deviceId, out s)) return;
+            o = (s.Config.RenderOptions ?? new FrameRenderOptions()) with { };
             if (hideData is bool h) o = o with { HideData = h };
             if (burnPrevent is bool b) o = o with { BurnPrevent = b };
             s.Config = s.Config with { RenderOptions = o };
-            if (burnPrevent is bool bp) s.Controller.SetBurnPrevent(bp);
-            if (s.Theme is { } theme)
-            {
-                s.Controller.ApplyTheme(BuildSource(deviceId, s.Controller, theme, o), s.Config.RotationDegrees);
-                StartThemeVideoAsync(deviceId, s, theme);
-            }
+            if (burnPrevent is bool bp) work = Post(deviceId, s, () => s.Controller.SetBurnPrevent(bp));
+            theme = s.Theme;
         }
+        Pump(s.Lane, work);
+        if (theme is null) return;
+        IFrameSource source = BuildSource(deviceId, s.Controller, theme, o);
+        lock (_gate)
+        {
+            if (!ReferenceEquals(s.Theme, theme) || s.Config.RenderOptions != o) return; // a newer change brings its own source
+            int rotation = s.Config.RotationDegrees;
+            work = Post(deviceId, s, () =>
+            {
+                s.Controller.SetThemeHasVideo(theme.Elements.Any(e => e is OpenVideoElement && e.Visible));
+                s.Controller.ApplyTheme(source, rotation);
+                StartThemeVideoAsync(deviceId, s, theme);
+            });
+        }
+        Pump(s.Lane, work);
     }
 
     private static string RedId(string id)
@@ -460,44 +809,76 @@ public sealed class DeviceSessionManager : IDisposable
         return i < 0 ? OpenTurzx.Core.Logging.Redactor.Serial(id) : id.Substring(0, i + 1) + OpenTurzx.Core.Logging.Redactor.Serial(id.Substring(i + 1));
     }
 
-    private void StartSession(string id, IDeviceLink link, DeviceSessionConfig cfg)
+    // False = a setting changed since the config was read; nothing was started.
+    private bool StartSession(string id, IDeviceLink link, DeviceSessionConfig cfg, int seen)
     {
         try
         {
-            if (ThemeOverride?.Invoke(id) is { } held) cfg = cfg with { Theme = held };
+            lock (_configGate) if (ThemeOverride?.Invoke(id) is { } held) cfg = cfg with { Theme = held };
         }
         catch (Exception ex) { WarnLimited(id, "theme override failed: " + ex.GetType().Name); }
         string rid = RedId(id);
         Session? sess = null;
         // T118: a real reopen may lose the device video (S01:616): replay the video start / Stop for the session theme.
+        // Called by the link inside a tick, so it runs on the lane.
         Action replayVideo = () =>
         {
-            lock (_gate)
-            {
-                if (sess is not { } cur) return;
-                cur.VideoTheme = null;
-                cur.StopSent = false;
-                if (cur.Theme is { } t) StartThemeVideoAsync(id, cur, t);
-            }
+            if (sess is not { } cur) return;
+            cur.VideoTheme = null;
+            cur.StopSent = false;
+            if (cur.Theme is { } t) StartThemeVideoAsync(id, cur, t);
         };
         var counting = new CountingLink(link, m => Log(Info, m + " " + rid), m => WarnLimited(id, m + " " + rid), replayVideo, replayVideo);
-        int initialPeriod = ResolvePeriodMs(cfg.Theme, link);
+        int initialPeriod;
+        lock (_gate) initialPeriod = ResolvePeriodMs(cfg.Theme, link);
         var controller = new FramePipelineController(_clock, _localTime, counting, cfg.Settings,
             pacing: new FramePacingOptions(RefreshMs: initialPeriod),
             tickLog: m => Log(OpenTurzx.Core.Logging.LogLevel.Debug, m + " " + rid));
         var s = new Session(link, controller, cfg) { Theme = cfg.Theme, Flip = cfg.Flip & 3, StartedAtMs = _clock.MonotonicMs, LastCounterLogMs = _clock.MonotonicMs };
-        if (_videoStops.TryGetValue(id, out Task? pendingStop)) s.VideoTask = pendingStop;
         sess = s;
         counting.Owner = s;
         controller.SetBurnPrevent((cfg.RenderOptions ?? new FrameRenderOptions()).BurnPrevent);
-        Log(Info, $"session start {rid} theme={cfg.Theme?.Name ?? "none"}");
-        _sessions[id] = s;
         if (cfg.Schedule is { Count: > 0 }) controller.SetSchedule(cfg.Schedule);
-        controller.Start(cfg.Theme is null ? null : BuildSource(id, controller, cfg.Theme, cfg.RenderOptions ?? new FrameRenderOptions(), loadingSession: s), cfg.RotationDegrees);
-        if (cfg.Theme is { } startTheme) StartThemeVideoAsync(id, s, startTheme);
-        if (cfg.Brightness != 100) controller.SetBrightness(cfg.Brightness);
-        s.PeriodMs = initialPeriod;
-        s.Timer = _scheduler.Every(TimeSpan.FromMilliseconds(s.PeriodMs), () => TickSession(s));
+        IFrameSource? source = null;
+        ExceptionDispatchInfo? failed = null;
+        try { if (cfg.Theme is not null) source = BuildSource(id, controller, cfg.Theme, cfg.RenderOptions ?? new FrameRenderOptions(), loadingSession: s); }
+        catch (Exception e)
+        {
+            // T1222: the session still starts without a theme, so a later SetActiveTheme reaches it.
+            failed = ExceptionDispatchInfo.Capture(e);
+            cfg = cfg with { Theme = null };
+            s.Theme = null;
+        }
+        Work start;
+        lock (_gate)
+        {
+            // The device, the run state or the sessions may have changed since Reconcile looked.
+            if (_disposed || _stopped.Contains(id) || _sessions.ContainsKey(id)
+                || !_runtime.TryGetLink(id, out IDeviceLink current) || !ReferenceEquals(current, link)) return true;
+            if (_configChanges != seen) return false;
+            Log(Info, $"session start {rid} theme={cfg.Theme?.Name ?? "none"}");
+            s.Lane = LaneFor(link);
+            s.PeriodMs = ResolvePeriodMs(cfg.Theme, link);
+            int period = s.PeriodMs;
+            // A panel that connects later than 30 s after the unlock is not marked.
+            s.AfterUnlock = _unlockMarkMs != 0 && s.StartedAtMs - _unlockMarkMs <= 30000 && _unlockStarted.Add(id);
+            if (_manualUploads.ContainsKey(id)) s.ManualUploading = true; // T1217: the device is paused while a manual upload runs
+            start = Post(id, s, () =>
+            {
+                // A stop queued before this start may have added its task just now.
+                lock (_gate) if (_videoStops.TryGetValue(id, out Task? pendingStop)) s.VideoTask = pendingStop;
+                controller.SetRefreshMs(period);
+                if (cfg.Theme is { } theme) controller.SetThemeHasVideo(theme.Elements.Any(e => e is OpenVideoElement && e.Visible));
+                controller.Start(source, cfg.RotationDegrees);
+                if (cfg.Theme is { } startTheme) StartThemeVideoAsync(id, s, startTheme);
+                if (cfg.Brightness != 100) controller.SetBrightness(cfg.Brightness);
+            });
+            s.Timer = _scheduler.Every(TimeSpan.FromMilliseconds(period), () => TickSession(s));
+            _sessions[id] = s; // last: a start that throws leaves no half session
+        }
+        Pump(s.Lane, start);
+        failed?.Throw();
+        return true;
     }
 
     private void PushDemand()
@@ -518,10 +899,11 @@ public sealed class DeviceSessionManager : IDisposable
 
     private void TickSession(Session s)
     {
-        if (s.Uploading) return;
-        lock (_gate)
+        if (s.Uploading || !Monitor.TryEnter(s.Lane.Io)) return;
+        try
         {
-            if (_disposed || s.Timer is null || !_sessions.ContainsValue(s)) return;
+            s.Lane.Drain();
+            lock (_gate) if (_disposed || s.Retired || s.Uploading || s.Timer is null || !_sessions.ContainsValue(s)) return;
             // When no loading screen factory is provided, hold Frame #1 briefly until telemetry is ready.
             if (_loadingFrameFactory is null && Volatile.Read(ref s.FramesSent) == 0 && _isTelemetryReady is not null
                 && _clock.MonotonicMs - s.StartedAtMs < 5000 && !_isTelemetryReady())
@@ -534,6 +916,11 @@ public sealed class DeviceSessionManager : IDisposable
                 Log(OpenTurzx.Core.Logging.LogLevel.Debug, $"frames sent={s.FramesSent}");
             }
         }
+        finally
+        {
+            Monitor.Exit(s.Lane.Io);
+            Pump(s.Lane); // work queued during the tick
+        }
     }
 
     private void Drop(string id)
@@ -541,11 +928,11 @@ public sealed class DeviceSessionManager : IDisposable
         if (!_sessions.Remove(id, out Session? s)) return;
         s.Timer?.Dispose();
         s.Timer = null;
-        s.VideoCts.Cancel();
+        _ = s.VideoCts.CancelAsync(); // the token is cancelled now; its callbacks must not run under _gate
     }
 
     // T100 (S01 5.4/5.5/5.9): start the theme video on the device after the frame pipeline runs; non-video theme stops it.
-    // Called under _gate; the work runs on the thread pool, one chain per session, the newest call wins. Failures only warn.
+    // Runs on the lane; the work runs on the thread pool, one chain per session, the newest call wins. Failures only warn.
     private void StartThemeVideoAsync(string id, Session s, OpenThemeDocument theme)
     {
         IDeviceFileLink? file = LinkSeams.Find<IDeviceFileLink>(s.Link);
@@ -606,10 +993,19 @@ public sealed class DeviceSessionManager : IDisposable
                         return;
                     }
                     path = DeviceVideoPaths.UploadTarget(wide, name, sd);
+                    // Wait for a running manual upload; check and claim together so a new one cannot slip in.
+                    while (true)
+                    {
+                        lock (_gate)
+                        {
+                            if (gen != Volatile.Read(ref s.VideoGen)) return;
+                            if (!s.ManualUploading) { s.VideoUploading = true; break; }
+                        }
+                        await Task.Delay(25, ct).ConfigureAwait(false);
+                    }
                     DeviceFileOutcome uploaded;
-                    s.Uploading = true;
                     try { uploaded = await file.UploadAsync(path, c.Data, ct).ConfigureAwait(false); }
-                    finally { s.Uploading = false; }
+                    finally { s.VideoUploading = false; }
                     if (uploaded != DeviceFileOutcome.Ok) { VideoFailed("video upload failed"); return; }
                     if (gen != Volatile.Read(ref s.VideoGen)) return;
                 }
@@ -630,27 +1026,41 @@ public sealed class DeviceSessionManager : IDisposable
 
         void RequestFull()
         {
-            lock (_gate) { if (!_disposed && _sessions.ContainsValue(s) && gen == Volatile.Read(ref s.VideoGen)) s.Controller.RequestFullFrame(); }
+            Post(id, s, () => { if (gen == Volatile.Read(ref s.VideoGen)) s.Controller.RequestFullFrame(); });
+            Pump(s.Lane);
         }
 
         void EnableStillFallback()
         {
             if (!theme.Elements.Any(e => e is OpenVideoElement v && e.Visible && !string.IsNullOrEmpty(v.Still) && theme.Assets.ContainsKey(v.Still!)))
                 return;
+            FrameRenderOptions o;
             lock (_gate)
             {
                 if (_disposed || !_sessions.ContainsValue(s) || !ReferenceEquals(s.Theme, theme)) return;
-                FrameRenderOptions o = (s.Config.RenderOptions ?? new FrameRenderOptions()) with { DrawVideoStill = true };
+                o = (s.Config.RenderOptions ?? new FrameRenderOptions()) with { DrawVideoStill = true };
                 s.Config = s.Config with { RenderOptions = o };
-                s.Controller.ApplyTheme(BuildSource(id, s.Controller, theme, o), s.Config.RotationDegrees);
-                s.Controller.RequestFullFrame();
             }
+            IFrameSource source = BuildSource(id, s.Controller, theme, o);
+            lock (_gate)
+            {
+                if (!ReferenceEquals(s.Theme, theme) || s.Config.RenderOptions != o) return; // a newer change brings its own source
+                int rotation = s.Config.RotationDegrees;
+                Post(id, s, () =>
+                {
+                    s.Controller.SetThemeHasVideo(theme.Elements.Any(e => e is OpenVideoElement && e.Visible));
+                    s.Controller.ApplyTheme(source, rotation);
+                    s.Controller.RequestFullFrame();
+                });
+            }
+            Pump(s.Lane);
         }
 
         void VideoFailed(string msg)
         {
             WarnLimited(id, msg + " " + RedId(id));
-            if (gen == Volatile.Read(ref s.VideoGen)) s.VideoTheme = null;
+            Post(id, s, () => { if (gen == Volatile.Read(ref s.VideoGen)) s.VideoTheme = null; });
+            Pump(s.Lane);
         }
     }
 
@@ -659,7 +1069,7 @@ public sealed class DeviceSessionManager : IDisposable
     private static void PrepareVideo(IDeviceVideoStartLink start, Session s) =>
         start.PrepareVideoStart(s.Config.RotationDegrees == 180 ? 1 : 0, Math.Clamp(s.Config.SleepDelayMin, 0, 255));
 
-    // T963: live turn of the theme video = op 125 alone (no stop, no replay). Called under _gate; runs off the caller's
+    // T963: live turn of the theme video = op 125 alone (no stop, no replay). Called on the lane; runs off the caller's
     // thread, behind any running video chain, and does not supersede it (VideoGen unchanged).
     private void SendVideoTurnAsync(string id, Session s)
     {
@@ -677,16 +1087,34 @@ public sealed class DeviceSessionManager : IDisposable
     // Replaces the theme of a connected device's session; next frames come from the new theme.
     public void SetActiveTheme(string deviceId, OpenThemeDocument theme)
     {
+        Session? s;
+        FrameRenderOptions resetOpts;
+        Work work;
         lock (_gate)
         {
-            if (_disposed || !_sessions.TryGetValue(deviceId, out Session? s)) return;
+            _configChanges++;
+            if (_disposed || !_sessions.TryGetValue(deviceId, out s)) return;
             s.Theme = theme;
-            FrameRenderOptions resetOpts = (s.Config.RenderOptions ?? new FrameRenderOptions()) with { DrawVideoStill = false };
+            resetOpts = (s.Config.RenderOptions ?? new FrameRenderOptions()) with { DrawVideoStill = false };
             s.Config = s.Config with { RenderOptions = resetOpts };
-            s.Controller.ApplyTheme(BuildSource(deviceId, s.Controller, theme, resetOpts), s.Config.RotationDegrees);
-            StartThemeVideoAsync(deviceId, s, theme);
+        }
+        IFrameSource source = BuildSource(deviceId, s.Controller, theme, resetOpts);
+        lock (_gate)
+        {
+            if (_disposed || !_sessions.ContainsValue(s) || !ReferenceEquals(s.Theme, theme)) return;
+            bool current = s.Config.RenderOptions == resetOpts; // a newer option change brings its own source
+            int rotation = s.Config.RotationDegrees;
             int p = ResolvePeriodMs(theme, s.Link);
-            s.Controller.SetRefreshMs(p);
+            work = Post(deviceId, s, () =>
+            {
+                if (current)
+                {
+                    s.Controller.SetThemeHasVideo(theme.Elements.Any(e => e is OpenVideoElement && e.Visible));
+                    s.Controller.ApplyTheme(source, rotation);
+                    StartThemeVideoAsync(deviceId, s, theme);
+                }
+                s.Controller.SetRefreshMs(p);
+            });
             if (p != s.PeriodMs)
             {
                 s.Timer?.Dispose();
@@ -695,6 +1123,7 @@ public sealed class DeviceSessionManager : IDisposable
             }
             PushDemand();
         }
+        Pump(s.Lane, work);
     }
 
     // Stops every session and its timer.

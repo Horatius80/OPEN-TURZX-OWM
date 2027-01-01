@@ -17,16 +17,9 @@ namespace OpenTurzx.Core.Tests.Library;
 // A-140 / B-051: themes live in <root>\<W>x<H>\<id>; the flat layout stays readable. Headless: temp dir only.
 public sealed class ThemeLibraryResolutionTests : IDisposable
 {
-    private sealed class FakeRecycleSink : IRecycleSink
-    {
-        public List<string> Recycled { get; } = new();
-        public void Recycle(string folderPath) => Recycled.Add(folderPath);
-    }
-
     private readonly string _base;
     private readonly string _root;
     private readonly string _src;
-    private readonly FakeRecycleSink _sink = new();
 
     public ThemeLibraryResolutionTests()
     {
@@ -42,7 +35,7 @@ public sealed class ThemeLibraryResolutionTests : IDisposable
         if (Directory.Exists(_base)) Directory.Delete(_base, recursive: true);
     }
 
-    private ThemeLibrary NewLibrary() => new(_root, _sink);
+    private ThemeLibrary NewLibrary() => new(_root);
 
     private static readonly byte[] MinimalPng = System.Convert.FromBase64String(
         "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==");
@@ -71,7 +64,7 @@ public sealed class ThemeLibraryResolutionTests : IDisposable
     // Open-format archive: exported from a theme imported into a throwaway library.
     private string Archive(string name)
     {
-        var scratch = new ThemeLibrary(Path.Combine(_base, "scratch"), _sink);
+        var scratch = new ThemeLibrary(Path.Combine(_base, "scratch"));
         string id = scratch.ImportTurtheme(Turtheme(name), DuplicatePolicy.Skip).ThemeIds.Single();
         string zip = Path.Combine(_src, name + ".zip");
         scratch.ExportOpenFormat(id, zip);
@@ -114,26 +107,26 @@ public sealed class ThemeLibraryResolutionTests : IDisposable
     }
 
     [Fact]
-    public void Import_WithoutResolution_KeepsFlatLayout()
+    public void Import_WithoutResolution_UsesTheCanvasFolder()
     {
         string zip = Archive("b");
         ThemeLibrary lib = NewLibrary();
         string a = lib.ImportTurtheme(Turtheme("a"), DuplicatePolicy.Skip).ThemeIds.Single();
         string b = lib.ImportArchive(zip, DuplicatePolicy.Skip).ThemeIds.Single();
 
-        Assert.True(File.Exists(Path.Combine(_root, a, "theme.json")));
-        Assert.True(File.Exists(Path.Combine(_root, b, "theme.json")));
+        Assert.True(File.Exists(Path.Combine(_root, "320960", a, "theme.json")));
+        Assert.True(File.Exists(Path.Combine(_root, "320960", b, "theme.json")));
     }
 
     [Theory]
     [InlineData(0, 320)]
     [InlineData(960, 0)]
-    public void Import_WithZeroDimension_KeepsFlatLayout(int width, int height)
+    public void Import_WithZeroDimension_UsesTheCanvasFolder(int width, int height)
     {
         ThemeLibrary lib = NewLibrary();
         string id = lib.ImportTurtheme(Turtheme("a"), DuplicatePolicy.Skip, width, height).ThemeIds.Single();
 
-        Assert.True(File.Exists(Path.Combine(_root, id, "theme.json")));
+        Assert.True(File.Exists(Path.Combine(_root, "320960", id, "theme.json")));
         Assert.Single(Directory.GetDirectories(_root));
     }
 
@@ -144,6 +137,9 @@ public sealed class ThemeLibraryResolutionTests : IDisposable
         ThemeLibrary lib = NewLibrary();
         string id = lib.ImportTurtheme(src, DuplicatePolicy.Skip).ThemeIds.Single();
 
+        // A theme an earlier version left in the root.
+        Directory.Move(Path.Combine(_root, "320960", id), Path.Combine(_root, id));
+
         ThemeImportResult skipped = lib.ImportTurtheme(src, DuplicatePolicy.Skip, 960, 320);
         Assert.Equal(1, skipped.Skipped);
         Assert.False(Directory.Exists(Path.Combine(_root, "320960", id)));
@@ -153,10 +149,6 @@ public sealed class ThemeLibraryResolutionTests : IDisposable
         Assert.NotEqual(id, copyId);
         Assert.True(Directory.Exists(Path.Combine(_root, "320960", copyId)));
         Assert.Equal(new[] { id, copyId }, lib.ThemeIds());
-
-        lib.Delete(id);
-        Assert.Equal(new[] { copyId }, lib.ThemeIds());
-        Assert.True(Directory.Exists(Path.Combine(_root, "320960", copyId)));
     }
 
     [Fact]
@@ -200,15 +192,37 @@ public sealed class ThemeLibraryResolutionTests : IDisposable
     }
 
     [Fact]
-    public void Delete_RemovesSubfolderTheme()
+    public void Import_WithoutDisplaySize_UsesTheCanvasResolutionFolder()
     {
         ThemeLibrary lib = NewLibrary();
-        string id = lib.ImportTurtheme(Turtheme("a"), DuplicatePolicy.Skip, 960, 320).ThemeIds.Single();
+        string single = lib.ImportTurtheme(Turtheme("a"), DuplicatePolicy.Skip).ThemeIds.Single();
+        string folder = Path.Combine(_base, "vendor");
+        Directory.CreateDirectory(folder);
+        File.Copy(Turtheme("b"), Path.Combine(folder, "b.turtheme"));
+        string fromFolder = lib.ImportManufacturerFolder(folder, DuplicatePolicy.Skip).ThemeIds.Single();
+        string fromArchive = lib.ImportArchive(Archive("c"), DuplicatePolicy.Skip).ThemeIds.Single();
 
-        lib.Delete(id);
+        foreach (string id in new[] { single, fromFolder, fromArchive })
+        {
+            Assert.True(File.Exists(Path.Combine(_root, "320960", id, "theme.json")), id);
+            Assert.False(Directory.Exists(Path.Combine(_root, id)), id);
+        }
+        Assert.Equal(3, lib.ThemeIds().Count);
+    }
 
-        Assert.Equal(new[] { Path.Combine(_root, "320960", id) }, _sink.Recycled);
-        Assert.Empty(lib.ThemeIds());
+    [Fact]
+    public void Duplicate_OfARootTheme_GoesToTheResolutionFolder_AndTheRootThemeStays()
+    {
+        MakeTheme(_root, "0123456789ab");
+        ThemeLibrary lib = NewLibrary();
+
+        string copy = lib.Duplicate("0123456789ab");
+
+        Assert.True(File.Exists(Path.Combine(_root, "320960", copy, "theme.json")));
+        Assert.False(Directory.Exists(Path.Combine(_root, copy)));
+        Assert.True(File.Exists(Path.Combine(_root, "0123456789ab", "theme.json")));
+        Assert.Contains("0123456789ab", lib.ThemeIds());
+        Assert.Contains(copy, lib.ThemeIds());
     }
 
     [Fact]

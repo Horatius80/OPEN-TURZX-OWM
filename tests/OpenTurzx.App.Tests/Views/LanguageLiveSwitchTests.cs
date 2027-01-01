@@ -459,7 +459,7 @@ public class LanguageLiveSwitchTests
 
     private static void Confirm(UiSession ui, WindowDialogService service) => ui.Invoke(() =>
     {
-        service.ConfirmAsync(new ConfirmRequest("t1070", "dlg.confirm.delete.title", "dlg.btn.ok", DialogButton.Ok));
+        service.ConfirmAsync(new ConfirmRequest("t1070", "dlg.confirm.forget.title", "dlg.btn.ok", DialogButton.Ok));
         return 0;
     });
 
@@ -486,24 +486,24 @@ public class LanguageLiveSwitchTests
         try
         {
             Confirm(ui, service);
-            Assert.Equal("Smazat motiv", title);
+            Assert.Equal("Zapomenout zařízení", title);
 
             // A switch while a dialog is open leaves that dialog unchanged.
             whileOpen = () => adapter.Write("language", "en");
             Confirm(ui, service);
-            Assert.Equal("Smazat motiv", title);
+            Assert.Equal("Zapomenout zařízení", title);
 
             whileOpen = null;
             Confirm(ui, service);
-            Assert.Equal("Delete theme", title);
+            Assert.Equal("Forget device", title);
 
             adapter.Write("language", "ja");
             Confirm(ui, service);
-            Assert.Equal("テーマを削除", title);
+            Assert.Equal("デバイスの登録を解除", title);
 
             adapter.Write("language", "cs");
             Confirm(ui, service);
-            Assert.Equal("Smazat motiv", title);
+            Assert.Equal("Zapomenout zařízení", title);
         }
         finally
         {
@@ -548,12 +548,12 @@ public class LanguageLiveSwitchTests
             worker.Start();
             Assert.True(worker.Join(TimeSpan.FromSeconds(10)), "worker write did not finish");
             Confirm(ui, service);
-            Assert.Equal("テーマを削除", title);
+            Assert.Equal("デバイスの登録を解除", title);
 
             service.Detach();
             adapter.Write("language", "en");
             Confirm(ui, service);
-            Assert.Equal("テーマを削除", title);
+            Assert.Equal("デバイスの登録を解除", title);
         }
         finally
         {

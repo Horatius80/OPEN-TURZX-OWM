@@ -86,6 +86,7 @@ public sealed class AppLifecycleTests
         private readonly Trace _t;
         public FakeDevice(Trace t) => _t = t;
         public bool HangRelease { get; set; }
+        public Exception? ReleaseError { get; set; }
 
         public TaskCompletionSource<bool>? SensorReady { get; set; } // null: completed "not ready", as the interface default
         public TimeSpan? SensorTimeout { get; private set; }
@@ -107,6 +108,7 @@ public sealed class AppLifecycleTests
         public Task ReleaseAsync(bool forceOff, CancellationToken ct)
         {
             _t.Add("device.release:" + (forceOff ? "true" : "false"));
+            if (ReleaseError is { } error) return Task.FromException(error);
             if (HangRelease)
             {
                 // Ignores cancellation on purpose: a hung transport that never completes.
@@ -427,5 +429,18 @@ public sealed class AppLifecycleTests
         Assert.Equal(TimeSpan.FromSeconds(5), defaults.ExitTimeout);
         Assert.Equal(TimeSpan.FromSeconds(3), AppLifecycleOptions.DefaultDeviceReleaseTimeout);
         Assert.Equal(TimeSpan.FromSeconds(5), AppLifecycleOptions.DefaultExitTimeout);
+    }
+
+    [Fact]
+    public async Task Exit_FailedDeviceRelease_IsTracedByType_AndStillExits()
+    {
+        var rig = new Rig();
+        rig.Device.ReleaseError = new System.IO.IOException("detail");
+        using var trace = new TraceCapture();
+
+        int code = await rig.App.ExitAsync();
+
+        Assert.Equal(0, code);
+        Assert.Contains("Warning: 0 : device release failed: IOException", trace.Text);
     }
 }

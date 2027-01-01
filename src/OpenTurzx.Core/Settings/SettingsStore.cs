@@ -21,6 +21,9 @@ public sealed class SettingsStoreOptions
 
     // Test hook for A05: invoked after the temp file is written, before replace.
     public Action? BeforeReplaceHook { get; init; }
+
+    // Receives failed save / read messages; null = Trace.
+    public Action<string>? Log { get; init; }
 }
 
 // Settings folder owner: settings.json (app) and devices.json (per device), atomic save (S08 sec 4.1).
@@ -47,6 +50,15 @@ public sealed class SettingsStore
 
     // Legacy ids moved by MigrateDeviceId per settings dir; a live store must never write them back.
     private static readonly ConcurrentDictionary<string, ConcurrentDictionary<string, byte>> Migrated = new(StringComparer.OrdinalIgnoreCase);
+
+    // Last good KnownDevices result per settings dir, used when devices.json cannot be read.
+    private static readonly ConcurrentDictionary<string, IReadOnlyList<(string Id, string Name)>> LastKnown = new(StringComparer.OrdinalIgnoreCase);
+
+    private void LogError(string message)
+    {
+        if (_options.Log is { } log) log(message);
+        else System.Diagnostics.Trace.TraceError(message);
+    }
 
     private string DirKey => Path.GetFullPath(_dir).TrimEnd('\\', '/');
 
@@ -88,7 +100,7 @@ public sealed class SettingsStore
 
     private JsonObject Defaults()
     {
-        string lib = JsonSerializer.Serialize(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "OpenTURZX", "themes"));
+        string lib = JsonSerializer.Serialize(OpenTurzx.Core.Library.LibraryFolders.DefaultThemesDir);
         string json = """
         {
           "schemaVersion": 2,
@@ -217,6 +229,7 @@ public sealed class SettingsStore
         string bad = path + ".bad";
         if (File.Exists(bad)) File.Delete(bad);
         File.Move(path, bad);
+        LogError($"{Path.GetFileName(path)} is not valid JSON; moved to {Path.GetFileName(bad)}");
     }
 
     private bool _settingsExisted;
@@ -439,16 +452,21 @@ public sealed class SettingsStore
         }
     }
 
-    public void Save()
+    // False when every try failed; the changes stay pending.
+    public bool Save()
     {
         lock (DirLock)
         {
             for (int attempt = 1; ; attempt++)
             {
-                try { SaveCore(); return; }
+                try { SaveCore(); return true; }
                 catch (Exception e) when (e is IOException or UnauthorizedAccessException)
                 {
-                    if (attempt >= 5) return; // give up quietly; dirty sets stay, HasPendingChanges reports it
+                    if (attempt >= 5)
+                    {
+                        LogError($"Settings save failed in {_dir}: {e.Message}");
+                        return false;
+                    }
                     RetryDelay(20);
                 }
             }
@@ -621,7 +639,18 @@ public sealed class SettingsStore
         if (string.IsNullOrEmpty(deviceId)) return false;
         lock (DirLock)
         {
-            if (!_devices.ContainsKey(deviceId) && ReadDevicesFromDisk()?.ContainsKey(deviceId) != true) return false;
+            if (!_devices.ContainsKey(deviceId))
+            {
+                try
+                {
+                    if (ReadDevicesFromDisk()?.ContainsKey(deviceId) != true) return false;
+                }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+                {
+                    LogError($"Cannot read {DevicesPath}: {e.Message}");
+                    return false;
+                }
+            }
             _devices.Remove(deviceId);
             _dirtyDev[deviceId] = new HashSet<string>(); // dirty id without a memory record: SaveCore drops the disk row
             _devicesLoaded = true;
@@ -635,8 +664,14 @@ public sealed class SettingsStore
     {
         lock (DirLock)
         {
-            JsonObject? map = ReadDevicesFromDisk();
-            if (map is null) return Array.Empty<(string, string)>();
+            JsonObject? map;
+            try { map = ReadDevicesFromDisk(); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                LogError($"Cannot read {DevicesPath}: {e.Message}");
+                return LastKnown.TryGetValue(DirKey, out var last) ? last : Array.Empty<(string, string)>();
+            }
+            if (map is null) return LastKnown[DirKey] = Array.Empty<(string, string)>();
             var result = new List<(string, string)>();
             foreach (var kv in map)
             {
@@ -644,7 +679,7 @@ public sealed class SettingsStore
                 string? name = kv.Value is JsonObject rec ? Str(rec["name"]) : null;
                 result.Add((id, string.IsNullOrEmpty(name) ? id : name));
             }
-            return result;
+            return LastKnown[DirKey] = result;
         }
     }
 

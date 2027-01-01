@@ -584,7 +584,7 @@ public partial class SettingsView : UserControl
             {
                 _lastDialogErrorKey = key;
                 var msg = shell[key];
-                var title = shell["app.name"];
+                var title = shell["app.title"];
                 Dispatcher.BeginInvoke(new Action(() =>
                     MessageBox.Show(owner, msg, title, MessageBoxButton.OK, MessageBoxImage.Warning)));
             }
@@ -1134,9 +1134,5 @@ public partial class SettingsView : UserControl
             combo.SelectedItem = combo.Items.OfType<ComboBoxItem>().FirstOrDefault(i => Equals(i.Tag, cur)) ?? combo.Items[0];
             combo.SelectionChanged += OnSensorChanged;
         }
-    }
-
-    private void OnIgnoreChanged(object sender, TextChangedEventArgs e)
-    {
     }
 }

@@ -240,6 +240,22 @@ public sealed class DeviceSessionConfigProviderTests : IDisposable
         Assert.Equal("Theme One", cfg.Theme!.Name);
     }
 
+    [Fact]
+    public void T1300_UnreadableDevicesJson_IsLogged_AndDefaultsAreUsed()
+    {
+        string logDir = Path.Combine(_dir, "log");
+        var log = new OpenTurzx.Core.Logging.RollingLog(new OpenTurzx.Core.Logging.RollingLogOptions { Directory = logDir });
+        WriteDevices("{not json");
+
+        DeviceSessionConfig? cfg = new DeviceSessionConfigProvider(_settingsDir, _libraryRoot, log).Get("DEV-1");
+        log.Dispose();
+
+        Assert.NotNull(cfg);
+        Assert.Equal(67, cfg!.Brightness);
+        string text = string.Concat(Directory.GetFiles(logDir).Select(File.ReadAllText));
+        Assert.Contains("devices.json unreadable", text);
+    }
+
     // T871: missing theme -> null + exactly one Warn (component device, theme id, exception type).
     [Fact]
     public void Get_missing_theme_returns_null_theme_and_logs_one_warn()

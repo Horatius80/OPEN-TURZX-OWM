@@ -248,8 +248,8 @@ public class StudioIconGlyphTests
                 row.ApplyTemplate();
                 AssertIcon(IconBlocks(row).First(), cp, "layer kind " + kind);
                 AssertIcon(FirstIcon(Find(window, "Edt.Layers." + n + ".Visible")!), '', "eye on");
-                // A-014b (T701): the product no longer exposes the lock toggle; keep asserting its absence, do not weaken.
-                Assert.Null(Find(window, "Edt.Layers." + n + ".Lock"));
+                // Layer groups brought the lock toggle back (ac92cbec).
+                Assert.NotNull(Find(window, "Edt.Layers." + n + ".Lock"));
             }
             Assert.Equal(kinds.Length, rows);
             return true;

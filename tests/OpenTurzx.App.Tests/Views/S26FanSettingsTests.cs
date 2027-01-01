@@ -126,12 +126,12 @@ public class S26FanSettingsTests
             var pp = PopupOf(p);
             Assert.NotNull(pp);
             Assert.Equal("none", TagOf(p, pp!, "fan.pump"));
-        }, new FanSensors(new[] { "/lpc/it8689e/0/fan/0", "/lpc/it8689e/0/fan/1" }, new[] { "CPU Fan", "System" }));
+        }, new FanSensors(new[] { "/lpc/it8689e/0/fan/0", "/lpc/it8689e/0/fan/1", "/lpc/it8689e/0/fan/2" }, new[] { "CPU Fan", "System", "Fan 3" }));
     }
 
-    // T268 edge case 6: no sensors at all -> every row Unassigned, no crash.
+    // T268 edge case 6: no sensors at all -> only the CPU row stays and is Unassigned, no crash.
     [Fact]
-    public void T268_NoSensors_AutoAndExplicit_AllRowsUnassigned_NoCrash()
+    public void T268_NoSensors_AutoAndExplicit_OnlyCpuRowUnassigned_NoCrash()
     {
         var store = new FakeAppSettingsStore();
         store.Write("telemetry.sensor.cpuFan", Auto);
@@ -142,8 +142,9 @@ public class S26FanSettingsTests
             OpenPopup(p);
             var pp = PopupOf(p);
             Assert.NotNull(pp);
-            foreach (var key in RoleKeys)
-                Assert.Equal("none", TagOf(p, pp!, key));
+            Assert.Equal("none", TagOf(p, pp!, "cpu.fan"));
+            foreach (var key in RoleKeys.Where(k => k != "cpu.fan"))
+                Assert.Null(LogicalById(pp!, "Set.Fans.Role." + key));
         }, new NoFanSensors());
     }
 

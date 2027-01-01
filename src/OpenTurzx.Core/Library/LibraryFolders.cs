@@ -14,6 +14,10 @@ public sealed record FolderCheck(bool Ok, string? ErrorKey);
 
 public static class LibraryFolders
 {
+    // The library used when settings name none. Settable so that tests never reach the user's own folder.
+    public static string DefaultThemesDir { get; internal set; } =
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "OpenTURZX", "themes");
+
     private static string Norm(string p) => Path.TrimEndingDirectorySeparator(Path.GetFullPath(p));
 
     private static bool Inside(string child, string parent)

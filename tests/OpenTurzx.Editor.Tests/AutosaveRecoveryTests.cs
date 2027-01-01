@@ -426,4 +426,30 @@ public class AutosaveRecoveryTests
 
         Assert.Empty(autosave.ListRecovery());
     }
+
+    [Fact]
+    public void T1255_WriteError_SetOnFailure_ClearedOnSuccessAndClean()
+    {
+        var clock = new FakeClock();
+        var fs = new FakeEditorFileSystem { FailWritesContaining = "recovery" };
+        var autosave = new AutosaveService(fs, clock, RecoveryFolder);
+        EditorDocument doc = EditorTestKit.NewDoc(clock, "a");
+
+        Assert.False(autosave.Tick(Key, doc, dirty: true)); // arming is not a failure
+        Assert.Null(autosave.WriteError);
+        clock.Advance(AutosaveService.Interval);
+        Assert.False(autosave.Tick(Key, doc, dirty: true));
+        Assert.NotNull(autosave.WriteError);
+
+        fs.FailWritesContaining = null;
+        clock.Advance(AutosaveService.Interval);
+        Assert.True(autosave.Tick(Key, doc, dirty: true));
+        Assert.Null(autosave.WriteError);
+
+        fs.FailWritesContaining = "recovery";
+        Assert.False(autosave.Tick(Key, doc, dirty: true, force: true));
+        Assert.NotNull(autosave.WriteError);
+        autosave.Tick(Key, doc, dirty: false);
+        Assert.Null(autosave.WriteError);
+    }
 }

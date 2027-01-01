@@ -226,8 +226,8 @@ public class LayoutA12A13Tests
     private static readonly string[] PageNavIds = { "Nav.Info", "Nav.Device", "Nav.Settings" };
     private static readonly string[] DialogIds = { "Dlg.Confirm", "Dlg.Error" };
     private static readonly double[] DpiScales = { 1.0, 1.25, 1.5, 1.75, 2.0 };
-    private const string TitleKey = "dlg.confirm.delete.btn";
-    private const string MessageKey = "dlg.confirm.delete.msg";
+    private const string TitleKey = "dlg.confirm.wxkey.title";
+    private const string MessageKey = "dlg.confirm.wxkey.msg";
 
     public static IEnumerable<object[]> DpiPageCases() =>
         from s in DpiScales from p in PageNavIds select new object[] { s, p };
@@ -338,7 +338,6 @@ public class LayoutA12A13Tests
 
     [Theory]
     [InlineData("Nav.Device")]
-    [InlineData("Nav.Settings")]
     public void A12_Pseudo200_Page_AtMinWindowSize_NoClipOverlapOrHScroll(string navId)
     {
         var loc = CreateLoc("x-pseudo-200");
@@ -506,13 +505,21 @@ public class LayoutA12A13Tests
 
     private static string IdOf(DependencyObject d) => AutomationProperties.GetAutomationId(d);
 
-    [Fact]
-    public void T21_Pseudo200_Settings_CheckBoxContent_NotCropped_AndTrimmedHaveToolTip()
+    public static IEnumerable<object[]> ShippedLanguages() =>
+        Directory.GetFiles(FindRepoLangDir(), "*.json").Select(Path.GetFileNameWithoutExtension)
+            .Where(t => !t!.StartsWith("x-", StringComparison.Ordinal)).Select(t => new object[] { t! });
+
+    // Settings has fixed-width columns: every shipped language must fit, an artificial 200 % text need not.
+    [Theory]
+    [MemberData(nameof(ShippedLanguages))]
+    public void A12_Settings_EveryLanguage_FitsAtMinWindowSize_AndCheckBoxesAreNotCropped(string tag)
     {
-        var loc = CreateLoc("x-pseudo-200");
+        var loc = CreateLoc(tag);
+        Assert.Equal(tag, loc.ResolvedTag);
         using var ui = new UiSession();
         var main = ShowMain(ui, loc, 1.0);
         Navigate(ui, main, "Nav.Settings");
+        AssertLayout(ui.Invoke(() => LayoutChecker.Check(main, checkTargets: false)), $"A12 Nav.Settings {tag} @1140x800");
         var problems = ui.Invoke(() =>
         {
             var list = new List<string>();
@@ -522,7 +529,8 @@ public class LayoutA12A13Tests
             {
                 foreach (var tb in FindAll<TextBlock>(cb, _ => true))
                 {
-                    tb.Measure(new Size(Math.Max(1, tb.ActualWidth), double.PositiveInfinity));
+                    // ActualWidth is rounded to whole pixels: without 1 px more a one-line text wraps here only.
+                    tb.Measure(new Size(tb.ActualWidth + tb.Margin.Left + tb.Margin.Right + 1, double.PositiveInfinity));
                     if (tb.DesiredSize.Height > cb.ActualHeight + 0.5)
                         list.Add($"{IdOf(cb)}: content {tb.DesiredSize.Height:F1} > checkbox {cb.ActualHeight:F1} (MaxHeight={cb.MaxHeight}, Clip={cb.ClipToBounds})");
                     if (tb.TextTrimming != TextTrimming.None && !string.Equals(tb.ToolTip as string, tb.Text, StringComparison.Ordinal))

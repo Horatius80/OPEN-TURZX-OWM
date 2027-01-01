@@ -11,6 +11,9 @@ public sealed record StorageInfo(long InternalTotal, long InternalUsed, long Int
 
 public enum DeviceFileOutcome { Ok, StorageFailed, TooLarge, NoRoom, StopFailed, CreateFailed, NoCompletion, SizeMismatch, Failed }
 
+// Room for a new file: now, only after the videos are deleted, or not at all.
+public enum DeviceFit { Fits, FitsAfterPurge, NoRoom }
+
 // Optional link seam: S01 5.2-5.5 device file ops (serial wide-gate panels). Null/false/Failed = not supported or failed.
 public interface IDeviceFileLink
 {
@@ -20,6 +23,10 @@ public interface IDeviceFileLink
     Task<bool> DeleteAsync(string path, CancellationToken ct);
     Task<long> SizeAsync(string path, CancellationToken ct);
     Task<DeviceFileOutcome> UploadAsync(string path, byte[] data, CancellationToken ct);
+    // Videos are deleted to make room only with allowPurge.
+    Task<DeviceFileOutcome> UploadAsync(string path, byte[] data, bool allowPurge, CancellationToken ct) => UploadAsync(path, data, ct);
+    // Null = unknown.
+    Task<DeviceFit?> QueryFitAsync(string path, long length, CancellationToken ct) => Task.FromResult<DeviceFit?>(null);
     Task<bool> PlayVideoAsync(string path, bool themeVideo, CancellationToken ct);
     Task<bool> PlayImageAsync(string path, CancellationToken ct);
     Task<bool> StopAsync(CancellationToken ct);

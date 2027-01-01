@@ -95,7 +95,7 @@ public sealed class WorkHashGuardTests
     public void RepoTree_ContainsNoVendorAssetHashOrThemeName()
     {
         var root = RepoRoot();
-        var hashFile = Path.Combine(root, "docs", "audits", "mfr-asset-hashes.txt");
+        var hashFile = Path.Combine(root, "tests", "OpenTurzx.Core.Tests", "Compliance", "Data", "mfr-asset-hashes.txt");
         Assert.True(File.Exists(hashFile), "mfr-asset-hashes.txt missing: " + hashFile);
         var known = File.ReadAllLines(hashFile)
             .Select(l => l.Trim().ToLowerInvariant())
@@ -103,7 +103,7 @@ public sealed class WorkHashGuardTests
             .ToHashSet(StringComparer.Ordinal);
         Assert.True(known.Count > 0, "no hashes loaded from " + hashFile);
 
-        var ownerFile = Path.Combine(root, "docs", "audits", "owner-assets.txt");
+        var ownerFile = Path.Combine(root, "tests", "OpenTurzx.Core.Tests", "Compliance", "Data", "owner-assets.txt");
         Assert.True(File.Exists(ownerFile), "owner-assets.txt missing: " + ownerFile);
         var owner = File.ReadAllLines(ownerFile)
             .Select(l => l.Trim().ToLowerInvariant())

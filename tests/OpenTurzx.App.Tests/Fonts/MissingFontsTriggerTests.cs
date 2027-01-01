@@ -307,7 +307,7 @@ public class MissingFontsTriggerTests
             var adapter = rig.ImportAdapter((480, 320));
             var outcome = rig.Import(adapter, rig.SourceZip("Imp2", Missing));
             Assert.Equal(ThemeImportStatus.Imported, outcome.Status);
-            Assert.NotEmpty(Directory.GetDirectories(Path.Combine(rig.ThemesRoot, "480x320")));
+            Assert.NotEmpty(Directory.GetDirectories(Path.Combine(rig.ThemesRoot, OpenTurzx.Core.Library.ThemeLibrary.ResolutionFolderName(480, 320))));
             rig.PumpUntil(() => rig.Shown.Count >= 1);
 
             Assert.Single(rig.Shown);
@@ -568,7 +568,7 @@ public class MissingFontsTriggerTests
 
         public LibraryImportAdapter ImportAdapter((int Width, int Height)? resolution = null)
         {
-            var library = new OpenTurzx.Core.Library.ThemeLibrary(ThemesRoot, new RecycleBinSink());
+            var library = new OpenTurzx.Core.Library.ThemeLibrary(ThemesRoot);
             var source = new LibraryThemeSource(library, ThemesRoot, () => resolution);
             return new LibraryImportAdapter(source, LibraryImportAdapter.FontCheck(() => Win));
         }

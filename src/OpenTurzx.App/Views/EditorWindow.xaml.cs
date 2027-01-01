@@ -48,6 +48,7 @@ public partial class EditorWindow : Window
     private readonly PreviewRenderer _renderer;
     private readonly IEditorFileSystem _fs = new DiskEditorFileSystem();
     private readonly AutosaveService _autosave;
+    private string? _autosaveWarning;
     private readonly string _recoveryKey;
     private readonly Validator _validator = new();
     private readonly BindingPicker _picker;
@@ -127,7 +128,7 @@ public partial class EditorWindow : Window
         Closing += OnClosing;
         Closed += (_, _) => { _closed = true; _text.Dispose(); if (ReferenceEquals(LiveEditBehavior.UndoProvider, _undoProvider)) LiveEditBehavior.UndoProvider = null; };
         var timer = new System.Windows.Threading.DispatcherTimer { Interval = AutosaveService.Interval };
-        timer.Tick += (_, _) => _autosave.Tick(_recoveryKey, Document, _dirty.IsDirty);
+        timer.Tick += (_, _) => AutosaveTick();
         timer.Start();
         Closed += (_, _) => timer.Stop();
         Shell.SettingsStoreAdapter.LanguageChanged += OnLanguageChanged;
@@ -178,7 +179,7 @@ public partial class EditorWindow : Window
     public LocalizationService? Loc
     {
         get => _locPack;
-        set { _locPack = value; DataNames.Pack = value; SamplePanelHost?.RefreshNames(); RefreshLayerToggleText(); if (Document is not null) { FillBindingBox(); FillSubBox(); } }
+        set { _locPack = value; DataNames.Pack = value; SamplePanelHost?.RefreshNames(); RefreshLayerToggleText(); if (Document is not null) { RefreshLayersForLanguage(); FillBindingBox(); FillSubBox(); } }
     }
 
     private LocalizationService? _locPack;
@@ -374,6 +375,9 @@ public partial class EditorWindow : Window
 
     // T46: opens the document in a window that takes over this one's geometry; this window then closes (CloseReplaced).
     public Action<EditorDocument, string>? ReplaceRequested { get; set; }
+
+    // Opens a library theme by id (set by the opener).
+    internal Action<string>? LibraryThemeRequested { get; set; }
 
     // Test seam: replaces the OpenFileDialog (null = picker cancelled).
     internal Func<string?>? OpenPathOverride { get; set; }
@@ -913,6 +917,26 @@ public partial class EditorWindow : Window
 
     private bool IsElementVisible(string id) => Doc.Find(id)?.Visible ?? true;
 
+    // The window is built before its language is set: the layer list is refreshed once the names are available.
+    private void RefreshLayersForLanguage()
+    {
+        bool prev = _refreshing;
+        _refreshing = true;
+        try { RefreshLayers(); }
+        finally { _refreshing = prev; }
+    }
+
+    // A layer made without a language got the raw key as its name, and older versions saved it that way.
+    private void RepairRawLayerNames()
+    {
+        if (Loc is null) return;
+        foreach (var layer in Doc.Layers)
+        {
+            if (!layer.Name.StartsWith("[!edt.layer.", StringComparison.Ordinal)) continue;
+            layer.Name = layer.IsBackground ? T("edt.layer.background") : T("edt.layer.default").Replace("{n}", "1", StringComparison.Ordinal);
+        }
+    }
+
     private void EnsureEditorLayers()
     {
         if (Document is null) return;
@@ -960,8 +984,8 @@ public partial class EditorWindow : Window
         var box = new TextBox { Text = layer.Name, MinWidth = 260, Margin = new Thickness(0, 0, 0, 12) };
         box.SelectAll();
         var btns = new StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
-        var ok = new Button { Content = T("dlg.ok"), IsDefault = true, MinWidth = 76, Margin = new Thickness(0, 0, 8, 0) };
-        var cancel = new Button { Content = T("dlg.cancel"), IsCancel = true, MinWidth = 76 };
+        var ok = new Button { Content = T("dlg.btn.ok"), IsDefault = true, MinWidth = 76, Margin = new Thickness(0, 0, 8, 0) };
+        var cancel = new Button { Content = T("dlg.btn.cancel"), IsCancel = true, MinWidth = 76 };
         ok.Click += (_, _) => { dlg.DialogResult = true; dlg.Close(); };
         btns.Children.Add(ok);
         btns.Children.Add(cancel);
@@ -1121,6 +1145,9 @@ public partial class EditorWindow : Window
             var key = selected ? "Studio.Text" : "Studio.TextMuted";
             kind.SetResourceReference(TextBlock.ForegroundProperty, key);
             icon.SetResourceReference(TextBlock.ForegroundProperty, key);
+            // The open or inherited lock is muted too; a closed lock keeps its accent colour.
+            if (lockBtn.Content is TextBlock lockGlyph && (layerLocked || lockBtn.IsChecked != true))
+                lockGlyph.SetResourceReference(TextBlock.ForegroundProperty, key);
         }
         row.Selected += (_, _) => Tint(true);
         row.Unselected += (_, _) => Tint(false);
@@ -1243,6 +1270,7 @@ public partial class EditorWindow : Window
     private void RefreshLayers()
     {
         EnsureEditorLayers();
+        RepairRawLayerNames();
         if (AddLayerButton is not null)
         {
             bool canAdd = Doc.UserLayerCount < EditorDocument.MaxUserLayers;
@@ -1492,7 +1520,7 @@ public partial class EditorWindow : Window
 
     // T729: geometry measured with the data the canvas renders (LastRenderData, _telemetry before the first render), evaluated per call.
     private RenderGeometryContext GeometryContext() =>
-        new(_text, LastRenderData ?? _telemetry, DateTime.Now) { NetMode = NetUnitSource(), Culture = UiCulture(), WindName = WindName, Fahrenheit = IsImperial };
+        new(_text, LastRenderData ?? _telemetry, DateTime.Now, Assets: Doc.Model.Assets) { NetMode = NetUnitSource(), Culture = UiCulture(), WindName = WindName, Fahrenheit = IsImperial, MoonName = _renderer.MoonPhaseNameSource, FeelsWord = _renderer.FeelsWordSource };
 
     internal DateTime PreviewLocalNow() => _vm.SampleData && !_scrub.IsOverridden ? _telemetry.T.DateTime : _scrub.Resolve(DateTime.Now);
 
@@ -1735,7 +1763,7 @@ public partial class EditorWindow : Window
         }
         menu.Items.Add(new Separator());
         var add = CtxParent("Add", "edt.tb.add");
-        foreach (var key in new[] { "Add.Text", "Add.Data", "Add.StatusBar", "Add.DynamicBar", "Add.ArcBar", "Add.Chart", "Add.Clock", "Add.Weather", "Add.WeatherForecastRow", "Add.WeatherForecastCol", "Add.MoonPhase", "Add.Image", "Add.Animation" }) add.Items.Add(CtxItem(key));
+        foreach (var key in new[] { "Add.Text", "Add.Data", "Add.StatusBar", "Add.DynamicBar", "Add.ArcBar", "Add.Needle", "Add.Chart", "Add.Clock", "Add.Weather", "Add.WeatherForecastRow", "Add.WeatherForecastCol", "Add.MoonPhase", "Add.Image", "Add.Animation" }) add.Items.Add(CtxItem(key));
         menu.Items.Add(add);
         return menu;
     }
@@ -1961,7 +1989,6 @@ public partial class EditorWindow : Window
             if (f.Name is "font.family" or "font.size")
             {
                 // one picker hosts family + size (Edt.Prop.font); the pair is shown once.
-                if (fontDone || f.ReadOnly) { if (!f.ReadOnly) return; }
                 if (fontDone) return;
                 fontDone = true;
                 name.Text = PropText("font");
@@ -2966,11 +2993,18 @@ public partial class EditorWindow : Window
         RefreshAll();
     }
 
-    // Any file may be picked (the importer rejects a wrong one); start in the user themes folder, else temp.
+    // Any file may be picked (the importer rejects a wrong one); start in the library folder of this canvas size, else the library, else temp.
     internal Microsoft.Win32.OpenFileDialog CreateImportDialog()
     {
-        var themes = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "OpenTURZX", "themes");
-        return new Microsoft.Win32.OpenFileDialog { Filter = "*.*|*.*", InitialDirectory = System.IO.Directory.Exists(themes) ? themes : System.IO.Path.GetTempPath() };
+        var root = OpenTurzx.App.Shell.LibraryPaths.Resolve(SettingsStore);
+        var canvas = Doc.Model.Canvas;
+        var sized = System.IO.Path.Combine(root, OpenTurzx.Core.Library.ThemeLibrary.ResolutionFolderName(canvas.Width, canvas.Height));
+        const string types = "theme.json;*.openturzx;*.otheme;*.zip;*.turtheme";
+        return new Microsoft.Win32.OpenFileDialog
+        {
+            Filter = types + "|" + types + "|" + T("fonts.filter.all") + " (*.*)|*.*",
+            InitialDirectory = System.IO.Directory.Exists(sized) ? sized : System.IO.Directory.Exists(root) ? root : System.IO.Path.GetTempPath(),
+        };
     }
 
     private void ImportTur()
@@ -2983,6 +3017,11 @@ public partial class EditorWindow : Window
             path = dlg.ShowDialog(this) == true ? dlg.FileName : null;
         }
         if (path is null) return;
+        if (System.IO.Path.GetFileName(path).Equals("theme.json", System.StringComparison.OrdinalIgnoreCase))
+        {
+            OpenThemeJson(path);
+            return;
+        }
         string importExt = System.IO.Path.GetExtension(path);
         if (importExt.Equals(".openturzx", System.StringComparison.OrdinalIgnoreCase)
             || importExt.Equals(".otheme", System.StringComparison.OrdinalIgnoreCase)
@@ -3005,6 +3044,53 @@ public partial class EditorWindow : Window
         }
     }
 
+    // A theme folder's theme.json: a library theme opens as itself, any other folder as a new unsaved theme.
+    private void OpenThemeJson(string path)
+    {
+        var folder = System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath(path))!;
+        OpenThemeDocument model;
+        try
+        {
+            if (LibraryThemeId(folder) is { } id)
+            {
+                LibraryThemeRequested?.Invoke(id);
+                return;
+            }
+            if (IsTooLargeToLoad(folder))
+            {
+                OnVmMessage("edt.msg.openfail", ("file", System.IO.Path.GetFileName(path)));
+                return;
+            }
+            model = OpenThemeLoader.LoadFolder(folder);
+        }
+        catch (Exception ex) when (ex is OpenThemeLoadException or IOException or UnauthorizedAccessException)
+        {
+            OnVmMessage("edt.msg.openfail", ("file", System.IO.Path.GetFileName(path)));
+            return;
+        }
+        OpenAsNewTheme(model, System.IO.Path.GetFileName(folder));
+    }
+
+    // LoadFolder reads every file of the folder into memory, and a theme.json may lie in any folder (e.g. Downloads).
+    private static bool IsTooLargeToLoad(string folder)
+    {
+        const long MaxBytes = 256L * 1024 * 1024;
+        long total = 0;
+        foreach (var file in new DirectoryInfo(folder).EnumerateFiles("*", SearchOption.AllDirectories))
+            if ((total += file.Length) > MaxBytes) return true;
+        return false;
+    }
+
+    // The folder name as it is on disk (the opener compares ids exactly); null = not a library theme.
+    private string? LibraryThemeId(string folder)
+    {
+        if (LibrarySave is null || System.IO.Path.GetDirectoryName(folder) is not { } parent || !System.IO.Directory.Exists(folder)) return null;
+        var id = System.IO.Path.GetFileName(System.IO.Directory.GetDirectories(parent, System.IO.Path.GetFileName(folder)).Single());
+        var root = OpenTurzx.App.Shell.LibraryPaths.Resolve(SettingsStore);
+        var resolved = System.IO.Path.GetFullPath(OpenTurzx.Core.Library.ThemeLibrary.ResolveFolder(root, id));
+        return string.Equals(folder, resolved, System.StringComparison.OrdinalIgnoreCase) ? id : null;
+    }
+
     private void ImportOtheme(string path)
     {
         OpenThemeDocument model;
@@ -3018,13 +3104,18 @@ public partial class EditorWindow : Window
             OnVmMessage("edt.msg.openfail", ("file", System.IO.Path.GetFileName(path)));
             return;
         }
+        OpenAsNewTheme(model, System.IO.Path.GetFileNameWithoutExtension(path));
+    }
+
+    private void OpenAsNewTheme(OpenThemeDocument model, string label)
+    {
         // Same pad as ImportService: Save/Export need #AARRGGBB.
         if (model.Background.Length == 7 && model.Background[0] == '#') model.Background = "#FF" + model.Background[1..];
         var doc = new EditorDocument(model, new SystemEditorClock());
-        if (string.IsNullOrWhiteSpace(doc.Model.Name)) doc.Model.Name = System.IO.Path.GetFileNameWithoutExtension(path);
+        if (string.IsNullOrWhiteSpace(doc.Model.Name)) doc.Model.Name = label;
         if (ConfirmUnsaved())
         {
-            ReplaceRequested?.Invoke(doc, T("edt.msg.opened").Replace("{file}", System.IO.Path.GetFileNameWithoutExtension(path)).Replace("{count}", doc.Elements.Count.ToString(System.Globalization.CultureInfo.CurrentCulture)));
+            ReplaceRequested?.Invoke(doc, T("edt.msg.opened").Replace("{file}", label).Replace("{count}", doc.Elements.Count.ToString(System.Globalization.CultureInfo.CurrentCulture)));
             CloseReplaced();
         }
     }
@@ -3402,11 +3493,29 @@ public partial class EditorWindow : Window
     // T45b: a dirty editor asks Save and apply / Save / Close without changes / Stay; the seam replaces the real dialog in tests.
     internal Func<int>? UnsavedChoiceOverride { get; set; }
 
+    internal void AutosaveTick(bool force = false)
+    {
+        if (Document is null) return;
+        _autosave.Tick(_recoveryKey, Document, _dirty.IsDirty, force);
+        if (_autosave.WriteError is { } error)
+        {
+            // Log only the first failure of a row.
+            if (_autosaveWarning is null) AppLog?.Write(OpenTurzx.Core.Logging.LogLevel.Warn, "autosave", "Safety copy could not be saved: " + error);
+            _autosaveWarning = T("edt.msg.autosavefail");
+            StatusStrip.SetMessage(_autosaveWarning);
+        }
+        else if (_autosaveWarning is not null)
+        {
+            if (StatusStrip.MessageText.Text == _autosaveWarning) StatusStrip.SetMessage("");
+            _autosaveWarning = null;
+        }
+    }
+
     // App-exit path: never prompts; a dirty document gets an immediate recovery snapshot first.
     public void ForceClose()
     {
         _forceClose = true;
-        if (Document is not null && _dirty.IsDirty) _autosave.Tick(_recoveryKey, Document, true, force: true);
+        if (Document is not null && _dirty.IsDirty) AutosaveTick(force: true);
         Close();
     }
 

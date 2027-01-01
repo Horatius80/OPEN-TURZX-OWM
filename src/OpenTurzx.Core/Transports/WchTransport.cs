@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Security.Cryptography;
 using OpenTurzx.Core.Frames;
+using static OpenTurzx.Core.Transports.TransportValues;
 
 namespace OpenTurzx.Core.Transports;
 
@@ -161,9 +162,6 @@ public sealed class WchTransport : IDeviceLink, IVideoStopLink
         return ok;
     }
 
-    // T922: percent sent as wire byte 0-255 (same rule as SerialTransport).
-    private static byte ToWire(int percent) => (byte)Math.Round(Math.Clamp(percent, 0, 100) * 255 / 100.0, MidpointRounding.AwayFromZero);
-
     public bool SetBrightness(int percent)
     {
         _brightness = Math.Clamp(percent, 0, 100);
@@ -171,7 +169,7 @@ public sealed class WchTransport : IDeviceLink, IVideoStopLink
     }
 
     // UNVERIFIED: value mapping; degrees / 90 (0..3).
-    public bool SetRotation(int degrees) => Command(0x56, (byte)(((degrees / 90) % 4 + 4) % 4));
+    public bool SetRotation(int degrees) => Command(0x56, QuarterTurns(degrees));
 
     // S01 1.8: "off" = brightness 0; skipped when sleep mode is on (0.10).
     public bool PowerOff() => !_settings.SleepMode && Command(0x54, 0);
@@ -190,7 +188,8 @@ public sealed class WchTransport : IDeviceLink, IVideoStopLink
         if (!WriteAll(ep, stream))
         {
             _device.Close();
-            if (!_device.Open() || _device.Endpoint == null) return false;
+            // Close may have run during the write; do not reopen a released port.
+            if (!_open || !_device.Open() || _device.Endpoint == null) return false;
             ep = _device.Endpoint;
             if (!WriteAll(ep, stream)) return false;
         }

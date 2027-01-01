@@ -454,10 +454,13 @@ public sealed class OtconvCliTests : IDisposable
                 g1Details.Add("missing " + rel);
                 continue;
             }
-            if (!cx.ToArray().AsSpan().SequenceEqual(File.ReadAllBytes(roundTripped)))
+            byte[] expectedBytes = cx.ToArray();
+            byte[] actualBytes = File.ReadAllBytes(roundTripped);
+            if (!expectedBytes.AsSpan().SequenceEqual(actualBytes))
             {
                 g1Failed++;
-                g1Details.Add("mismatch " + rel);
+                int at = expectedBytes.AsSpan().CommonPrefixLength(actualBytes);
+                g1Details.Add($"mismatch {rel} at byte {at} (length {expectedBytes.Length} -> {actualBytes.Length})");
                 continue;
             }
             g1Checked++;

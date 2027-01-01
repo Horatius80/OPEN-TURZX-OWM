@@ -734,7 +734,8 @@ public sealed class DevicePipelineIntegrationTests : IDisposable
         sink.ApplyPersistentConfig(StableId(), 60, 2, 1, 15);
         sink.Reboot(StableId());
 
-        List<byte[]> ops = _port.Writes.Skip(before).ToList();
+        // The session start may still poll "stop video" (op 150) in the background; only save and restart count here.
+        List<byte[]> ops = _port.Writes.Skip(before).Where(w => w.Length > 0 && (w[0] is 125 or 132)).ToList();
         Assert.Equal(2, ops.Count);
         Assert.Equal(OpenTurzx.Core.Transports.SerialProtocol.BuildSaveConfig(153, 2, 0, 15), ops[0]);
         Assert.Equal(OpenTurzx.Core.Transports.SerialProtocol.BuildCommand(132, 1, 0, Array.Empty<byte>()), ops[1]);

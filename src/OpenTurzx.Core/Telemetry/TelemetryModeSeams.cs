@@ -6,8 +6,7 @@ using System.Linq;
 
 namespace OpenTurzx.Core.Telemetry;
 
-// S06 sec 3-5 mode seams. RED stubs only: signature-only, behaviour not implemented yet.
-// Providers below return null from Read; TelemetryDisplay throws NotImplementedException.
+// S06 sec 3-5 mode seams.
 
 // S06 smoothing option. Null in TelemetryEngineOptions = raw values (T42).
 public enum TelemetrySmoothingKind
@@ -49,7 +48,7 @@ public interface IFpsSource
     FpsSample Current { get; }
 }
 
-// fps, fps.low1, fps.frametime, fps.mode, fps.target (S06 sec 2.1). RED stub: Read returns null.
+// fps, fps.low1, fps.frametime, fps.mode, fps.target (S06 sec 2.1).
 public sealed class FpsProvider : ITelemetryProvider
 {
     private static readonly string[] KeyIds = { "fps", "fps.low1", "fps.frametime", "fps.mode", "fps.target" };
@@ -95,7 +94,7 @@ public interface IWeatherSource
     object? Read(string key);
 }
 
-// weather.* rows (S06 sec 2.1, S07 sec 2): 13 keys. RED stub: Read returns null.
+// weather.* rows (S06 sec 2.1, S07 sec 2).
 public sealed class WeatherProvider : ITelemetryProvider
 {
     private static readonly string[] KeyIds =
@@ -130,7 +129,7 @@ public sealed class WeatherProvider : ITelemetryProvider
     public void Dispose() { }
 }
 
-// S06 sec 5 T31 consumer-side display rules. RED stub: not implemented.
+// S06 sec 5 T31 consumer-side display rules.
 public static class TelemetryDisplay
 {
     // Ring/bar rate for a null value is 0.

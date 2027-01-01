@@ -50,6 +50,7 @@ public sealed class InstallerTests
         public readonly HashSet<string> Dirs = new(StringComparer.OrdinalIgnoreCase);
         public readonly List<string> CopyAttempts = new();
         public string? FailCopyTo;
+        public bool FailDeleteDir;
 
         public FakeFs(List<string> journal) => _journal = journal;
 
@@ -84,6 +85,7 @@ public sealed class InstallerTests
 
         public void DeleteDirectory(string path)
         {
+            if (FailDeleteDir) throw new IOException("simulated delete failure");
             foreach (var k in Files.Keys.Where(k => Within(k, path)).ToList()) Files.Remove(k);
             Dirs.Remove(path);
             _journal.Add("rmdir:" + path);
@@ -367,6 +369,32 @@ public sealed class InstallerTests
         Assert.Contains(exe, h.Fs.CopyAttempts);
         Assert.False(h.Shortcuts.Exists(Path.Combine(StartMenuDir, ShortcutName)));
         Assert.Null(h.Registry.ReadUninstallEntry(UninstallKey));
+    }
+
+    [Fact]
+    public void Install_Failure_IsTraced_WithExceptionTypeOnly()
+    {
+        var h = new Harness();
+        h.Fs.FailCopyTo = Path.Combine(InstallDir, ExeName);
+        using var trace = new TraceCapture();
+
+        Assert.Equal(1, h.Sut.Install(quiet: true));
+
+        Assert.Contains("Install failed: IOException", trace.Text);
+        Assert.DoesNotContain("simulated copy failure", trace.Text);
+    }
+
+    [Fact]
+    public void Uninstall_Failure_IsTraced_WithExceptionTypeOnly()
+    {
+        var h = new Harness().SeedInstalled();
+        h.Fs.FailDeleteDir = true;
+        using var trace = new TraceCapture();
+
+        Assert.Equal(1, h.Sut.Uninstall(quiet: true, SettingsChoice.Keep));
+
+        Assert.Contains("Uninstall failed: IOException", trace.Text);
+        Assert.DoesNotContain("simulated delete failure", trace.Text);
     }
 
     // ---- Uninstall (S08 3.4 / INS1) ----

@@ -272,6 +272,12 @@
           "xunit.extensibility.core": "[2.9.3]"
         }
       },
+      "openturzx.bootservice": {
+        "type": "Project",
+        "dependencies": {
+          "OpenTurzx.Core": "[0.2.0, )"
+        }
+      },
       "openturzx.core": {
         "type": "Project",
         "dependencies": {
@@ -284,13 +290,13 @@
         "type": "Project",
         "dependencies": {
           "LibreHardwareMonitorLib": "[0.9.6, )",
-          "OpenTurzx.Core": "[0.1.0, )"
+          "OpenTurzx.Core": "[0.2.0, )"
         }
       },
       "otconv": {
         "type": "Project",
         "dependencies": {
-          "OpenTurzx.Core": "[0.1.0, )"
+          "OpenTurzx.Core": "[0.2.0, )"
         }
       },
       "LibreHardwareMonitorLib": {

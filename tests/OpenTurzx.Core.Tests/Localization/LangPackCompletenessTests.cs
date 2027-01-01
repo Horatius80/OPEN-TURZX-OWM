@@ -68,6 +68,26 @@ public sealed class LangPackCompletenessTests
     }
 
     [Fact]
+    public void ProductName_IsNeverTranslated()
+    {
+        const string product = "Open TURZX";
+        var langDir = Path.Combine(RepoRoot(), "lang");
+        var en = LoadPack(Path.Combine(langDir, "en.json"));
+        var keys = en.Where(kv => kv.Value.Contains(product, StringComparison.Ordinal)).Select(kv => kv.Key).ToList();
+        Assert.Contains("ui.rail.build", keys);
+
+        var problems = new List<string>();
+        foreach (var tag in NonEnTags)
+        {
+            var pack = LoadPack(Path.Combine(langDir, tag + ".json"));
+            foreach (var key in keys)
+                if (!pack.TryGetValue(key, out var value) || !value.Contains(product, StringComparison.Ordinal))
+                    problems.Add($"[{tag}] {key}: {value}");
+        }
+        Assert.True(problems.Count == 0, "product name translated:\n" + string.Join("\n", problems));
+    }
+
+    [Fact]
     public void CzechValueRangeText_IsCorrect()
     {
         var langDir = Path.Combine(RepoRoot(), "lang");
@@ -193,7 +213,7 @@ public sealed class LangPackCompletenessTests
         ["edt.pick.color.ok"] = new[] { "cs", "de", "fr", "hu", "ja", "sk" , "it", "pl", "ua" },
         ["edt.pick.font.ok"] = new[] { "cs", "de", "fr", "hu", "ja", "sk" , "it", "pl", "ua" },
         ["edt.pick.font.boldglyph"] = new[] { "cs", "de", "fr", "hu", "ja", "ko", "sk", "zh-Hans", "zh-Hant" , "it", "pl", "ua" },
-        ["ui.rail.build"] = new[] { "cs", "de", "fr", "hu", "ja", "ko", "sk", "zh-Hans", "zh-Hant" },
+        ["ui.rail.build"] = new[] { "cs", "de", "fr", "hu", "ja", "ko", "sk", "zh-Hans", "zh-Hant", "it", "pl", "ua" },
         ["ui.info.cpu"] = new[] { "cs", "de", "fr", "hu", "ja", "ko", "sk", "zh-Hans", "zh-Hant" , "it", "pl", "ua" },
         ["ui.info.gpu"] = new[] { "cs", "de", "fr", "hu", "ja", "ko", "sk", "zh-Hans", "zh-Hant" , "it", "pl", "ua" },
         ["ui.info.ram"] = new[] { "cs", "de", "fr", "hu", "ja", "ko", "sk", "zh-Hans", "zh-Hant" , "it", "pl", "ua" },

@@ -21,13 +21,12 @@ using ThemeMode = OpenTurzx.App.Shell.ThemeMode;
 
 namespace OpenTurzx.App.Tests.Views;
 
-// T732: search box + star like button inside the open Motivy drop-list (approved look A, star instead of heart).
+// Search box and filtered theme list inside the open theme drop-list; the list has no star button.
 // Headless: no OS input, popups are read through Popup.Child.
 [Collection("Views")]
 public class ThemeSearchLikeViewTests
 {
     private const string DeviceId = "dev-1";
-    private const string LikesKey = "themes.likes";
 
     private sealed class NoopImport : IImportWindowOpener { public void ShowImport() { } }
 
@@ -115,20 +114,21 @@ public class ThemeSearchLikeViewTests
 
     private static string[] Shown(ComboBox cb) => cb.Items.Cast<object>().Select(i => i.ToString()!).ToArray();
 
-    private static void Click(Rig r, string id)
-    {
-        var p = UIElementAutomationPeer.CreatePeerForElement(Need<Button>(r, id))?.GetPattern(PatternInterface.Invoke) as IInvokeProvider;
-        p!.Invoke();
-        Pump(r);
-    }
+    private static ComboBoxItem[] Items(ComboBox cb) =>
+        Walk(((Popup)cb.Template.FindName("PART_Popup", cb)).Child).OfType<ComboBoxItem>().ToArray();
 
-    private static bool Filled(Rig r, string id)
-    {
-        var star = Walk(Need<Button>(r, id)).OfType<System.Windows.Shapes.Path>().Single();
-        return star.Fill is SolidColorBrush { Color.A: > 0 };
-    }
+    private static string[] ItemNames(ComboBox cb) => Items(cb).Select(AutomationProperties.GetName).ToArray();
 
-    private static string Likes(Rig r) => r.App.Read(LikesKey) ?? "[]";
+    // The items must be found in the open list, so the missing star is not an empty search.
+    private static void AssertNoStar(Rig r)
+    {
+        var items = Items(Need<ComboBox>(r, "DevDetail.Theme.Combo"));
+        Assert.NotEmpty(items);
+        Assert.All(items, item => Assert.Empty(Walk(item).OfType<ButtonBase>()));
+        Assert.Null(Find(r, "Thm.Item.0.Like"));
+        Assert.DoesNotContain(Walk((DependencyObject)r.Win.Content).OfType<FrameworkElement>().Select(AutomationProperties.GetAutomationId),
+            id => id.EndsWith(".Like", StringComparison.Ordinal));
+    }
 
     private static void Run(string[] themes, string active, Action<Rig> body)
     {
@@ -156,47 +156,49 @@ public class ThemeSearchLikeViewTests
     });
 
     [Fact]
-    public void Star_Toggles_StoresLike_NoApply_NoClose_SurvivesReopen() => Run(new[] { "Alpha", "Beta" }, "Alpha", r =>
+    public void OpenList_HasNoStarButton_NoApply_AlsoAfterReopen() => Run(new[] { "Alpha", "Beta" }, "Alpha", r =>
     {
         var cb = Open(r);
         r.Store.Saves.Clear();
-        Assert.False(Filled(r, "Thm.Item.1.Like"));
-        Click(r, "Thm.Item.1.Like");
-        Assert.True(Filled(r, "Thm.Item.1.Like"));
-        Assert.False(Filled(r, "Thm.Item.0.Like"));
-        Assert.Contains("Beta", Likes(r));
-        Assert.True(cb.IsDropDownOpen);
-        Assert.Empty(r.Store.Saves);
+        AssertNoStar(r);
+        Assert.Equal(new[] { "Alpha", "Beta" }, ItemNames(cb));
+        Assert.Equal(new[] { "Alpha", "Beta" }, Shown(cb));
         cb.IsDropDownOpen = false;
         Pump(r);
         Open(r);
-        Assert.True(Filled(r, "Thm.Item.1.Like"));
-        Click(r, "Thm.Item.1.Like");
-        Assert.False(Filled(r, "Thm.Item.1.Like"));
-        Assert.DoesNotContain("Beta", Likes(r));
+        AssertNoStar(r);
+        Assert.Equal(new[] { "Alpha", "Beta" }, ItemNames(cb));
+        Assert.Empty(r.Store.Saves);
     });
 
     [Fact]
-    public void Star_HasLocalizedName_AndNoHeartGlyph() => Run(new[] { "Alpha" }, "Alpha", r =>
+    public void OpenList_ShowsNoHeartOrStarGlyph() => Run(new[] { "Alpha" }, "Alpha", r =>
     {
         var cb = Open(r);
-        Assert.Equal(r.Shell.LikeText, AutomationProperties.GetName(Need<Button>(r, "Thm.Item.0.Like")));
+        AssertNoStar(r);
         var popup = ((Popup)cb.Template.FindName("PART_Popup", cb)).Child;
         var text = string.Concat(Walk(popup).OfType<TextBlock>().Select(t => t.Text));
-        Assert.DoesNotContain(text, ch => "\u2661\u2665\u2764\uEB51\uEB52".Contains(ch));
+        Assert.Contains("Alpha", text);
+        Assert.DoesNotContain(text, ch => "\u2661\u2665\u2764\u2605\u2606\uEB51\uEB52\uE734\uE735".Contains(ch));
     });
 
     [Fact]
-    public void Star_OnFilteredList_LikesTheShownTheme() => Run(new[] { "Alpha", "Beta" }, "Alpha", r =>
+    public void FilteredList_ShowsOnlyTheMatch_WithSearchBox_AndNoStar() => Run(new[] { "Alpha", "Beta" }, "Alpha", r =>
     {
-        Open(r);
+        var cb = Open(r);
+        r.Store.Saves.Clear();
         Type(r, "bet");
-        Click(r, "Thm.Item.0.Like");
-        Assert.Contains("Beta", Likes(r));
-        Assert.DoesNotContain("Alpha", Likes(r));
+        Assert.Equal("bet", r.Shell.Themes.SearchText);
+        Assert.Equal("bet", Need<TextBox>(r, "Thm.Search").Text);
+        Assert.Equal(new[] { "Beta" }, Shown(cb));
+        AssertNoStar(r);
+        Assert.Equal(new[] { "Beta" }, ItemNames(cb));
+        Assert.True(cb.IsDropDownOpen);
         Type(r, "");
-        Assert.True(Filled(r, "Thm.Item.1.Like"));
-        Assert.False(Filled(r, "Thm.Item.0.Like"));
+        Assert.Equal(new[] { "Alpha", "Beta" }, Shown(cb));
+        Assert.Equal(new[] { "Alpha", "Beta" }, ItemNames(cb));
+        AssertNoStar(r);
+        Assert.Empty(r.Store.Saves);
     });
 
     [Fact]
@@ -255,9 +257,9 @@ public class ThemeSearchLikeViewTests
         Assert.Empty(r.Store.Saves);
     });
 
-    // T748: look of the open drop-list in the real MainWindow (empty search, liked landscape + unliked portrait theme).
+    // Look of the open drop-list in the real main window: empty search with a landscape and a portrait thumbnail.
     [Fact]
-    public void Shots_OpenList_PlaceholderStarsAndThumbnails() => Run(new[] { "Alpha", "Beta" }, "Alpha", r =>
+    public void Shots_OpenList_PlaceholderAndThumbnails() => Run(new[] { "Alpha", "Beta" }, "Alpha", r =>
     {
         var dir = ShotDir();
         foreach (var mode in new[] { ThemeMode.Dark, ThemeMode.Light })
@@ -268,7 +270,6 @@ public class ThemeSearchLikeViewTests
             items[0].Thumbnail = Bands(400, 100, Colors.SteelBlue);
             items[1].IsPortrait = true;
             items[1].Thumbnail = Bands(140, 560, Colors.DarkOrange);
-            if (!Filled(r, "Thm.Item.0.Like")) Click(r, "Thm.Item.0.Like");
             Pump(r);
 
             var search = Need<TextBox>(r, "Thm.Search");
@@ -276,20 +277,16 @@ public class ThemeSearchLikeViewTests
             var hint = (TextBlock)search.Template.FindName("Hint", search);
             Assert.True(hint.IsVisible, "placeholder not visible");
             Assert.Equal(r.Shell.SearchPlaceholder, hint.Text);
-            Assert.True(Filled(r, "Thm.Item.0.Like"));
-            Assert.False(Filled(r, "Thm.Item.1.Like"));
+            AssertNoStar(r);
 
             var box = (FrameworkElement)((Popup)cb.Template.FindName("PART_Popup", cb)).Child;
             for (var i = 0; i < 2; i++)
             {
-                var star = Walk(Need<Button>(r, $"Thm.Item.{i}.Like")).OfType<System.Windows.Shapes.Path>().Single();
                 var item = (ComboBoxItem)cb.ItemContainerGenerator.ContainerFromIndex(i);
                 var thumb = (Image)item.Template.FindName("Th", item);
-                var s = star.TransformToAncestor(box).TransformBounds(new Rect(star.RenderSize));
                 var t = thumb.TransformToAncestor(box).TransformBounds(new Rect(thumb.RenderSize));
-                Assert.True(t.Width > 0 && s.Width > 0);
-                var cross = Rect.Intersect(s, t); // touching edges are not an overlap
-                Assert.True(cross.IsEmpty || cross.Width < 0.01 || cross.Height < 0.01, $"star {i} {s} overlaps thumbnail {t}");
+                Assert.True(t.Width > 0 && t.Height > 0, $"thumbnail {i} not laid out: {t}");
+                Assert.True(t.Left >= 0 && t.Right <= box.ActualWidth + 0.01, $"thumbnail {i} {t} leaves the list ({box.ActualWidth})");
             }
 
             foreach (var scale in new[] { 1.0, 1.5 })

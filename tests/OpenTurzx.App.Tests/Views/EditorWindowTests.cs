@@ -558,11 +558,11 @@ public class EditorWindowTests
         var bound = Selected(ids.BoundRing);
         var unbound = Selected(ids.UnboundRing);
         ui.Invoke(() => { window.Close(); return true; });
-        Assert.Equal("CPULOAD", bound);
+        Assert.Equal("cpu.load", bound); // the picker lists neutral ids
         Assert.Equal("none", unbound);
     }
 
-    // S11 2.8 (RED): choosing "none" in BindingBox unbinds the selected element (OnBindingChanged must not drop it).
+    // S11 2.8: choosing "none" in the category box unbinds the selected element (OnBindingChanged must not drop it).
     [Fact]
     public void S11_BindingPicker_NoneUnbindsSelectedElement()
     {
@@ -578,8 +578,8 @@ public class EditorWindowTests
                 item.IsSelected = (string)item.Tag == ids.BoundRing;
             }
             window.UpdateLayout();
-            var box = (System.Windows.Controls.ComboBox)window.FindName("BindingBox");
-            box.SelectedItem = "none";
+            var box = (System.Windows.Controls.ComboBox)window.FindName("BindingCategoryBox");
+            box.SelectedValue = "none";
             return true;
         });
         string? key = ui.Invoke(() => doc.Find(ids.BoundRing)?.Binding?.Key);
@@ -1167,6 +1167,9 @@ public class EditorWindowTests
             ui.Invoke(() =>
             {
                 var box = (System.Windows.Controls.ComboBox)w.FindName("BindingBox");
+                var categories = (System.Windows.Controls.ComboBox)w.FindName("BindingCategoryBox");
+                Assert.True(categories.IsEnabled, "BindingCategoryBox disabled");
+                categories.SelectedValue = "extra.other"; // step 1: the group, step 2: its values
                 Assert.True(box.IsEnabled, "BindingBox disabled");
                 var items = box.Items.Cast<object>().ToList();
                 // The picker appends rows for extras after the catalogue; no loc pack key "data.group.extra" exists,

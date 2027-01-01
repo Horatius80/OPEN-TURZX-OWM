@@ -106,13 +106,14 @@ public sealed class DeviceRowViewModel : INotifyPropertyChanged
     }
 }
 
-// S18: minimal ICommand for the device page buttons (no CanExecute: enabled state is bound separately).
+// S18: minimal ICommand for the device page buttons.
 public sealed class DelegateCommand : System.Windows.Input.ICommand
 {
     private readonly Action _run;
     private readonly Func<bool>? _can;
     public DelegateCommand(Action run, Func<bool>? can = null) { _run = run; _can = can; }
-    public event EventHandler? CanExecuteChanged { add { } remove { } }
+    public event EventHandler? CanExecuteChanged;
+    public void RaiseCanExecuteChanged() => CanExecuteChanged?.Invoke(this, EventArgs.Empty);
     public bool CanExecute(object? parameter) => _can?.Invoke() ?? true;
     public void Execute(object? parameter) => _run();
 }
@@ -134,6 +135,7 @@ public sealed class DeviceDetailViewModel : INotifyPropertyChanged
     private readonly ILiveDeviceSink? _sink;
     private readonly IDebounceScheduler? _debounce;
     private readonly IDeviceSource? _devices;
+    private DevicePanelBusy? _panelBusy;
     private string _name;
     private int _rotation;
     private int _brightness;
@@ -160,7 +162,7 @@ public sealed class DeviceDetailViewModel : INotifyPropertyChanged
         _rotation = info.Rotation;
         _dialogs = dialogs;
         DeviceAttached = info.State is not (DeviceConnectionState.Off or DeviceConnectionState.Disconnected);
-        ToggleRunCommand = new DelegateCommand(ToggleRun);
+        ToggleRunCommand = new DelegateCommand(ToggleRun, () => _panelBusy?.IsBusy(_id) != true);
         RefreshCommand = new DelegateCommand(Reload);
         BackgroundCommand = new DelegateCommand(() => BackgroundRequested?.Invoke(this, EventArgs.Empty));
         ToggleDesktopModeCommand = new DelegateCommand(() => _ = ToggleDesktopModeAsync());
@@ -210,7 +212,7 @@ public sealed class DeviceDetailViewModel : INotifyPropertyChanged
     private bool _runNoticeOpen;
     private async void ToggleRun()
     {
-        if (_runNoticeOpen) return;
+        if (_runNoticeOpen || _panelBusy?.IsBusy(_id) == true) return;
         if (_themeRunning || _sink is null)
         {
             if (_themeRunning) _sink?.StopRun(_id);
@@ -245,7 +247,19 @@ public sealed class DeviceDetailViewModel : INotifyPropertyChanged
     public bool BackgroundEnabled => true;
     public bool ControlsEditable => true;
     public bool DeviceEditable => DeviceAttached;
-    public bool ClearCacheEnabled => !_themeRunning && DeviceAttached;
+    public bool ClearCacheEnabled => !_themeRunning && DeviceAttached && _panelBusy?.IsBusy(_id) != true;
+
+    // Run/Stop and clear cache are locked while a file operation runs on this panel.
+    internal void Watch(DevicePanelBusy busy)
+    {
+        _panelBusy = busy;
+        busy.Changed += id =>
+        {
+            if (id != _id) return;
+            Raise(nameof(ClearCacheEnabled));
+            (ToggleRunCommand as DelegateCommand)?.RaiseCanExecuteChanged();
+        };
+    }
     // S18 sec 7: UI toggle is hidden for 6.8-inch models.
     public bool UiSwitchVisible => !BurnPreventVisible;
     public System.Windows.Input.ICommand ToggleRunCommand { get; }
@@ -706,6 +720,7 @@ public sealed class DeviceListViewModel : INotifyPropertyChanged
     private readonly IDeviceSource _devices;
     private readonly IDialogService _dialogs;
     private readonly Dictionary<string, DeviceDetailViewModel> _details = new();
+    private readonly DevicePanelBusy _panelBusy = new();
     private IReadOnlyList<DeviceRowViewModel> _rows = Array.Empty<DeviceRowViewModel>();
     private DeviceDetailViewModel? _detail;
     private string? _selectedId;
@@ -753,7 +768,7 @@ public sealed class DeviceListViewModel : INotifyPropertyChanged
     {
         var info = _devices.Devices.FirstOrDefault(d => d.Id == _selectedId);
         if (info is null || _settings is null || _sink is null) return null;
-        return new DeviceSubPageViewModel(info, _devices, _settings, _sink, FileOps ?? new NullDeviceFileOps(), FilePicker ?? new NullDeviceFilePicker(), _dialogs, text, fitter: ImageFitter);
+        return new DeviceSubPageViewModel(info, _devices, _settings, _sink, FileOps ?? new NullDeviceFileOps(), FilePicker ?? new NullDeviceFilePicker(), _dialogs, text, fitter: ImageFitter, busy: _panelBusy);
     }
     public string? SelectedDeviceId => _selectedId;
 
@@ -785,6 +800,7 @@ public sealed class DeviceListViewModel : INotifyPropertyChanged
                 detail = _settings is null || _sink is null || _debounce is null
                     ? new DeviceDetailViewModel(info, _dialogs)
                     : new DeviceDetailViewModel(info, _dialogs, _settings, _sink, _debounce, _devices);
+                detail.Watch(_panelBusy);
                 _details[info.Id] = detail;
             }
             else detail.Reload();
@@ -1094,7 +1110,7 @@ public sealed class ThemeLibraryViewModel : System.ComponentModel.INotifyPropert
         RefreshList();
     }
 
-    /// <summary>Rebuilds the list (after import, rescan, delete, folder switch).</summary>
+    /// <summary>Rebuilds the list (after import, rescan, folder switch).</summary>
     public void RefreshList()
     {
         _deviceList = _listDevice is null ? null : _deviceLists?.Get(_listDevice);
@@ -1233,22 +1249,5 @@ public sealed class ThemeLibraryViewModel : System.ComponentModel.INotifyPropert
     {
         _target = deviceId;
         Raise(nameof(ApplyEnabled), nameof(ApplyDisabledReason), nameof(TargetDeviceVisible), nameof(TargetDeviceRequired));
-    }
-
-    public async Task<bool> DeleteAsync(int index)
-    {
-        var keys = CurrentKeys;
-        if (index < 0 || index >= keys.Count) return false;
-        var name = keys[index];
-        if (!await ConfirmDialogs.ConfirmDestructiveAsync(_dialogs, "delete", name)) return false;
-        var deleted = _themes.Delete(name);
-        if (deleted)
-        {
-            RefreshList();
-            _selected = -1;
-            Raise(nameof(SelectedIndex), nameof(ApplyEnabled), nameof(ApplyDisabledReason));
-        }
-
-        return deleted;
     }
 }

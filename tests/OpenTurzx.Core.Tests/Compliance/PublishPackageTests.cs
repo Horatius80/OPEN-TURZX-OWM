@@ -6,11 +6,11 @@ using Xunit;
 
 namespace OpenTurzx.Core.Tests.Compliance;
 
-// T345 (B-070/B-071): docs/THIRDPARTY.md documents the fonts and FFmpeg licences of the portable package.
+// docs/THIRDPARTY.md documents the fonts and FFmpeg licences of the portable package.
 // Static text parse only.
 public sealed class PublishPackageTests
 {
-    private const string Heading = "## Portable package (B-070/B-071)";
+    private const string Heading = "## Portable package";
 
     [Theory]
     [InlineData("Audiowide", "OFL-1.1", "Audiowide-OFL.txt")]

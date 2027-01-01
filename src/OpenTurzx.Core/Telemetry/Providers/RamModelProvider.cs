@@ -26,7 +26,7 @@ public sealed class RamModelProvider : ITelemetryProvider
     public RamModelProvider(IMemoryModuleInfo info) => _info = info;
 
     public string Id => "P-WMI-RAM";
-    public IReadOnlyList<ProviderKey> Keys { get; } = new[] { new ProviderKey("ram.model", 0), new ProviderKey("ram.modules", 0), new ProviderKey("ram.parts", 0) };
+    public IReadOnlyList<ProviderKey> Keys { get; } = new[] { new ProviderKey("ram.model", 0), new ProviderKey("ram.modules", 0) };
     public bool NeedsAdmin => false;
     public bool IsRing0 => false;
     public ProbeResult Probe() => new(true, string.Empty);
@@ -34,24 +34,19 @@ public sealed class RamModelProvider : ITelemetryProvider
 
     private string? _text;
     private string? _modules;
-    private string? _parts;
     private bool _read;
 
     public object? Read(string key, string sub)
     {
-        if (key != "ram.model" && key != "ram.modules" && key != "ram.parts") return null;
+        if (key != "ram.model" && key != "ram.modules") return null;
         if (!_read)
         {
             _text = RamModelText.Format(_info.TotalGb, _info.SmbiosType, _info.SpeedsMts);
             var lines = RamModuleLines.Lines(_info.Modules);
             _modules = lines.Count == 0 ? null : string.Join("\n", lines);
-            var parts = new List<string>();
-            foreach (var m in _info.Modules)
-                if (m.PartNumber is string pn && !parts.Contains(pn)) parts.Add(pn);
-            _parts = parts.Count == 0 ? null : string.Join("\n", parts);
             _read = true;
         }
-        return key == "ram.modules" ? _modules : key == "ram.parts" ? _parts : _text;
+        return key == "ram.modules" ? _modules : _text;
     }
 
     public void Dispose() { }

@@ -36,7 +36,7 @@ public sealed class SettingsCityCompositionTests : IDisposable
 
     private (bool HasKey, string City) Composed(WeatherService? service)
     {
-        using var ui = new UiSession();
+        using var ui = UiSession.OnApplicationThread(); // Show() posts when called from another thread
         var host = new MainWindowHost(_dir, "en", noActivate: true, weatherService: service);
         return ui.Invoke(() =>
         {

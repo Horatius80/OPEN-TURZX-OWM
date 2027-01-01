@@ -55,7 +55,7 @@ public class S25bMockupARowsTests
     }
 
     [Fact]
-    public void RamCard_NameLineFirst_ThenUsedWithBar_ThenTotalWithoutBar()
+    public void RamCard_NameLineFirst_ThenUsedAndFreeWithBar_ThenTotalWithoutBar()
     {
         using var culture = new CultureScope();
         var src = FullSet();
@@ -67,11 +67,11 @@ public class S25bMockupARowsTests
             new (string? Label, string Value, bool Bar)[]
             {
                 (null, "4× G.SKILL 16 GB DDR5 3600 (jmenovitě 6000)", false),
-                ("sysinfo.ram.used", "6,4 GiB", true),
+                ("sysinfo.ram.usedFree", "6,4 / 9,6 GiB", true),
                 ("sysinfo.ram.total", "16 GiB", false),
             },
             Shape(ram));
-        Assert.Equal(0.4, Row(ram, "sysinfo.ram.used").Fraction!.Value, 6);
+        Assert.Equal(0.4, Row(ram, "sysinfo.ram.usedFree").Fraction!.Value, 6);
     }
 
     [Fact]
@@ -153,13 +153,17 @@ public class S25bMockupARowsTests
     }
 
     // S25b USER 2026-11-19 (docs/specs/S25-sysinfo-page.md, "review of f254af5 shot"): FANS card ALWAYS shown, left column after GPU.
-    // Six rows: CPU FAN, GPU FAN, CPU OPT (fan.cpuopt, new neutral key), PUMPA, CASE 1, CASE 2.
-    // Superseded: earlier assert was five rows without CPU OPT.
+    // No fan sensor at all: a row at 0 RPM for the CPU fan, CPU OPT, the pump and CASE 1-8. With sensors: only the reported ones.
+    // The GPU fan is a row of the GPU card.
     private static readonly string[] FanLabelKeys =
-        { "sysinfo.fan.cpu", "sysinfo.fan.gpu", "sysinfo.fan.cpuopt", "sysinfo.fan.pump", "sysinfo.fan.case1", "sysinfo.fan.case2" };
+    {
+        "sysinfo.fan.cpu", "sysinfo.fan.cpuopt", "sysinfo.fan.pump",
+        "sysinfo.fan.case1", "sysinfo.fan.case2", "sysinfo.fan.case3", "sysinfo.fan.case4",
+        "sysinfo.fan.case5", "sysinfo.fan.case6", "sysinfo.fan.case7", "sysinfo.fan.case8",
+    };
 
     [Fact]
-    public void FansCard_AlwaysPresent_LeftColumnAfterGpu_SixRowsInOrder()
+    public void FansCard_AlwaysPresent_LeftColumnAfterGpu_RowsInOrder()
     {
         using var culture = new CultureScope();
         var vm = Vm(new FakeInfoSource(), out _);
@@ -215,10 +219,11 @@ public class S25bMockupARowsTests
 
         var fans = Group(vm, "sysinfo.group.fans");
         Assert.Equal("900 RPM", N(Row(fans, "sysinfo.fan.cpu").Value));
-        Assert.Equal("1800 RPM", N(Row(fans, "sysinfo.fan.gpu").Value));
+        Assert.Equal("1800 RPM", N(Row(Group(vm, "sysinfo.group.gpu"), "sysinfo.label.fanpct").Value));
         Assert.Equal("720 RPM", N(Row(fans, "sysinfo.fan.pump").Value));
         Assert.Equal("480 RPM", N(Row(fans, "sysinfo.fan.case1").Value));
         Assert.Equal("360 RPM", N(Row(fans, "sysinfo.fan.case2").Value));
+        Assert.Equal(new[] { "sysinfo.fan.cpu", "sysinfo.fan.pump", "sysinfo.fan.case1", "sysinfo.fan.case2" }, fans.Rows.Select(r => r.LabelKey).ToArray());
         Assert.Equal(1.0, FractionOf(Row(fans, "sysinfo.fan.cpu")), 6);
 
         src.Set("cpu.fan", 450);

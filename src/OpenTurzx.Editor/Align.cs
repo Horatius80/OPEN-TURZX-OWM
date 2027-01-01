@@ -16,7 +16,11 @@ public static class AlignTool
 {
     // Multi: aligns to the union of axis-aligned bounds. Single id: aligns to the canvas.
     // Returns one command for the whole operation.
-    public static IEditorCommand? Align(EditorDocument document, IReadOnlyList<string> ids, AlignMode mode)
+    public static IEditorCommand? Align(EditorDocument document, IReadOnlyList<string> ids, AlignMode mode) =>
+        Align(document, ids, mode, AlignRef.Selection, null);
+
+    // S15 2.1 AlignRef overload.
+    public static IEditorCommand? Align(EditorDocument document, IReadOnlyList<string> ids, AlignMode mode, AlignRef reference, string? keyId)
     {
         var items = ids.Distinct().Select(document.Find).OfType<OpenElement>().Where(e => e is not OpenVideoElement && !document.IsEffectivelyLocked(e.Id)).ToList();
         if (items.Count == 0)
@@ -24,51 +28,14 @@ public static class AlignTool
             return null;
         }
         double l, t, r, b;
-        if (items.Count == 1)
+        if (reference == AlignRef.Canvas || (reference == AlignRef.Selection && items.Count == 1))
         {
             (l, t, r, b) = (0, 0, document.Model.Canvas.Width, document.Model.Canvas.Height);
         }
-        else
+        else if (reference == AlignRef.Selection)
         {
             var bs = items.Select(it => ElementGeometry.Bounds(it)).ToList();
             (l, t, r, b) = (bs.Min(x => x.Left), bs.Min(x => x.Top), bs.Max(x => x.Right), bs.Max(x => x.Bottom));
-        }
-        var moves = new List<(string, int, int)>();
-        foreach (OpenElement e in items)
-        {
-            var bb = ElementGeometry.Bounds(e);
-            double dx = 0, dy = 0;
-            switch (mode)
-            {
-                case AlignMode.Left: dx = l - bb.Left; break;
-                case AlignMode.Right: dx = r - bb.Right; break;
-                case AlignMode.HorizontalCentre: dx = (l + r) / 2 - (bb.Left + bb.Right) / 2; break;
-                case AlignMode.Top: dy = t - bb.Top; break;
-                case AlignMode.Bottom: dy = b - bb.Bottom; break;
-                case AlignMode.VerticalCentre: dy = (t + b) / 2 - (bb.Top + bb.Bottom) / 2; break;
-            }
-            moves.Add((e.Id, (int)Math.Round(dx), (int)Math.Round(dy)));
-        }
-        var cmd = new MoveElementsCommand(moves);
-        return cmd.CanExecute(document) ? cmd : null;
-    }
-
-    // S15 2.1 AlignRef overload. RED stub: compile-only.
-    public static IEditorCommand? Align(EditorDocument document, IReadOnlyList<string> ids, AlignMode mode, AlignRef reference, string? keyId)
-    {
-        if (reference == AlignRef.Selection)
-        {
-            return Align(document, ids, mode);
-        }
-        var items = ids.Distinct().Select(document.Find).OfType<OpenElement>().Where(e => e is not OpenVideoElement && !document.IsEffectivelyLocked(e.Id)).ToList();
-        if (items.Count == 0)
-        {
-            return null;
-        }
-        double l, t, r, b;
-        if (reference == AlignRef.Canvas)
-        {
-            (l, t, r, b) = (0, 0, document.Model.Canvas.Width, document.Model.Canvas.Height);
         }
         else
         {

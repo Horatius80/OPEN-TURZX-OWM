@@ -611,7 +611,8 @@ internal static class RichMapper
         byte fa = AlphaOut(r.FillAlpha, "FrontAlpha", alpha0, ctx, n);
         byte ba = AlphaOut(r.TrackAlpha, "BackAlpha", alpha0, ctx, n);
 
-        int blockW = 0, blankW = 0;
+        // Segments off: the widths of the source file are kept, so switching them on again there still works.
+        int blockW = MapUtil.Int(MapUtil.Get(members, "splitBlock")) ?? 0, blankW = MapUtil.Int(MapUtil.Get(members, "splitBlank")) ?? 0;
         if (r.Segments is OpenRingSegments sg)
         {
             blockW = SplitOut(sg.Arc, MapUtil.Int(MapUtil.Get(members, "splitBlock")), 15, ctx, n);
@@ -907,8 +908,8 @@ internal static class RichMapper
             BackAlpha = t3 ? (byte)0 : ba,
             GradientColor = grad,
             UseSubsection = r.Segments is not null,
-            SplitBlockWidth = t3 || r.Segments is null ? 0 : SplitOut(r.Segments.Length, MapUtil.Int(MapUtil.Get(members, "SplitBlockWidth")), 10, ctx, n),
-            SplitBlankWidth = t3 || r.Segments is null ? 0 : SplitOut(r.Segments.Gap, MapUtil.Int(MapUtil.Get(members, "SplitBlankWidth")), 2, ctx, n),
+            SplitBlockWidth = t3 ? 0 : r.Segments is null ? MapUtil.Int(MapUtil.Get(members, "SplitBlockWidth")) ?? 0 : SplitOut(r.Segments.Length, MapUtil.Int(MapUtil.Get(members, "SplitBlockWidth")), 10, ctx, n),
+            SplitBlankWidth = t3 ? 0 : r.Segments is null ? MapUtil.Int(MapUtil.Get(members, "SplitBlankWidth")) ?? 0 : SplitOut(r.Segments.Gap, MapUtil.Int(MapUtil.Get(members, "SplitBlankWidth")), 2, ctx, n),
         };
     }
 

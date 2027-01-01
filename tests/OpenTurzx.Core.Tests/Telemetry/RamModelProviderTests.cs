@@ -90,49 +90,4 @@ public sealed class RamModelProviderTests
 
         Assert.Null(provider.Read("ram.modules", string.Empty));
     }
-
-    // S25 RED: ram.parts = distinct non-null PartNumbers in module order, joined with newline; null when none.
-    [Fact]
-    public void Read_RamParts_DistinctNonNullInModuleOrder_JoinedByNewline()
-    {
-        var modules = new[]
-        {
-            new RamModule("Kingston", 16, 34, 6000, "F5-6000J3636F16G"),
-            new RamModule("Kingston", 16, 34, 6000, null),
-            new RamModule("Corsair", 16, 34, 5600, "CMK32GX5M2"),
-            new RamModule("Kingston", 16, 34, 6000, "F5-6000J3636F16G"),
-        };
-        var provider = new RamModelProvider(new FakeModuleListInfo(modules));
-
-        Assert.Equal("F5-6000J3636F16G\nCMK32GX5M2", provider.Read("ram.parts", string.Empty));
-    }
-
-    [Fact]
-    public void Read_RamParts_NoPartNumbers_ReturnsNull()
-    {
-        var modules = new[]
-        {
-            new RamModule("Kingston", 16, 34, 6000, null),
-            new RamModule("Corsair", 16, 34, 5600),
-        };
-        var provider = new RamModelProvider(new FakeModuleListInfo(modules));
-
-        Assert.Null(provider.Read("ram.parts", string.Empty));
-    }
-
-    [Fact]
-    public void Read_RamParts_NoModules_ReturnsNull()
-    {
-        var provider = new RamModelProvider(new FakeModuleListInfo(Array.Empty<RamModule>()));
-
-        Assert.Null(provider.Read("ram.parts", string.Empty));
-    }
-
-    [Fact]
-    public void Keys_ListRamParts()
-    {
-        var provider = new RamModelProvider(new FakeModuleListInfo(Array.Empty<RamModule>()));
-
-        Assert.Contains(provider.Keys, k => k.Key == "ram.parts");
-    }
 }

@@ -144,7 +144,7 @@ public class StatusBarTests
     {
         var langDir = Path.Combine(FindRepoRoot(), "lang");
         var tags = Directory.GetFiles(langDir, "*.json").Select(f => Path.GetFileNameWithoutExtension(f)!).OrderBy(t => t, StringComparer.Ordinal).ToList();
-        Assert.Equal(10, tags.Count);
+        Assert.Equal(13, tags.Count);
         using var ui = new UiSession();
         var previousTranslate = OpenTurzx.App.Editor.Infrastructure.DialogHelper.Translate;
         var problems = new List<string>();
@@ -963,5 +963,102 @@ public class StatusBarTests
     private sealed class FixedClock : IEditorClock
     {
         public DateTimeOffset UtcNow => new(2026, 11, 16, 0, 0, 0, TimeSpan.Zero);
+    }
+
+    private sealed class SteppingClock : IEditorClock
+    {
+        private DateTimeOffset _now = new(2026, 11, 26, 0, 0, 0, TimeSpan.Zero);
+        public DateTimeOffset UtcNow { get { _now = _now.AddSeconds(61); return _now; } }
+    }
+
+    // T1255: runs the body with an editor whose recovery folder is a plain file, so every write fails until it is deleted.
+    private static string[] RunAutosaveFailure(Action<UiSession, EditorWindow, string, string> body, bool dirty)
+    {
+        var temp = Path.Combine(Path.GetTempPath(), "ot-t1255-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(temp);
+        try
+        {
+            var blocked = Path.Combine(temp, "recovery");
+            File.WriteAllText(blocked, "x");
+            var logDir = Path.Combine(temp, "logs");
+            using (var log = new OpenTurzx.Core.Logging.RollingLog(new OpenTurzx.Core.Logging.RollingLogOptions { Directory = logDir }))
+            {
+                using var ui = new UiSession();
+                var loc = ShellModel.LoadShipped();
+                var (window, _, _) = OpenStudioWindowWithOpener(ui, 320, 240, loc);
+                const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
+                Do(ui, () =>
+                {
+                    window.AppLog = log;
+                    typeof(EditorWindow).GetField("_autosave", flags)!.SetValue(window,
+                        new AutosaveService(new DiskEditorFileSystem(), new SteppingClock(), blocked));
+                    var vm = (EditorViewModel)typeof(EditorWindow).GetField("_vm", flags)!.GetValue(window)!;
+                    if (dirty) vm.MenuCommands["Add.Text"]!.Execute(null);
+                });
+                body(ui, window, blocked, loc.Get("edt.msg.autosavefail"));
+                Do(ui, () =>
+                {
+                    var tracker = typeof(EditorWindow).GetField("_dirty", flags)!.GetValue(window)!;
+                    tracker.GetType().GetMethod("MarkSaved")!.Invoke(tracker, null);
+                    window.Close();
+                });
+            }
+            return Directory.GetFiles(logDir, "app-*.log")
+                .SelectMany(File.ReadAllLines)
+                .Where(l => l.Contains("autosave Safety copy could not be saved", StringComparison.Ordinal))
+                .ToArray();
+        }
+        finally
+        {
+            Directory.Delete(temp, true);
+        }
+    }
+
+    [Fact]
+    public void T1255_WriteFailure_LogsOncePerRow_ShowsText_SuccessClears()
+    {
+        var lines = RunAutosaveFailure((ui, window, blocked, expected) =>
+        {
+            Do(ui, () => { window.AutosaveTick(); window.AutosaveTick(); window.AutosaveTick(); });
+            Assert.Equal(expected, ReadText(ui, window, "Edt.Status.Message"));
+
+            File.Delete(blocked);
+            Do(ui, () => window.AutosaveTick());
+            Assert.Equal("", ReadText(ui, window, "Edt.Status.Message"));
+
+            Directory.Delete(blocked, true);
+            File.WriteAllText(blocked, "x");
+            Do(ui, () => window.AutosaveTick());
+            Assert.Equal(expected, ReadText(ui, window, "Edt.Status.Message"));
+
+            Do(ui, () => window.StatusStrip.SetMessage("other"));
+            File.Delete(blocked);
+            Do(ui, () => window.AutosaveTick());
+            Assert.Equal("other", ReadText(ui, window, "Edt.Status.Message"));
+        }, dirty: true);
+        Assert.Equal(2, lines.Length);
+    }
+
+    [Fact]
+    public void T1255_NothingToSave_NoTextNoLog()
+    {
+        var lines = RunAutosaveFailure((ui, window, _, expected) =>
+        {
+            Do(ui, () => { window.AutosaveTick(); window.AutosaveTick(); window.AutosaveTick(force: true); });
+            Assert.NotEqual(expected, ReadText(ui, window, "Edt.Status.Message"));
+        }, dirty: false);
+        Assert.Empty(lines);
+    }
+
+    [Fact]
+    public void T1255_ForceClose_WithFailingFolder_ClosesAndLogs()
+    {
+        var lines = RunAutosaveFailure((ui, window, _, _) =>
+        {
+            bool closed = false;
+            Do(ui, () => { window.Closed += (_, _) => closed = true; window.ForceClose(); });
+            Assert.True(closed);
+        }, dirty: true);
+        Assert.Single(lines);
     }
 }

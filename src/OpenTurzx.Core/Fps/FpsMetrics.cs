@@ -6,7 +6,7 @@ using OpenTurzx.Core.Telemetry;
 
 namespace OpenTurzx.Core.Fps;
 
-// S13 sec 4.1-4.2 metrics calculator. RED stub: signatures only, behaviour not implemented yet.
+// S13 sec 4.1-4.2 metrics calculator.
 // One FpsWindow per present stream. Output reuses the telemetry FpsSample (feeds IFpsSource); no duplicate type.
 // Compute returns EtwAvailable=true, SessionRunning=true, Target=null (target selection is S13 sec 3).
 
@@ -87,7 +87,7 @@ public sealed class FpsWindow
     public FpsSample Compute(double nowMs)
     {
         int n = 0;
-        double first = 0, last = 0, sum = 0;
+        double first = 0, last = 0;
         string? mode = null;
         double prev = 0;
         int ftCount = 0;
@@ -130,14 +130,6 @@ public sealed class FpsWindow
                 if (n == 0)
                 {
                     first = t;
-                }
-                else if (t - prev <= GapMs)
-                {
-                    sum += t - prev;
-                }
-                else
-                {
-                    // gap: contributes no frametime
                 }
 
                 n++;
@@ -201,7 +193,6 @@ public sealed class FpsWindow
             low1 = p99 <= 0 ? 1000.0 : Math.Min(1000.0, 1000.0 / p99);
         }
 
-        _ = sum;
         return new FpsSample(true, true, mode, null, fps, low1, ft);
     }
 

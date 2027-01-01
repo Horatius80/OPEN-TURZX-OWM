@@ -4,6 +4,7 @@
 using System.Globalization;
 using System.IO;
 using OpenTurzx.App.ViewModels;
+using OpenTurzx.Core.Transports;
 using OpenTurzx.Core.Video;
 using Xunit;
 
@@ -24,6 +25,7 @@ public class DeviceSubPageViewModelTests
         public bool UploadOk { get; set; } = true;
         public bool Throw { get; set; }
         public Action<string>? OnUpload { get; set; }
+        public TaskCompletionSource<bool>? Gate { get; set; }
         public bool IsSupported(string id) => Supported;
         public List<string> Calls { get; } = new();
         public Task<DeviceStorage?> ReadStorageAsync(string id) { Calls.Add("storage"); return Task.FromResult(Storage); }
@@ -33,9 +35,15 @@ public class DeviceSubPageViewModelTests
             Calls.Add("upload:" + root + localPath);
             OnUpload?.Invoke(localPath);
             if (Throw) throw new System.IO.IOException("fake upload failure");
-            return Task.FromResult(UploadOk);
+            return Gate?.Task ?? Task.FromResult(UploadOk);
         }
-        public Task<bool> DeleteAsync(string id, string root, string name) { Calls.Add("delete:" + root + name); return Task.FromResult(true); }
+        public DeviceFit? Fit { get; set; }
+        public List<string> Queried { get; } = new();
+        public List<bool> Purge { get; } = new();
+        public Task<DeviceFit?> QueryFitAsync(string id, string root, string localPath) { Queried.Add(localPath); return Task.FromResult(Fit); }
+        public Task<bool> UploadAsync(string id, string root, string localPath, bool allowPurge) { Purge.Add(allowPurge); return UploadAsync(id, root, localPath); }
+        public Task<bool> DeleteAsync(string id, string root, string name) { Calls.Add("delete:" + root + name); return Task.FromResult(DeleteOk); }
+        public bool DeleteOk { get; set; } = true;
         public Action? OnPlay { get; set; }
         public Task<bool> PlayAsync(string id, string root, string name) { OnPlay?.Invoke(); Calls.Add("play:" + root + name); return Task.FromResult(PlayOk); }
         public Task StopAsync(string id) { Calls.Add("stop"); return Task.CompletedTask; }
@@ -78,6 +86,172 @@ public class DeviceSubPageViewModelTests
     }
 
     private static readonly DeviceStorage Sample = new(100 * Mb, 40 * Mb, 0, 0, "chs_88inch.dev1_rom1.90");
+
+    // T1251: one file operation per panel, shared by every page of that panel.
+    private sealed class TwoPanels
+    {
+        public FakeOps Ops = new() { Listing = new[] { "a.png" } };
+        public FakeLiveDeviceSink Sink = new();
+        public DeviceListViewModel List;
+
+        public TwoPanels()
+        {
+            var store = new FakeDeviceSettingsStore();
+            var dto = new DeviceSettingsDto("n", 50, false, 5, 0, 0, 0, 0, null, Array.Empty<ScheduleRowDto>());
+            store.Seed(Id, dto);
+            store.Seed("dev-2", dto);
+            var devices = new FakeDeviceSource(
+                new DeviceInfo(Id, "TURZX 88inch", DeviceConnectionState.Connected, 0, Sample),
+                new DeviceInfo("dev-2", "TURZX 88inch", DeviceConnectionState.Connected, 0, Sample));
+            List = new DeviceListViewModel(devices, new FakeDialogService(), store, Sink, new FakeDebounceClock())
+            {
+                FileOps = Ops,
+                FilePicker = new FakePicker { Path = @"C:\tmp\a.png" },
+            };
+            List.Select(0);
+        }
+
+        public async Task<DeviceSubPageViewModel> Page()
+        {
+            var page = List.CreateSubPage(s => s)!;
+            await page.SelectRootAsync(0);
+            return page;
+        }
+
+        public (DeviceSubPageViewModel Page, Task Upload) StartUpload(DeviceSubPageViewModel page)
+        {
+            Ops.Gate = new TaskCompletionSource<bool>();
+            return (page, page.UploadAsync());
+        }
+    }
+
+    private static List<string?> Watch(DeviceSubPageViewModel vm)
+    {
+        var raised = new List<string?>();
+        vm.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
+        return raised;
+    }
+
+    [Fact]
+    public async Task PanelBusy_ReopenedPage_RefusesSecondFileOperation()
+    {
+        var rig = new TwoPanels();
+        var (old, upload) = rig.StartUpload(await rig.Page());
+        old.Detach();
+
+        var page = rig.List.CreateSubPage(s => s)!;
+        var raised = Watch(page);
+        var requery = 0;
+        page.UploadCommand.CanExecuteChanged += (_, _) => requery++;
+        Assert.False(page.ActionsEnabled);
+        Assert.False(page.WriteOpsEnabled);
+        Assert.False(page.UploadCommand.CanExecute(null));
+        var before = rig.Ops.Calls.Count;
+        await page.SelectRootAsync(0);
+        page.SelectedFile = "a.png";
+        await page.UploadAsync();
+        await page.DeleteAsync();
+        await page.PlayAsync();
+        await page.StopAsync();
+        await page.ClearCacheAsync();
+        Assert.Equal(before, rig.Ops.Calls.Count);
+
+        raised.Clear();
+        rig.Ops.Gate!.SetResult(true);
+        await upload;
+        Assert.True(page.ActionsEnabled);
+        Assert.True(page.WriteOpsEnabled);
+        Assert.Contains(nameof(page.WriteOpsEnabled), raised);
+        // A button bound to the command re-queries only on CanExecuteChanged.
+        Assert.Equal(1, requery);
+        Assert.True(page.UploadCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public async Task PanelBusy_RunStopAndClearCache_LockedDuringUpload()
+    {
+        var rig = new TwoPanels();
+        var detail = rig.List.Detail!;
+        var changes = 0;
+        detail.ToggleRunCommand.CanExecuteChanged += (_, _) => changes++;
+        var raised = new List<string?>();
+        detail.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
+        var (_, upload) = rig.StartUpload(await rig.Page());
+
+        Assert.False(detail.ToggleRunCommand.CanExecute(null));
+        detail.ToggleRunCommand.Execute(null);
+        Assert.Empty(rig.Sink.Starts);
+        Assert.Empty(rig.Sink.Stops);
+        Assert.False(detail.ClearCacheEnabled);
+
+        changes = 0;
+        raised.Clear();
+        rig.Ops.Gate!.SetResult(true);
+        await upload;
+        Assert.Equal(1, changes);
+        Assert.Contains(nameof(detail.ClearCacheEnabled), raised);
+        Assert.True(detail.ClearCacheEnabled);
+        Assert.True(detail.ToggleRunCommand.CanExecute(null));
+        detail.ToggleRunCommand.Execute(null);
+        Assert.Single(rig.Sink.Starts);
+    }
+
+    [Fact]
+    public async Task PanelBusy_OtherPanel_NotBlocked()
+    {
+        var rig = new TwoPanels();
+        var (_, upload) = rig.StartUpload(await rig.Page());
+
+        rig.List.Select(1);
+        var other = rig.List.CreateSubPage(s => s)!;
+        Assert.True(other.WriteOpsEnabled);
+        Assert.True(rig.List.Detail!.ToggleRunCommand.CanExecute(null));
+        await other.StopAsync();
+        Assert.Contains("stop", rig.Ops.Calls);
+
+        rig.Ops.Gate!.SetResult(true);
+        await upload;
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task PanelBusy_FailedUpload_Releases(bool throws)
+    {
+        var rig = new TwoPanels();
+        var (old, upload) = rig.StartUpload(await rig.Page());
+        var page = rig.List.CreateSubPage(s => s)!;
+        Assert.False(page.WriteOpsEnabled);
+
+        if (throws) rig.Ops.Gate!.SetException(new IOException("fake upload failure"));
+        else rig.Ops.Gate!.SetResult(false);
+        await upload;
+        Assert.True(old.WriteOpsEnabled);
+        Assert.True(page.WriteOpsEnabled);
+    }
+
+    [Fact]
+    public async Task PanelBusy_DetachedPage_SilentUntilAttach()
+    {
+        var rig = new TwoPanels();
+        var page = await rig.Page();
+        var raised = Watch(page);
+        page.Detach();
+        var (_, upload) = rig.StartUpload(await rig.Page());
+        Assert.Empty(raised);
+        rig.Ops.Gate!.SetResult(true);
+        await upload;
+        Assert.Empty(raised);
+
+        var (_, second) = rig.StartUpload(await rig.Page());
+        page.Attach();
+        Assert.False(page.ActionsEnabled);
+        raised.Clear();
+        rig.Ops.Gate!.SetResult(true);
+        await second;
+        Assert.True(page.ActionsEnabled);
+        Assert.Contains(nameof(page.ActionsEnabled), raised);
+    }
 
     [Fact]
     public void UnsupportedLink_FileCommandsAndListDisabled()
@@ -708,6 +882,23 @@ public class DeviceSubPageViewModelTests
     }
 
     [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Delete_Result_ShowsNoticeOnlyOnFailure(bool ok)
+    {
+        var r = new Rig(Sample);
+        r.Ops.Listing = new[] { "a.mp4" };
+        r.Ops.DeleteOk = ok;
+        await r.Vm.SelectRootAsync(0);
+        r.Vm.SelectedFile = "a.mp4";
+        r.Dialogs.Answer = true;
+        await r.Vm.DeleteAsync();
+        Assert.Contains(r.Ops.Calls, c => c == @"delete:internal\Video\a.mp4");
+        Assert.Equal(ok ? 0 : 1, r.Dialogs.Requests.Count(q => q.Message == "dev.sub.err.delete"));
+        Assert.Contains("a.mp4", r.Vm.Files);
+    }
+
+    [Theory]
     [InlineData("a.mp4", true, null)]
     [InlineData("a.mp4", false, "dev.sub.err.video")]
     [InlineData("a.png", false, "dev.sub.err.image")]
@@ -819,6 +1010,128 @@ public class DeviceSubPageViewModelTests
         Assert.True(r.Vm.ActionsEnabled);
         Assert.True(r.Vm.FileOpsEnabled);
     }
+
+    [Fact]
+    public void Detach_Attach_Idempotent_UnplugWhileDetachedReturnsOnceOnAttach()
+    {
+        var r = new Rig(Sample);
+        var returns = 0;
+        r.Vm.ReturnRequested += (_, _) => returns++;
+        r.Vm.Attach();
+        r.Vm.Detach();
+        r.Vm.Detach();
+        Assert.False(r.Vm.ActionsEnabled);
+        r.Devices.Update(new DeviceInfo(Id, "TURZX 88inch", DeviceConnectionState.Disconnected, 0, Sample));
+        Assert.Equal(0, returns);
+        r.Vm.Attach();
+        r.Vm.Attach();
+        Assert.Equal(1, returns);
+        Assert.False(r.Vm.ActionsEnabled);
+    }
+
+    [Fact]
+    public void Attach_DeviceStillPresent_EnabledAndPanelNameReread()
+    {
+        var r = new Rig(Sample);
+        var returns = 0;
+        r.Vm.ReturnRequested += (_, _) => returns++;
+        r.Vm.Detach();
+        r.Devices.Update(new DeviceInfo(Id, "TURZX 88inch", DeviceConnectionState.Connected, 0, Sample, PanelName: "207inch"));
+        Assert.True(r.Vm.FlipVisible);
+        r.Vm.Attach();
+        Assert.False(r.Vm.FlipVisible);
+        Assert.True(r.Vm.ActionsEnabled);
+        Assert.Equal(0, returns);
+    }
+
+    [Fact]
+    public async Task Upload_DetachedDuringPurgeDialog_NoDeviceCommand()
+    {
+        var r = await FitRig(DeviceFit.FitsAfterPurge, answer: true);
+        r.Dialogs.OnConfirm = r.Vm.Detach;
+        await r.Vm.UploadAsync();
+        Assert.Empty(r.Ops.Purge);
+    }
+
+    private static ConfirmRequest PurgeQuestion =>
+        new("Dlg.Confirm", "dev.sub.purge.title", "dev.sub.purge.msg", DialogButton.Cancel, "dlg.btn.yes", "dlg.btn.no");
+
+    private static async Task<Rig> FitRig(DeviceFit? fit, bool answer = false)
+    {
+        var r = new Rig(Sample);
+        r.Ops.Fit = fit;
+        r.Dialogs.Answer = answer;
+        await r.Vm.SelectRootAsync(0);
+        r.Picker.Path = @"C:\x\a.mp4";
+        return r;
+    }
+
+    [Fact]
+    public async Task Upload_FitsAfterPurge_Yes_UploadsWithPurge()
+    {
+        var r = await FitRig(DeviceFit.FitsAfterPurge, answer: true);
+        await r.Vm.UploadAsync();
+        Assert.Equal(PurgeQuestion, Assert.Single(r.Dialogs.Requests));
+        Assert.Equal(new[] { true }, r.Ops.Purge);
+    }
+
+    [Fact]
+    public async Task Upload_FitsAfterPurge_No_NoDeviceCommand()
+    {
+        var r = await FitRig(DeviceFit.FitsAfterPurge);
+        await r.Vm.UploadAsync();
+        Assert.Equal(PurgeQuestion, Assert.Single(r.Dialogs.Requests));
+        Assert.Empty(r.Ops.Purge);
+        Assert.Equal(new[] { @"list:internal\Video\" }, r.Ops.Calls);
+        Assert.True(r.Vm.ActionsEnabled);
+    }
+
+    [Fact]
+    public async Task Upload_NoRoom_NoticeOnly()
+    {
+        var r = await FitRig(DeviceFit.NoRoom, answer: true);
+        await r.Vm.UploadAsync();
+        Assert.Single(r.Dialogs.Requests);
+        AssertNotice(r, "dev.sub.err.noroom");
+        Assert.Empty(r.Ops.Purge);
+        Assert.Equal(new[] { @"list:internal\Video\" }, r.Ops.Calls);
+    }
+
+    [Theory]
+    [InlineData(DeviceFit.Fits)]
+    [InlineData(null)]
+    public async Task Upload_FitsOrUnknown_NoQuestion_NoPurge(DeviceFit? fit)
+    {
+        var r = await FitRig(fit);
+        await r.Vm.UploadAsync();
+        Assert.Empty(r.Dialogs.Requests);
+        Assert.Equal(new[] { false }, r.Ops.Purge);
+    }
+
+    [Fact]
+    public async Task Upload_ThemeStartsDuringQuestion_NothingSent()
+    {
+        var r = await FitRig(DeviceFit.FitsAfterPurge, answer: true);
+        r.Dialogs.OnConfirm = () => r.Sink.Running = true;
+        await r.Vm.UploadAsync();
+        Assert.Empty(r.Ops.Purge);
+    }
+
+    [Theory]
+    [InlineData(DeviceFit.FitsAfterPurge)]
+    [InlineData(DeviceFit.NoRoom)]
+    public Task Upload_Video_Declined_QueriesConvertedFile_TempRemoved(DeviceFit fit) => WithPickedVideo("clip.mp4", async picked =>
+    {
+        var r = await VideoRig(new FakeVideoHost(), picked);
+        r.Ops.Fit = fit;
+
+        await r.Vm.UploadAsync();
+
+        var file = Assert.Single(r.Ops.Queried);
+        Assert.NotEqual(picked, file);
+        Assert.False(File.Exists(file));
+        Assert.Empty(r.Ops.Purge);
+    });
 
     [Fact]
     public async Task ListVm_CreatedSubPage_UsesWiredFileOps_NotNullFallback()
@@ -1015,6 +1328,71 @@ public class DeviceSubPageViewModelTestsView
         Assert.NotEqual(string.Empty, texts.first);
         Assert.NotEqual(string.Empty, texts.second);
         Assert.NotEqual(texts.first, texts.second);
+    }
+
+    private sealed class CountingSource(params DeviceInfo[] devices) : IDeviceSource
+    {
+        private readonly List<DeviceInfo> _devices = new(devices);
+        private EventHandler? _changed;
+        public int Subscribers => _changed?.GetInvocationList().Length ?? 0;
+        public IReadOnlyList<DeviceInfo> Devices => _devices;
+        public event EventHandler? Changed { add => _changed += value; remove => _changed -= value; }
+        public bool Forget(string id) => false;
+        public void Unplug(string id)
+        {
+            var i = _devices.FindIndex(d => d.Id == id);
+            _devices[i] = _devices[i] with { State = DeviceConnectionState.Disconnected };
+            _changed?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    private static DeviceInfo Panel(string id) => new(id, "TURZX 88inch", DeviceConnectionState.Connected, 0, null);
+
+    private static DeviceSubPageViewModel Page(CountingSource source, string id)
+    {
+        var store = new FakeDeviceSettingsStore();
+        store.Seed(id, new DeviceSettingsDto("n", 50, false, 5, 0, 0, 0, 0, null, Array.Empty<ScheduleRowDto>()));
+        return new DeviceSubPageViewModel(Panel(id), source, store, new FakeLiveDeviceSink(), new NoOps(), new NoPicker(), new FakeDialogService());
+    }
+
+    [Fact]
+    public void View_VisitAThenB_UnplugA_PageBStays()
+    {
+        using var ui = new OpenTurzx.App.Tests.Views.UiSession();
+        var backs = ui.Invoke(() =>
+        {
+            var source = new CountingSource(Panel("dev-1"), Panel("dev-2"));
+            var view = new OpenTurzx.App.Views.DeviceSubPageView();
+            var count = 0;
+            view.BackRequested += (_, _) => count++;
+            view.DataContext = Page(source, "dev-1");
+            view.DataContext = Page(source, "dev-2");
+            source.Unplug("dev-1");
+            var afterA = count;
+            source.Unplug("dev-2");
+            return (afterA, afterB: count);
+        });
+        Assert.Equal((0, 1), backs);
+    }
+
+    [Fact]
+    public void View_TenVisits_OneSubscriber_NullAndUnloadDetach()
+    {
+        using var ui = new OpenTurzx.App.Tests.Views.UiSession();
+        var counts = ui.Invoke(() =>
+        {
+            var source = new CountingSource(Panel("dev-1"));
+            var view = new OpenTurzx.App.Views.DeviceSubPageView();
+            for (var i = 0; i < 10; i++) view.DataContext = Page(source, "dev-1");
+            var visits = source.Subscribers;
+            view.RaiseEvent(new System.Windows.RoutedEventArgs(System.Windows.FrameworkElement.UnloadedEvent));
+            var unloaded = source.Subscribers;
+            view.RaiseEvent(new System.Windows.RoutedEventArgs(System.Windows.FrameworkElement.LoadedEvent));
+            var loaded = source.Subscribers;
+            view.DataContext = null;
+            return (visits, unloaded, loaded, cleared: source.Subscribers);
+        });
+        Assert.Equal((1, 0, 1, 0), counts);
     }
 
     private sealed class NoPicker : IDeviceFilePicker

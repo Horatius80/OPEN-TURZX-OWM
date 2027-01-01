@@ -47,6 +47,29 @@ public sealed class HelperServerTests
         }
     }
 
+    private sealed class ThrowingReadStream : MemoryStream
+    {
+        public override int Read(byte[] buffer, int offset, int count) => throw new IOException("secret detail");
+
+        public override int Read(Span<byte> buffer) => throw new IOException("secret detail");
+
+        public override int ReadByte() => throw new IOException("secret detail");
+    }
+
+    [Fact]
+    public async Task PipeReadFailure_IsTraced_WithExceptionTypeOnly()
+    {
+        var server = new HelperServer(new HelperServerOptions("nonce", 1, "S-1-5-21-1", 2, "test"),
+            new FakeEtwSessionFactory(), new FakeTraceRegistry(), new FakeFpsPipeline(), new FakeClock());
+        using var trace = new TraceCapture();
+        using var pipe = new ThrowingReadStream();
+
+        await server.RunAsync(pipe, CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(5));
+
+        Assert.Contains("helper pipe read failed: IOException", trace.Text);
+        Assert.DoesNotContain("secret detail", trace.Text);
+    }
+
     private static void Send<T>(Stream stream, T message) =>
         FrameCodec.WriteFrame(stream, Encoding.UTF8.GetBytes(HelperProtocol.ToJson(message)));
 

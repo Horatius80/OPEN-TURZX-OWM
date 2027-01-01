@@ -77,7 +77,7 @@
         <table class="mini-table">
           <thead><tr><th>Group</th><th>Buttons &amp; Actions</th></tr></thead>
           <tbody>
-            <tr><td><strong>File &amp; Display</strong></td><td><em>New</em>, <em>Open</em>, <em>Save</em> / <em>Save as</em> (<code>.otheme</code>), <strong>Apply</strong> (sends theme live to your display), <em>Export</em> (<code>.turtheme</code>).</td></tr>
+            <tr><td><strong>File &amp; Display</strong></td><td><em>New</em>, <em>Open</em>, <em>Save</em> / <em>Save as</em> (<code>.openturzx</code>), <strong>Apply</strong> (sends theme live to your display), <em>Export</em> (<code>.turtheme</code>).</td></tr>
             <tr><td><strong>History &amp; View</strong></td><td><em>Undo / Redo</em>, zoom <code>− / +</code>, <em>Fit</em> to window, <code>100%</code>.</td></tr>
             <tr><td><strong>Simulation</strong></td><td><strong>Sample data</strong> (opens live value sliders) and <strong>Preview</strong> (animated live preview).</td></tr>
             <tr><td><strong>Elements</strong></td><td><em>Align</em> (selected items), <strong>Add</strong> (Text, Bar, Ring, Chart, Image, Weather / 3-Day Forecast / Moon Phase), <em>Orientation</em> (landscape / portrait), <em>Background</em> (image / video).</td></tr>
@@ -110,7 +110,7 @@
           <div>
             <ul class="clean-list">
               <li><strong>Gradient:</strong> check <em>Gradient</em> to reveal <strong>Fill colour</strong>, <strong>Gradient color</strong>, and a live preview strip.</li>
-              <li><strong>Analog Needle Gauges (<code>needle</code>):</strong> 12 built-in vector styles (classic auto, sport, modern slim, technical, sci-fi/fantasy, and 4 floating pointers incl. aspect-ratio rectangle) + custom PNG, optional subordinate dial (4 backgrounds, 4 tick styles with 10 % / 5 % ticks), shared thresholds on needles and scales, and 100 % frame-sync with <code>Ring</code>.</li>
+              <li><strong>Analog needle gauges (<code>needle</code>):</strong> 12 built-in needle styles plus your own PNG, with an optional dial (4 backgrounds, 4 scale styles). Needle and scale use the same color thresholds.</li>
               <li><strong>Dynamic Color Thresholds (<code>Thresholds</code>):</strong> needles, bars, and rings can automatically switch colors based on fill percentage (<em>Normal → Warning → Critical</em>, e.g. 70 % / 85 %) with a live 3-zone preview strip.</li>
               <li><strong>Segments &amp; Track:</strong> split bars/rings into discrete segments (<em>Segment length</em>, <em>Segment gap</em>) or enable a background track.</li>
               <li><strong>2-step Data binding &amp; <code>MAX value</code>:</strong>
@@ -120,7 +120,7 @@
                 </ol>
               </li>
               <li><strong>Custom <code>{token}</code> format:</strong> weather text elements support 21 placeholders (e.g. <code>{temp}</code>, <code>{feelsLabel}: {feels}</code>, <code>{humidity}</code>, <code>{pressure}</code>, <code>{aqi}</code>, <code>{moon}</code>, <code>{moonIllum}</code>) — <code>{feelsLabel}</code> automatically translates to the active UI language.</li>
-              <li><strong>Hardware-filtered:</strong> only sensors supported by your actual PC hardware are listed.</li>
+              <li>The sensor list shows only what your PC actually provides.</li>
             </ul>
           </div>
           <figure class="shot">
@@ -171,10 +171,11 @@
             <tr><td><kbd>Ctrl</kbd> + <kbd>Z</kbd> / <kbd>Ctrl</kbd> + <kbd>Y</kbd></td><td>Undo / Redo</td></tr>
             <tr><td><kbd>Arrows</kbd> / <kbd>Shift</kbd> + <kbd>Arrows</kbd></td><td>Nudge selected element by <code>1 px</code> / <code>10 px</code></td></tr>
             <tr><td><kbd>Delete</kbd></td><td>Delete selected unlocked element</td></tr>
-            <tr><td><kbd>Ctrl</kbd> + <kbd>C</kbd> / <kbd>Ctrl</kbd> + <kbd>V</kbd></td><td>Duplicate element with style and binding</td></tr>
+            <tr><td><kbd>Ctrl</kbd> + <kbd>C</kbd> / <kbd>Ctrl</kbd> + <kbd>V</kbd></td><td>Copy / paste element</td></tr>
+            <tr><td><kbd>Ctrl</kbd> + <kbd>D</kbd></td><td>Duplicate element</td></tr>
           </tbody>
         </table>
-        <div class="tip"><strong>Save &amp; Export:</strong> Native Theme Studio themes are saved and exported as single-file <code>.openturzx</code> archives (import remains backward-compatible with <code>.otheme</code>, <code>.zip</code>, and <code>.turtheme</code>). Use <strong>Export</strong> in the editor to convert to the <code>.turtheme</code> format for the original TURZX app — before exporting, the editor shows a <strong>loss-confirmation dialog</strong> listing any features (such as analog needle gauges, color thresholds, 3-day forecast, or moon phase) not supported by <code>.turtheme</code>.</div>
+        <div class="tip"><strong>Save &amp; Export:</strong> Themes are saved and exported as a single <code>.openturzx</code> file; <code>.otheme</code>, <code>.zip</code> and <code>.turtheme</code> files can still be imported. Use <strong>Export</strong> in the editor to convert to the <code>.turtheme</code> format for the original TURZX app — before exporting, the editor shows a <strong>loss-confirmation dialog</strong> listing any features (such as analog needle gauges, color thresholds, 3-day forecast, or moon phase) not supported by <code>.turtheme</code>.</div>
       </section>
     </main>
   </div>

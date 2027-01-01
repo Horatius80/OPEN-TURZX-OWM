@@ -14,6 +14,31 @@ namespace OpenTurzx.Core.Tests.Telemetry;
 // Static parts: volumes read once per provider lifetime. Fakes only, no hardware, headless.
 public sealed class DiskInfoProviderTests
 {
+    private sealed class DiskProbeException : System.Exception
+    {
+        public DiskProbeException() : base("private detail") { }
+    }
+
+    private sealed class FailingVolumes : IDiskVolumes
+    {
+        public IReadOnlyList<IDiskVolume> Volumes => throw new DiskProbeException();
+    }
+
+    [Fact]
+    public void T1304_VolumeReadFailure_IsLoggedOnce_WithExceptionTypeOnly()
+    {
+        using var trace = new TraceCapture();
+        var provider = new DiskInfoProvider(new FailingVolumes());
+
+        Assert.Null(provider.Read("disk.info", "C:"));
+        Assert.Null(provider.Read("disk.info", "C:"));
+
+        const string line = "disk.info unavailable: DiskProbeException";
+        Assert.Contains(line, trace.Text);
+        Assert.Equal(2, trace.Text.Split(line).Length);
+        Assert.DoesNotContain("private detail", trace.Text);
+    }
+
     private sealed class FakeVolume : IDiskVolume
     {
         public FakeVolume(string letter, string? model, DiskBusType bus, long totalBytes, int? diskNumber)

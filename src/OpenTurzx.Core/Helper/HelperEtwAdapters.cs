@@ -66,6 +66,11 @@ public sealed class EtwHelperFpsPipeline : IHelperFpsPipeline
     private const double BackgroundMinFps = 15.0;
     private const int BackgroundMinPresents = 10;
     private readonly Dictionary<int, PidEntry> _pids = new();
+    // Pids that stopped presenting are dropped; the pid asked for last always stays.
+    private const double IdleEvictMs = 300_000.0;
+    private const double SweepEveryMs = 60_000.0;
+    private double _nextSweepMs;
+    private int _lastReadPid = -1;
     private readonly IFpsClock _clock;
     private readonly Func<int, bool> _isSystemProcess;
     private readonly Func<int, bool>? _isLiveNonSystemAppOverride;
@@ -97,6 +102,17 @@ public sealed class EtwHelperFpsPipeline : IHelperFpsPipeline
             entry.Seq++;
             if (e.QpcMs > entry.LastQpcMs) entry.LastQpcMs = e.QpcMs;
             entry.LastRecvMs = recvMs;
+            if (recvMs >= _nextSweepMs) EvictIdle(recvMs);
+        }
+    }
+
+    // Caller holds _lock. Dictionary.Remove does not invalidate the enumeration.
+    private void EvictIdle(double nowMs)
+    {
+        _nextSweepMs = nowMs + SweepEveryMs;
+        foreach (var (pid, entry) in _pids)
+        {
+            if (pid != _lastReadPid && nowMs - entry.LastRecvMs > IdleEvictMs) _pids.Remove(pid);
         }
     }
 
@@ -175,6 +191,7 @@ public sealed class EtwHelperFpsPipeline : IHelperFpsPipeline
         lock (_lock)
         {
             HelperFpsReading? res = null;
+            _lastReadPid = pid;
             bool primaryIgnored = _isSystemProcess(pid);
             double primaryFps = 0.0;
             if (!primaryIgnored && _pids.TryGetValue(pid, out var entry))

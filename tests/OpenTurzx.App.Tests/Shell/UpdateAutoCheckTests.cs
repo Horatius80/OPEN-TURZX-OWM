@@ -55,14 +55,12 @@ public sealed class UpdateAutoCheckTests
     }
 
     [Fact]
-    public async Task Enabled_Offer_CallsOnce_PostsUpdateBanner()
+    public async Task Enabled_Offer_CallsOnce_NoBanner()
     {
         var (seam, banners, calls) = Make(() => Task.FromResult(Offer()));
         await CallAuto(seam, true);
         Assert.Equal(1, calls());
-        Assert.Single(banners.Banners);
-        Assert.Equal("Update", banners.Banners[0].Kind);
-        Assert.Equal("banner.update.found", banners.Banners[0].TextKey);
+        Assert.Empty(banners.Banners);
     }
 
     [Theory]
@@ -90,10 +88,10 @@ public sealed class UpdateAutoCheckTests
     [Fact]
     public async Task ManualCheckNow_StillWorks_Independent_Of_Auto()
     {
-        var (seam, banners, calls) = Make(() => Task.FromResult(Offer()));
+        var (seam, banners, calls) = Make(() => Task.FromResult(new UpdateResult(UpdateOutcome.NoOffer, "v0.0.1", null, null)));
         await seam.CheckNowAsync();
         Assert.Equal(1, calls());
-        Assert.Single(banners.Banners);
+        Assert.Empty(banners.Banners);
     }
 
     [Fact]
@@ -233,10 +231,10 @@ public sealed class UpdateAutoCheckTests
         finally { Directory.Delete(dir, true); }
     }
 
-    // Banner collection is owned by a Dispatcher thread; the automatic check continues on the pool
-    // (ConfigureAwait(false)), so Post must be marshalled to the UI thread.
+    // The side bar is owned by a Dispatcher thread; the automatic check continues on the pool
+    // (ConfigureAwait(false)), so the finished signal must come back on that thread.
     [Fact]
-    public async Task AutoCheck_Offer_ThroughRealSeam_BannerPostedOnOwningDispatcherThread()
+    public async Task AutoCheck_Offer_ThroughRealSeam_SignalsOnOwningDispatcherThread()
     {
         ConstructorInfo? ctor = typeof(UpdateCheckSeam).GetConstructor(
             BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic, null,
@@ -264,18 +262,17 @@ public sealed class UpdateAutoCheckTests
             await disp!.InvokeAsync(() =>
             {
                 banners = new BannerViewModel(new NullSink(), () => Now);
-                var inc = (System.Collections.Specialized.INotifyCollectionChanged)banners.Banners;
-                inc.CollectionChanged += (_, _) => { Interlocked.Increment(ref changes); if (!disp.CheckAccess()) lock (offThread) offThread.Add("CollectionChanged on thread " + Environment.CurrentManagedThreadId); };
-                banners.PropertyChanged += (_, _) => { if (!disp.CheckAccess()) lock (offThread) offThread.Add("PropertyChanged on thread " + Environment.CurrentManagedThreadId); };
                 seam = (UpdateCheckSeam)ctor!.Invoke(new object?[] { new FakeLauncher(), dir, banners, new DelayedHandler(), (Func<DateTimeOffset>)(() => Now) });
+                seam.Checked += () => { Interlocked.Increment(ref changes); if (!disp.CheckAccess()) lock (offThread) offThread.Add("Checked on thread " + Environment.CurrentManagedThreadId); };
             });
             await await disp.InvokeAsync(() => seam!.CheckAutoAsync(true));
-            // let any marshalled Post drain
+            // let any marshalled work drain
             await disp.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
             Assert.Equal(1, Volatile.Read(ref changes));
             Assert.Empty(offThread);
             int count = await disp.InvokeAsync(() => banners!.Banners.Count);
-            Assert.Equal(1, count);
+            Assert.Equal(0, count);
+            Assert.Equal("9.9.9", seam!.AvailableVersion);
         }
         finally
         {

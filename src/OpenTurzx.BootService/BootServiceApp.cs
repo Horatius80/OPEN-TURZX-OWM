@@ -19,6 +19,24 @@ using OpenTurzx.Core.Transports.Windows;
 
 namespace OpenTurzx.BootService;
 
+// Each failing place and exception type is logged once, so a failure that repeats every second cannot fill the log.
+internal sealed class ServiceFailureLog
+{
+    private readonly Action<string> _write;
+    private readonly HashSet<string> _seen = new();
+
+    public ServiceFailureLog(Action<string> write) => _write = write;
+
+    public void Report(string place, Exception ex)
+    {
+        string line = $"{place} failed: {ex.GetType().Name}";
+        lock (_seen)
+        {
+            if (_seen.Add(line)) _write(line);
+        }
+    }
+}
+
 // Main runtime of OpenTURZX.BootService:
 // 1. Listens on Named Pipe (BootServiceProtocol.PipeName) for CLAIM / RELEASE / UPDATE / STATUS.
 // 2. When Mode == Standby, opens TURZX displays and draws Logo + Live Clock + Date once per minute.
@@ -31,10 +49,12 @@ internal sealed class BootServiceApp
     private readonly BootOwnershipStateMachine _state = new();
     private readonly OpenThemeRenderer _renderer = new(new GdiImageDecoder(), new GdiTextRasterizer());
     private readonly object _usbGate = new();
-    private readonly Dictionary<string, (IDeviceLink Link, string PanelName)> _openLinks = new(StringComparer.Ordinal);
+    private readonly StandbyPanels _panels = new(StandbyBrightnessPercent);
     private string _lastMinuteKey = string.Empty;
     private bool _orphanPromptedThisBoot;
     private CancellationTokenSource? _runCts;
+    private readonly ServiceFailureLog _failures = new(line => Program.AppendInstallLog(
+        Path.GetDirectoryName(BootDisplayConfigStore.DefaultServiceExePath()) ?? "", line));
 
     public BootServiceApp(BootDisplayConfigStore? store = null)
     {
@@ -84,7 +104,7 @@ internal sealed class BootServiceApp
                 if (_orphanPromptedThisBoot || _state.Mode == BootDisplayMode.Claimed) return;
                 var cfg = _store.Load();
                 if (cfg.RegisteredApps is null || cfg.RegisteredApps.Count == 0) return;
-                if (_store.AnyRegisteredAppExists()) return;
+                if (_store.AnyRegisteredAppExists(p => IsAllowedAppPath(p) && File.Exists(p))) return;
                 _orphanPromptedThisBoot = true;
                 string example = cfg.RegisteredApps[0].ExePath;
                 if (WindowsServiceHost.PromptOrphanRemoval(cfg.Language, example))
@@ -93,7 +113,8 @@ internal sealed class BootServiceApp
                     WindowsServiceHost.SelfUninstall();
                 }
             }
-            catch { }
+            catch (OperationCanceledException) { } // service stop during the wait
+            catch (Exception ex) { _failures.Report("orphan check", ex); }
         });
     }
 
@@ -108,7 +129,7 @@ internal sealed class BootServiceApp
             _ => new ServiceUnavailableSerialPort(),
             path => new OpenTurzx.App.Shell.WinUsbBulkDevice(path),
             _ => new ServiceUnavailableHidDevice(),
-            new ServiceThreadDelay(),
+            _panels,
             new NoopUsbRestarter(),
             new GdiJpegEncoder(),
             new GdiPngEncoder(),
@@ -139,32 +160,14 @@ internal sealed class BootServiceApp
                         continue;
                     }
 
-                    if (_openLinks.Count == 0)
-                    {
-                        var found = discovery.Scan();
-                        foreach (var cand in found)
-                        {
-                            string key = $"{cand.Transport}:{cand.Address}";
-                            try
-                            {
-                                var link = factory.Create(cand);
-                                if (link.Open())
-                                {
-                                    link.SetBrightness(StandbyBrightnessPercent);
-                                    string panel = (link as IDeviceIdentity)?.PanelName ?? "88inch";
-                                    _openLinks[key] = (link, panel);
-                                    _lastMinuteKey = string.Empty;
-                                }
-                            }
-                            catch { }
-                        }
-                    }
+                    if (_panels.Refresh(discovery.Scan, factory.Create, () => ct.IsCancellationRequested || !_state.ShouldHoldDisplay))
+                        _lastMinuteKey = string.Empty;
 
-                    if (_openLinks.Count > 0 && !string.Equals(_lastMinuteKey, minuteKey, StringComparison.Ordinal))
+                    if (_panels.Links.Count > 0 && !string.Equals(_lastMinuteKey, minuteKey, StringComparison.Ordinal))
                     {
                         var culture = ResolveCulture(cfg.Language);
                         var dead = new List<string>();
-                        foreach (var (id, entry) in _openLinks)
+                        foreach (var (id, entry) in _panels.Links)
                         {
                             try
                             {
@@ -185,25 +188,23 @@ internal sealed class BootServiceApp
                                 if (!entry.Link.Send(decision.Kind, decision.Bytes))
                                     dead.Add(id);
                                 else
+                                {
                                     entry.Link.SetBrightness(StandbyBrightnessPercent);
+                                    _panels.Sent(id);
+                                }
                             }
-                            catch
+                            catch (Exception ex)
                             {
+                                _failures.Report($"standby frame on {entry.PanelName}", ex);
                                 dead.Add(id);
                             }
                         }
-                        foreach (var id in dead)
-                        {
-                            if (_openLinks.Remove(id, out var d))
-                            {
-                                try { d.Link.Close(); } catch { }
-                            }
-                        }
+                        foreach (var id in dead) _panels.Drop(id);
                         if (dead.Count == 0) _lastMinuteKey = minuteKey;
                     }
                 }
             }
-            catch { }
+            catch (Exception ex) { _failures.Report("standby display", ex); }
 
             ct.WaitHandle.WaitOne(1000);
         }
@@ -216,47 +217,37 @@ internal sealed class BootServiceApp
 
     private void CloseAllLinksUnlocked()
     {
-        if (_openLinks.Count == 0) return;
-        foreach (var entry in _openLinks.Values)
-        {
-            try { entry.Link.Close(); } catch { }
-        }
-        _openLinks.Clear();
-        _lastMinuteKey = string.Empty;
+        if (_panels.Links.Count > 0) _lastMinuteKey = string.Empty;
+        _panels.CloseAll();
     }
 
-    private void PipeServerLoop(CancellationToken ct)
+    private void PipeServerLoop(CancellationToken ct) =>
+        BootServiceProtocol.ServePipe(BootServiceProtocol.PipeName, BootServiceProtocol.PipeSddl, HandleClient, ct);
+
+    // Rejected paths are never stored or probed.
+    private static bool IsAllowedAppPath(string path) =>
+        BootServiceProtocol.IsLocalAppPathAllowed(path, root => new DriveInfo(root).DriveType == DriveType.Network);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool GetNamedPipeClientProcessId(IntPtr hPipe, out uint pid);
+
+    // Determines the caller from the pipe itself (never from message fields). On failure: unknown caller.
+    private BootServiceCaller GetCaller(NamedPipeServerStream server)
     {
-        while (!ct.IsCancellationRequested)
+        try
         {
-            NamedPipeServerStream? server = null;
-            try
-            {
-                server = CreateSecuredPipe(BootServiceProtocol.PipeName, BootServiceProtocol.PipeSddl);
-                var wait = server.WaitForConnectionAsync(ct);
-                wait.GetAwaiter().GetResult();
-                HandleClient(server);
-            }
-            catch (OperationCanceledException)
-            {
-                return;
-            }
-            catch
-            {
-                ct.WaitHandle.WaitOne(200);
-            }
-            finally
-            {
-                try { server?.Dispose(); } catch { }
-            }
+            if (GetNamedPipeClientProcessId(server.SafePipeHandle.DangerousGetHandle(), out uint pid) && pid > 0)
+                return new BootServiceCaller(null, (int)pid);
         }
+        catch (Exception ex) { _failures.Report("caller process id", ex); }
+        return new BootServiceCaller(null, 0);
     }
 
     private void HandleClient(NamedPipeServerStream server)
     {
-        using var reader = new StreamReader(server, Encoding.UTF8, detectEncodingFromByteOrderMarks: false, bufferSize: 4096, leaveOpen: true);
         using var writer = new StreamWriter(server, new UTF8Encoding(false), bufferSize: 4096, leaveOpen: true) { AutoFlush = true };
-        string? line = reader.ReadLine();
+        // A slow or oversized request is dropped so the server loop goes on.
+        string? line = BootServiceProtocol.ReadLineLimited(server, 8192, TimeSpan.FromSeconds(2));
         if (string.IsNullOrWhiteSpace(line)) return;
 
         BootServiceRequest? req;
@@ -272,6 +263,41 @@ internal sealed class BootServiceApp
             return;
         }
 
+        // R1-A20: the caller is determined from the pipe, never trusted from the message.
+        var caller = GetCaller(server);
+        if (!string.IsNullOrWhiteSpace(req.Type) && !req.Type.Equals("status", StringComparison.OrdinalIgnoreCase)
+            && caller.Pid <= 0)
+        {
+            writer.WriteLine(BootServiceProtocol.Serialize(new BootServiceResponse(false, Error: "denied")));
+            return;
+        }
+
+        string? callerSid = null;
+        if (!req.Type.Equals("status", StringComparison.OrdinalIgnoreCase))
+        {
+            try
+            {
+                server.RunAsClient(() =>
+                {
+                    callerSid = System.Security.Principal.WindowsIdentity.GetCurrent().User?.Value;
+                });
+            }
+            catch (Exception ex)
+            {
+                _failures.Report("caller identity", ex);
+                callerSid = null;
+            }
+        }
+        caller = new BootServiceCaller(callerSid, caller.Pid);
+
+        var auth = BootServiceAuthorization.AuthorizeRequest(
+            req, caller, _state.OwnerPid ?? 0, null, _store.Load().RegisteredApps);
+        if (!auth.Ok && auth.Error == "denied")
+        {
+            writer.WriteLine(BootServiceProtocol.Serialize(new BootServiceResponse(false, Error: "denied")));
+            return;
+        }
+
         BootServiceResponse resp;
         bool triggerSelfUninstall = false;
         switch (req.Type.ToLowerInvariant())
@@ -280,8 +306,8 @@ internal sealed class BootServiceApp
                 _state.Claim(req.Pid);
                 // Synchronously close all USB links BEFORE replying OK so OpenTURZX.exe opens a free port.
                 CloseAllLinks();
-                if (!string.IsNullOrWhiteSpace(req.UserSid) && !string.IsNullOrWhiteSpace(req.AppPath))
-                    _store.UpsertApp(req.UserSid, req.AppPath);
+                // Claim saves only a new or moved app path.
+                _store.RecordClaim(req.UserSid, req.AppPath, IsAllowedAppPath);
                 resp = BuildResponse(true);
                 break;
 
@@ -297,7 +323,7 @@ internal sealed class BootServiceApp
                     _store.UpdateDisplay(req.RotationDegrees, req.Brightness, req.Language, req.Use12Hour);
                     _lastMinuteKey = string.Empty;
                 }
-                if (req.AutostartEnabled == true && !string.IsNullOrWhiteSpace(req.UserSid) && !string.IsNullOrWhiteSpace(req.AppPath))
+                if (req.AutostartEnabled == true && !string.IsNullOrWhiteSpace(req.UserSid) && !string.IsNullOrWhiteSpace(req.AppPath) && IsAllowedAppPath(req.AppPath))
                 {
                     _store.UpsertApp(req.UserSid, req.AppPath);
                 }
@@ -365,58 +391,6 @@ internal sealed class BootServiceApp
         catch { return CultureInfo.InvariantCulture; }
     }
 
-    // Creates a NamedPipeServerStream with explicit SDDL DACL (SY + BA + AU).
-    [DllImport("advapi32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
-    private static extern bool ConvertStringSecurityDescriptorToSecurityDescriptorW(
-        string stringSecurityDescriptor, uint stringSDRevision, out IntPtr securityDescriptor, out uint securityDescriptorSize);
-
-    [DllImport("kernel32.dll", SetLastError = true)]
-    private static extern IntPtr LocalFree(IntPtr hMem);
-
-    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
-    private static extern Microsoft.Win32.SafeHandles.SafePipeHandle CreateNamedPipeW(
-        string lpName, uint dwOpenMode, uint dwPipeMode, uint nMaxInstances,
-        uint nOutBufferSize, uint nInBufferSize, uint nDefaultTimeOut, ref SecurityAttributes lpSecurityAttributes);
-
-    [StructLayout(LayoutKind.Sequential)]
-    private struct SecurityAttributes
-    {
-        public int Length;
-        public IntPtr SecurityDescriptor;
-        public bool InheritHandle;
-    }
-
-    private static NamedPipeServerStream CreateSecuredPipe(string pipeName, string sddl)
-    {
-        if (!ConvertStringSecurityDescriptorToSecurityDescriptorW(sddl, 1, out IntPtr sd, out _))
-            throw new IOException("Failed to convert SDDL for BootService pipe.");
-        try
-        {
-            var sa = new SecurityAttributes { Length = Marshal.SizeOf<SecurityAttributes>(), SecurityDescriptor = sd, InheritHandle = false };
-            const uint PipeAccessDuplex = 0x00000003u;
-            const uint FileFlagOverlapped = 0x40000000u;
-            const uint PipeTypeByte = 0x00000000u;
-            const uint PipeRejectRemoteClients = 0x00000008u;
-            var handle = CreateNamedPipeW(
-                @"\\.\pipe\" + pipeName,
-                PipeAccessDuplex | FileFlagOverlapped,
-                PipeTypeByte | PipeRejectRemoteClients,
-                4, 8192, 8192, 0, ref sa);
-            if (handle.IsInvalid)
-            {
-                int err = Marshal.GetLastWin32Error();
-                handle.Dispose();
-                throw new IOException($"CreateNamedPipeW failed ({err}).");
-            }
-            return new NamedPipeServerStream(PipeDirection.InOut, isAsync: true, isConnected: false, handle);
-        }
-        finally
-        {
-            LocalFree(sd);
-        }
-    }
-
-    private sealed class ServiceThreadDelay : IDelay { public void Sleep(int ms) => Thread.Sleep(ms); }
     private sealed class NoopUsbRestarter : IUsbDeviceRestarter { public bool Restart() => false; }
     private sealed class ServiceUnavailableSerialPort : ISerialPort
     {

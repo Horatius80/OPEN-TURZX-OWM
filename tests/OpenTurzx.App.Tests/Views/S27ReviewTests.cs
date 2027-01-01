@@ -271,7 +271,7 @@ public class S27ReviewTests
         var d = new DirectoryInfo(AppContext.BaseDirectory);
         while (d is not null && !Directory.Exists(Path.Combine(d.FullName, "lang"))) d = d.Parent;
         var files = Directory.GetFiles(Path.Combine(d!.FullName, "lang"), "*.json");
-        Assert.Equal(10, files.Length);
+        Assert.Equal(13, files.Length);
         var vals = files.ToDictionary(f => Path.GetFileNameWithoutExtension(f)!, f =>
         {
             using var doc = System.Text.Json.JsonDocument.Parse(File.ReadAllText(f));

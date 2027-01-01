@@ -7,7 +7,7 @@ using OpenTurzx.Core.Telemetry;
 
 namespace OpenTurzx.Core.Fps;
 
-// S08 sec 2.2.1 HLP1/HLP13 HLP-I4b RED stub (compile-only, CEO-authorized): in-process EtwFpsSource first, helper fallback on needs-admin.
+// S08 sec 2.2.1 HLP1/HLP13 HLP-I4b: in-process EtwFpsSource first, helper fallback on needs-admin.
 public enum FpsSourceKind { None, InProcess, Helper }
 
 // Seam over the App launcher (ElevatedHelperLauncher): RequestLaunch = true when the helper link is connected.

@@ -151,11 +151,31 @@ public static class OpenThemeLoader
             if (root.TryGetProperty("layers", out JsonElement layersEl) && layersEl.ValueKind == JsonValueKind.Array)
             {
                 int li = 0;
+                int pos = -1;
+                var layerIds = new HashSet<string>(StringComparer.Ordinal);
+                // Ids written in the file: a renamed duplicate must not take one of them.
+                var declared = new HashSet<string>(StringComparer.Ordinal);
                 foreach (JsonElement le in layersEl.EnumerateArray())
                 {
-                    if (le.ValueKind != JsonValueKind.Object) continue;
+                    if (le.ValueKind == JsonValueKind.Object && le.TryGetProperty("id", out JsonElement idEl)
+                        && idEl.ValueKind == JsonValueKind.String) declared.Add(idEl.GetString()!);
+                }
+                foreach (JsonElement le in layersEl.EnumerateArray())
+                {
+                    pos++;
+                    if (le.ValueKind != JsonValueKind.Object)
+                    {
+                        warnings.Add(new OpenThemeWarning("W-LAYER", "layer entry is not an object, skipped", $"$.layers[{pos}]"));
+                        continue;
+                    }
                     _at = $"$.layers[{li++}]";
                     string lid = Str(le, "id", null) ?? $"layer-{li}";
+                    if (!layerIds.Add(lid))
+                    {
+                        string taken = lid;
+                        for (int suffix = 2; declared.Contains(lid = taken + "-" + suffix) || !layerIds.Add(lid); suffix++) { }
+                        warnings.Add(new OpenThemeWarning("W-LAYER", $"duplicate layer id '{taken}', renamed to '{lid}'", $"$.layers[{pos}].id"));
+                    }
                     layers.Add(new OpenLayer
                     {
                         Id = lid,
@@ -180,8 +200,8 @@ public static class OpenThemeLoader
                 Author = Str(root, "author", "")!,
                 Canvas = new OpenCanvas { Width = cw, Height = ch },
                 Background = background,
-                RefreshMs = Int(root, "refreshMs", 1000),
-                VideoFrameRate = Int(root, "videoFrameRate", 0),
+                RefreshMs = Clamped(root, "refreshMs", 1000, 100, 60000, warnings),
+                VideoFrameRate = Clamped(root, "videoFrameRate", 0, 0, 60, warnings),
                 Preview = Str(root, "preview", null),
                 Layers = layers,
                 Elements = elements,
@@ -402,6 +422,11 @@ public static class OpenThemeLoader
         if (el.Y is < -32768 or > 32767) throw RangeErr("y");
         if (el is OpenRingElement ring && (ring.Thickness < 1 || ring.Thickness > Math.Max(1, ring.Diameter))) throw RangeErr("thickness");
         if (el is OpenBarElement { KnobSize: < 0 or > 8192 }) throw RangeErr("knobSize");
+        // S03 bar and chart sizes are 1..8192; 0 keeps loading (it draws nothing), a negative size makes the renderer throw.
+        if (el is OpenBarElement { Length: < 0 or > 8192 }) throw RangeErr("length");
+        if (el is OpenBarElement { Thickness: < 0 or > 8192 }) throw RangeErr("thickness");
+        if (el is OpenChartElement { Width: < 0 or > 8192 }) throw RangeErr("width");
+        if (el is OpenChartElement { Height: < 0 or > 8192 }) throw RangeErr("height");
         el.Visible = Bool(e, "visible", true);
         el.Locked = Bool(e, "locked", false);
         el.LayerId = Str(e, "layerId", null);
@@ -489,6 +514,15 @@ public static class OpenThemeLoader
     {
         if (Absent(e, name, out JsonElement v)) return d;
         return v.ValueKind == JsonValueKind.String ? v.GetString() : throw TypeErr(name);
+    }
+
+    private static int Clamped(JsonElement root, string name, int d, int min, int max, List<OpenThemeWarning> warnings)
+    {
+        int value = Int(root, name, d);
+        int result = Math.Clamp(value, min, max);
+        if (result != value)
+            warnings.Add(new OpenThemeWarning("W-RANGE", $"{name} {value} is outside {min}..{max}, using {result}", "$." + name));
+        return result;
     }
 
     private static int Int(JsonElement e, string name, int d) => NullableInt(e, name) ?? d;

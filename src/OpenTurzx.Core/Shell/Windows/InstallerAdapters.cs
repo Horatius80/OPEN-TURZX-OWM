@@ -27,8 +27,26 @@ public sealed class WindowsInstallFileSystem : IInstallFileSystem
 
     public IReadOnlyList<string> ListFiles(string root) =>
         Directory.Exists(root)
-            ? Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories).ToList()
+            ? Walk(root, new List<string>()).SelectMany(d => Directory.EnumerateFiles(d)).ToList()
             : new List<string>();
+
+    // Returns root and the real folders below it. Folder links are collected in links and never entered.
+    private static List<string> Walk(string root, List<string> links)
+    {
+        var folders = new List<string>();
+        var pending = new Stack<string>();
+        pending.Push(root);
+        while (pending.TryPop(out var dir))
+        {
+            folders.Add(dir);
+            foreach (var sub in Directory.EnumerateDirectories(dir))
+            {
+                if (File.GetAttributes(sub).HasFlag(FileAttributes.ReparsePoint)) links.Add(sub);
+                else pending.Push(sub);
+            }
+        }
+        return folders;
+    }
 
     public bool FileExists(string path) => File.Exists(path);
     public bool DirectoryExists(string path) => Directory.Exists(path);
@@ -55,6 +73,13 @@ public sealed class WindowsInstallFileSystem : IInstallFileSystem
         if (!Directory.Exists(path)) return;
         try
         {
+            // Recursive delete throws on a junction inside, so remove the links first. A linked root is only unlinked.
+            if (!File.GetAttributes(path).HasFlag(FileAttributes.ReparsePoint))
+            {
+                var links = new List<string>();
+                Walk(path, links);
+                foreach (var link in links) Directory.Delete(link);
+            }
             Directory.Delete(path, true);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)

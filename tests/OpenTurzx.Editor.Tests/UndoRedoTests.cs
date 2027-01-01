@@ -34,7 +34,7 @@ public sealed class UndoRedoTests
         clock.Advance(TimeSpan.FromSeconds(2));
         doc.Execute(new SetPropertyCommand("e1", "font.color", "#FF00FF00")); // colour edit
         clock.Advance(TimeSpan.FromSeconds(2));
-        doc.Execute(new DuplicateElementCommand("e1", " (copy)"));           // duplicate
+        doc.Execute(new DuplicateElementCommand("e1"));           // duplicate
         Assert.Equal(2, EditorTestKit.Count(doc));
         string copyId = doc.Elements[1].Id;
         clock.Advance(TimeSpan.FromSeconds(2));

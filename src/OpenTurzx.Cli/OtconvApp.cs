@@ -130,7 +130,6 @@ public static class OtconvApp
         string name = Path.GetFileNameWithoutExtension(path) + (d == ConvertDirection.TurToOt ? OtExt : TurExt);
         string relDir = o.Batch && o.Recursive ? (Path.GetDirectoryName(rel.Replace('/', Path.DirectorySeparatorChar)) ?? "") : "";
         string baseDir = o.OutDir ?? (o.Batch ? o.Input! : (Path.GetDirectoryName(Path.GetFullPath(path)) ?? "."));
-        if (o.OutDir is null && o.Batch) relDir = Path.GetDirectoryName(rel.Replace('/', Path.DirectorySeparatorChar)) ?? "";
         return Path.Combine(baseDir, relDir, name);
     }
 

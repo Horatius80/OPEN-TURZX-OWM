@@ -99,7 +99,7 @@ internal sealed class DevicesJsonDeviceSettingsStore : IDeviceSettingsStore
             if (themeChanged)
             {
                 _lastLoadedTheme[stableId] = d.ActiveThemeId;
-                if (d.ActiveThemeId is not null) _provider?.NotifyManualApply(stableId, d.ActiveThemeId);
+                if (d.ActiveThemeId is not null) _provider?.NotifyManualApply(stableId);
             }
         }
     }

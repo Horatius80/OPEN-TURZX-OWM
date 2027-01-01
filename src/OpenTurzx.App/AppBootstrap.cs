@@ -50,6 +50,10 @@ public sealed class BootstrapOverrides
     // Splash window seam, called on the splash thread. Null means SplashWindow in production and no splash in test mode
     // (non-empty suffix).
     internal Func<StartupProgress, Func<string, string>, System.Windows.Window>? SplashFactory { get; init; }
+
+    // Renewal of the standby service after an update. Null means the real renewal in production and none in test mode
+    // (non-empty suffix).
+    internal Action? RenewService { get; init; }
 }
 
 public static class AppBootstrap
@@ -113,6 +117,14 @@ public static class AppBootstrap
         }
 
         var suffix = string.IsNullOrEmpty(o.InstanceSuffix) ? Environment.GetEnvironmentVariable(SuffixEnvVar) ?? "" : o.InstanceSuffix;
+
+        // The update runs while no app is open, so it must not become the owner or show a window.
+        if (la.ApplyUpdate)
+        {
+            OwnerRunning = false;
+            return ApplyUpdateCommand.Start(la, suffix);
+        }
+
         var gate = new InstanceGateAdapter(new SingleInstance(
             SingleInstance.DefaultMutexName + suffix,
             SingleInstance.BuildPipeName() + suffix));
@@ -123,9 +135,14 @@ public static class AppBootstrap
         var prodRuntime = new Lazy<ComposedDevices?>(() => o.DeviceRuntimeFactory is not null ? null
             : o.DeviceComposer is { } composer ? composer(settings.ResolvedDir!)
             : string.IsNullOrEmpty(suffix) ? BindEarlySettings(DeviceRuntimeComposer.Create(settings.ResolvedDir!), settings.Store) : null);
-        var window = new Lazy<IMainWindowHost>(() => o.WindowHostFactory?.Invoke(la)
-            ?? MainWindowHost.Compose(settings.ResolvedDir!, settings.Language(), la.NoActivate, CreateAutostart(la, o, suffix),
-                prodRuntime.Value, string.IsNullOrEmpty(suffix), openEditor: la.Editor, restarter: new LifecycleRestarter(() => lifecycle!)));
+        var window = new Lazy<IMainWindowHost>(() =>
+        {
+            var created = o.WindowHostFactory?.Invoke(la)
+                ?? MainWindowHost.Compose(settings.ResolvedDir!, settings.Language(), la.NoActivate, CreateAutostart(la, o, suffix),
+                    prodRuntime.Value, string.IsNullOrEmpty(suffix), openEditor: la.Editor, restarter: new LifecycleRestarter(() => lifecycle!));
+            if (created is MainWindowHost main) main.StartupBanner = StartupBanner(la);
+            return created;
+        });
         ShowMainWindow = () => window.Value.Show(); // same call as the tray Show / SHOW command
 
         var tray = new Lazy<ITrayHost>(() => o.TrayFactory?.Invoke(la) ?? CreateTray(settings, () => window.Value, () => lifecycle!));
@@ -161,6 +178,8 @@ public static class AppBootstrap
             }
             catch (Exception e) { System.Diagnostics.Trace.TraceError("Restart log unavailable: " + e.Message); }
         }
+        // T1267: Trace warnings and errors go to the same log until the exit sequence has run.
+        var traceForward = log is null ? null : OpenTurzx.Core.Logging.RollingLogTraceListener.Attach(log);
 
         lifecycle = new AppLifecycle(
             gate,
@@ -175,7 +194,7 @@ public static class AppBootstrap
             new LazyTray(tray),
             new LazyDevice(device, () => splash?.Complete(StartupStep.Devices)),
             new LazyWindow(window),
-            new NullHelperHost(() => { splash?.Close(); o.ExitCompleted?.Invoke(); }),
+            new NullHelperHost(() => { splash?.Close(); traceForward?.Dispose(); o.ExitCompleted?.Invoke(); }),
             new AppLifecycleOptions { MsgOnBoot = MsgOnBoot },
             launcher: launcher,
             log: log);
@@ -184,6 +203,7 @@ public static class AppBootstrap
         {
             int code = lifecycle.Start(args);
             OwnerRunning = code == 0 && settings.Store is not null;
+            if (!OwnerRunning) traceForward?.Dispose();
             if (OwnerRunning && splash is not null)
             {
                 // Never waited on: the splash time limit covers a scan that does not finish.
@@ -196,6 +216,8 @@ public static class AppBootstrap
                 window.Value.Show();
                 window.Value.ShowSettings();
             }
+            // After an update, successful or not, the window opens so the user can see the program came back.
+            if (OwnerRunning && (la.UpdatedVersion != null || la.UpdateFailed)) ShowMainWindow!();
             if (OwnerRunning) ReconcileAutostart(settings.Store!, la, o, suffix);
             splash?.Complete(StartupStep.Autostart);
             Task? sensorGate = null;
@@ -211,13 +233,60 @@ public static class AppBootstrap
             }
             if (sensorGate is null) splash?.Complete(StartupStep.Sensors);
             else _ = sensorGate.ContinueWith(_ => splash?.Complete(StartupStep.Sensors), TaskScheduler.Default);
+            // Reported last: the program that applied the update rolls it back unless the start succeeded.
+            if (OwnerRunning && la.UpdatedVersion != null)
+            {
+                ReportUpdateSuccess(suffix);
+                StartServiceRenewal(o, suffix);
+            }
             return code;
         }
         catch
         {
             splash?.Close();
+            traceForward?.Dispose();
             throw;
         }
+    }
+
+    // The row the window shows once after an update attempt; a failure outranks a version number.
+    internal static BannerItem? StartupBanner(LaunchArgs la) =>
+        la.UpdateFailed ? new BannerItem("UpdateFailed", "banner.update.failed.msg", null)
+        : !string.IsNullOrWhiteSpace(la.UpdatedVersion) ? new BannerItem("Updated", "banner.updated.msg", la.UpdatedVersion)
+        : null;
+
+    // Create-or-open: a newly created event means nothing is waiting, so it is not signalled and goes away on dispose.
+    private static void ReportUpdateSuccess(string suffix)
+    {
+        try
+        {
+            using var success = new EventWaitHandle(false, EventResetMode.ManualReset,
+                ApplyUpdateCommand.SuccessEventName(suffix), out var createdNew);
+            if (!createdNew) success.Set();
+        }
+        catch (Exception e) when (e is UnauthorizedAccessException or IOException or WaitHandleCannotBeOpenedException)
+        {
+            System.Diagnostics.Trace.TraceWarning("Update success could not be reported: " + e.Message);
+        }
+    }
+
+    // Never waited on: the renewal may show a Windows permission prompt, and its failure must not affect the running app.
+    private static void StartServiceRenewal(BootstrapOverrides o, string suffix)
+    {
+        var renew = o.RenewService;
+        if (renew is null)
+        {
+            if (!string.IsNullOrEmpty(suffix)) return;
+            renew = () => BootServiceClient.RenewAfterUpdate(Environment.ProcessPath ?? "");
+        }
+        _ = Task.Run(() =>
+        {
+            try { renew(); }
+            catch (Exception e)
+            {
+                System.Diagnostics.Trace.TraceWarning("Standby service could not be renewed: " + e.Message);
+            }
+        });
     }
 
     // T341: bounded, off the caller's thread. Timeout or a failing predicate reports not-ready.
@@ -231,8 +300,8 @@ public static class AppBootstrap
         catch (Exception e)
         {
             var message = "Sensor-ready gate failed: " + e.Message;
-            System.Diagnostics.Trace.TraceError(message);
-            log?.Write(OpenTurzx.Core.Logging.LogLevel.Error, "shell", message);
+            if (log is null) System.Diagnostics.Trace.TraceError(message);
+            else log.Write(OpenTurzx.Core.Logging.LogLevel.Error, "shell", message);
         }
         finally
         {

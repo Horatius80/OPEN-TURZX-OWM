@@ -54,6 +54,29 @@ public class EditorRawKeyTests
         Assert.DoesNotContain(texts, t => t.Contains("[!", StringComparison.Ordinal));
     }
 
+    // T1344: a theme saved with the raw key as layer name is repaired when it is opened; a user's own name stays.
+    [Fact]
+    public void T1344_Saved_raw_layer_name_is_repaired_and_a_user_name_is_kept()
+    {
+        using var ui = new UiSession();
+        var doc = StudioDialogsScreenshotTests.ShotDoc();
+        doc.Model.Layers = new List<OpenLayer>
+        {
+            new() { Id = "bg", Name = "[!edt.layer.background]", IsBackground = true },
+            new() { Id = "l1", Name = "[!edt.layer.default]" },
+            new() { Id = "l2", Name = "My layer" },
+        };
+        var opener = new EditorWindowOpener(() => null, _ => doc, () => doc, new FakeDialogService()) { BeforeShow = UiSession.PlaceOffscreen };
+        ui.Invoke(() => { opener.OpenTheme("Alpha"); return true; });
+        var w = ui.Invoke(() => opener.Windows.ToList()).Single();
+        ui.Invoke(() => { typeof(EditorWindow).GetMethod("OnLanguagePicked", C2Flags)!.Invoke(w, new object[] { "en" }); return true; });
+        var names = ui.Invoke(() => doc.Model.Layers.Select(l => l.Name).ToList());
+        Assert.Equal(3, names.Count);
+        Assert.DoesNotContain(names, n => n.StartsWith("[!", StringComparison.Ordinal));
+        Assert.Contains("Layer 1", names);
+        Assert.Contains("My layer", names);
+    }
+
     private const System.Reflection.BindingFlags C2Flags = System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
 }
 

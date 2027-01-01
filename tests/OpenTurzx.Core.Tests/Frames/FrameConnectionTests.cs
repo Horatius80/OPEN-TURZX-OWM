@@ -502,6 +502,32 @@ public class FrameConnectionTests
         Assert.Equal(new[] { "brightness:30" }, link.Log.Where(s => s.StartsWith("brightness:")).ToArray());
     }
 
+    [Fact]
+    public void T1301_LongOutage_KeepsOnlyABoundedBackoffHistory()
+    {
+        var (clock, link, ctrl) = Make(DeviceTransportKind.Serial);
+        ctrl.Start(new ChangingSource(), 0);
+        RunFor(clock, ctrl, 100);
+        link.FailSends = true;
+
+        RunFor(clock, ctrl, 1_000_000);
+
+        Assert.Equal(new long[] { 1000, 2000, 5000, 5000 }, ctrl.BackoffDelaysMs.Take(4).ToArray());
+        Assert.InRange(ctrl.BackoffDelaysMs.Count, 4, 64);
+    }
+
+    [Fact]
+    public void T1301_LongVideoRun_KeepsOnlyABoundedFrameIdHistory()
+    {
+        var (clock, _, ctrl) = Make(DeviceTransportKind.Serial);
+        ctrl.SetVideo(new FakeVideo(clock, 2500));
+        ctrl.Start(new ChangingSource(), 0);
+
+        RunFor(clock, ctrl, 200_000);
+
+        Assert.InRange(ctrl.VideoFrameIdsPerTick.Count, 6, 64);
+    }
+
     // C6. Slow video decoder (2.5 periods per frame): previous video frame repeated, tick never delayed.
     [Fact]
     public void C6_SlowVideoDecoderRepeatsPreviousFrameWithoutDelayingTicks()

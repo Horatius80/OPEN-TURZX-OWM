@@ -61,7 +61,7 @@ public class E06AddStatusBarE2ETests
     private static int UndoDepth(UiSession ui, EditorWindow w) => ui.Invoke(() => w.Document!.History.UndoDepth);
     private static int Count(UiSession ui, EditorWindow w) => ui.Invoke(() => w.Document!.Elements.Count);
     private static int LayerCount(UiSession ui, EditorWindow w) =>
-        ui.Invoke(() => ((ItemsControl)(EditorE2EKit.FindById(w, "Edt.Layers") ?? throw new InvalidOperationException("Edt.Layers"))).Items.Count);
+        ui.Invoke(() => EditorE2EKit.ElementRowCount(w));
     private static string Text(UiSession ui, EditorWindow w, string id) =>
         ui.Invoke(() => ((TextBlock)(EditorE2EKit.FindById(w, id) ?? throw new InvalidOperationException(id))).Text);
     private static bool LayerSelected(UiSession ui, EditorWindow w, int n) =>
@@ -132,7 +132,7 @@ public class E06AddStatusBarE2ETests
             Assert.Equal(n0 + 1, Count(ui, w));
             Assert.Equal("bar", ui.Invoke(() => w.Document!.Elements.Last().Kind));
             Assert.Equal(n0 + 1, LayerCount(ui, w));
-            Assert.Equal("Bar", Text(ui, w, "Edt.Layers.0.Kind"));
+            Assert.Equal(EditorE2EKit.KindName(ui, w, "bar"), Text(ui, w, "Edt.Layers.0.Kind"));
             Assert.True(LayerSelected(ui, w, 0));
             var id = ui.Invoke(() => w.Document!.Elements.Last().Id);
             Assert.Equal(new[] { id }, ui.Invoke(() => w.Document!.Selection.Ids.ToArray()));
@@ -324,7 +324,7 @@ public class E06AddStatusBarE2ETests
                 Assert.Equal(before.FillColor, after.FillColor, ignoreCase: true);
                 Assert.Equal(before.TrackColor, after.TrackColor, ignoreCase: true);
                 Assert.Equal((before.Segments?.Length, before.Segments?.Gap), (after.Segments?.Length, after.Segments?.Gap));
-                Assert.Equal("Bar", Text(ui, w2, "Edt.Layers.0.Kind"));
+                Assert.Equal(EditorE2EKit.KindName(ui, w2, "bar"), Text(ui, w2, "Edt.Layers.0.Kind"));
             }
             finally { EditorE2EKit.CloseAll(ui, null, w2); }
         }
@@ -352,7 +352,7 @@ public class E06AddStatusBarE2ETests
             Assert.True(LayerSelected(ui, w, 0));
             Assert.False(LayerSelected(ui, w, 1));
             Assert.Equal(second, ui.Invoke(() => w.Document!.Selection.Ids.Single()));
-            Assert.Equal("Bar", Text(ui, w, "Edt.Layers.0.Kind"));
+            Assert.Equal(EditorE2EKit.KindName(ui, w, "bar"), Text(ui, w, "Edt.Layers.0.Kind"));
             Assert.Equal(second, Top(ui, w).Id);
         }
         finally { EditorE2EKit.CloseAll(ui, opener, w); }

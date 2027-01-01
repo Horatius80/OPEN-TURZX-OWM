@@ -38,10 +38,16 @@ public sealed class WeatherService
     private bool _invalidKey;
     private WeatherState _lastFailure = WeatherState.Offline;
     private string? _lastBody;
+    private WeatherReading? _restored;
+    private int _goodFetches;
     private string? _lastForecastBody;
     private string? _lastAqiBody;
     private long _lastGoodMs;
     private long? _lastPressMs;
+    private bool _fetching;
+    private bool _again;
+    // Changes with the key or city; an answer for an older value is thrown away.
+    private int _epoch;
 
     public WeatherService(WeatherSettings settings, HttpMessageHandler handler, ITimeSource time, IWeatherLog log)
     {
@@ -95,7 +101,8 @@ public sealed class WeatherService
         if (string.IsNullOrWhiteSpace(_settings.ApiKey)) return;
         System.Threading.Tasks.Task.Run(() =>
         {
-            try { FetchOptionalExtras(); } catch { /* best-effort */ }
+            try { FetchOptionalExtras(); }
+            catch (Exception e) { _log.Write("weather extras failed: " + e.GetType().Name); }
         });
     }
 
@@ -108,8 +115,12 @@ public sealed class WeatherService
                 WeatherState pre = Precondition();
                 if (pre != WeatherState.Ok) return Empty(pre);
                 if (_invalidKey) return Empty(WeatherState.InvalidKey);
-                if (_lastBody == null) return _failures > 0 ? Empty(_lastFailure) : Empty(WeatherState.Offline);
-                string effUnits = WeatherUnitsScope.Resolve(_settings.Units, _displayUnits);
+                if (_lastBody == null)
+                {
+                    if (_restored is not null) return _restored with { State = WeatherState.Stale };
+                    return _failures > 0 ? Empty(_lastFailure) : Empty(WeatherState.Offline);
+                }
+                string effUnits = WeatherUnitsScope.Derive(_displayUnits);
                 WeatherReading r = WeatherParser.Parse(_lastBody, effUnits, _settings.TextMode);
                 var fc = _lastForecastBody is not null ? WeatherParser.ParseForecast(_lastForecastBody, effUnits, _settings.TextMode) : null;
                 var aq = _lastAqiBody is not null ? WeatherParser.ParseAirQuality(_lastAqiBody) : null;
@@ -120,6 +131,23 @@ public sealed class WeatherService
                 long limit = Math.Max(3L * _settings.RefreshMinutes, 180) * MinMs;
                 return age <= limit ? r with { State = WeatherState.Stale } : Empty(_lastFailure);
             }
+        }
+    }
+
+    // Number of good fetches so far; a change means there is a new reading to store.
+    public int GoodFetches { get { lock (_gate) { return _goodFetches; } } }
+
+    // False until the first good fetch for the current key and city.
+    public bool HasLiveReading { get { lock (_gate) { return _lastBody is not null; } } }
+
+    // S07 1.6: stored reading shown as stale until the first good fetch; ignored when the city changed meanwhile.
+    public void Restore(WeatherReading? reading, WeatherSettings settings)
+    {
+        WeatherSettings s = WeatherSettings.Clamp(settings);
+        lock (_gate)
+        {
+            if (s.Lat.CompareTo(_settings.Lat) != 0 || s.Lon.CompareTo(_settings.Lon) != 0) return;
+            _restored = reading;
         }
     }
 
@@ -141,25 +169,29 @@ public sealed class WeatherService
             _settings = n;
             if (reset)
             {
+                _epoch++;
                 _invalidKey = false;
                 _failures = 0;
                 _nextAttemptMs = long.MinValue;
                 _lastBody = null;
+                _restored = null;
                 _lastForecastBody = null;
                 _lastAqiBody = null;
             }
         }
     }
 
-    // One scheduler pass on the injected clock. Never blocks, never throws to callers.
+    // One scheduler pass on the injected clock. Never throws to callers; returns at once while a fetch runs.
     public void Tick()
     {
         lock (_gate)
         {
             if (!_demand || Precondition() != WeatherState.Ok || _invalidKey) return;
             if (_time.MonotonicMs < _nextAttemptMs) return;
-            Fetch();
+            if (_fetching) return;
+            _fetching = true;
         }
+        RunFetch();
     }
 
     // Manual refresh (S07 1.5, T22): bypasses cache, debounced to once per 10 s.
@@ -169,11 +201,9 @@ public sealed class WeatherService
         {
             long now = _time.MonotonicMs;
             if (_lastPressMs.HasValue && now - _lastPressMs.Value < DebounceMs) return;
-            _lastPressMs = now;
-            _invalidKey = false;
-            if (Precondition() != WeatherState.Ok) return;
-            Fetch();
+            if (!BeginRefresh(now)) return;
         }
+        RunFetch();
     }
 
     // T1074: language-switch refetch; same as RefreshNow but without the debounce window.
@@ -181,10 +211,47 @@ public sealed class WeatherService
     {
         lock (_gate)
         {
-            _lastPressMs = _time.MonotonicMs;
-            _invalidKey = false;
-            if (Precondition() != WeatherState.Ok) return;
-            Fetch();
+            if (!BeginRefresh(_time.MonotonicMs)) return;
+        }
+        RunFetch();
+    }
+
+    // Under the lock. False = nothing to do now; a refresh asked during a fetch runs once after it.
+    private bool BeginRefresh(long now)
+    {
+        _lastPressMs = now;
+        _invalidKey = false;
+        if (Precondition() != WeatherState.Ok) return false;
+        if (_fetching)
+        {
+            _again = true;
+            return false;
+        }
+        _fetching = true;
+        return true;
+    }
+
+    // Only the caller that set _fetching runs this, without the lock: a slow server must not block Current.
+    private void RunFetch()
+    {
+        try
+        {
+            bool more = true;
+            while (more)
+            {
+                Fetch();
+                lock (_gate)
+                {
+                    more = _again && Precondition() == WeatherState.Ok;
+                    _again = false;
+                    if (!more) _fetching = false;
+                }
+            }
+        }
+        catch
+        {
+            lock (_gate) { _again = false; _fetching = false; }
+            throw;
         }
     }
 
@@ -208,9 +275,16 @@ public sealed class WeatherService
         long now = _time.MonotonicMs;
         long retryAfterMs = 0;
         WeatherState failure;
+        WeatherSettings settings;
+        int epoch;
+        lock (_gate)
+        {
+            settings = _settings;
+            epoch = _epoch;
+        }
         try
         {
-            string uri = WeatherRequest.BuildUri(_settings, LanguageSource?.Invoke() ?? CultureInfo.CurrentUICulture.Name);
+            string uri = WeatherRequest.BuildUri(settings, LanguageSource?.Invoke() ?? CultureInfo.CurrentUICulture.Name);
             using var req = new HttpRequestMessage(HttpMethod.Get, uri);
             using HttpResponseMessage resp = _client.SendAsync(req).GetAwaiter().GetResult();
             int code = (int)resp.StatusCode;
@@ -220,10 +294,17 @@ public sealed class WeatherService
                 string body = resp.Content.ReadAsStringAsync().GetAwaiter().GetResult();
                 if (WeatherParser.Parse(body, "metric").State != WeatherState.BadResponse)
                 {
-                    _lastBody = body;
-                    _lastGoodMs = now;
-                    _failures = 0;
-                    _nextAttemptMs = now + _settings.RefreshMinutes * MinMs;
+                    lock (_gate)
+                    {
+                        // Key or city changed meanwhile: this answer is not for the current settings.
+                        if (epoch != _epoch) return;
+                        _lastBody = body;
+                        _goodFetches++;
+                        _lastGoodMs = now;
+                        _failures = 0;
+                        _invalidKey = false; // a good answer proves the key
+                        _nextAttemptMs = now + _settings.RefreshMinutes * MinMs;
+                    }
                     FetchOptionalExtras();
                     return;
                 }
@@ -251,40 +332,56 @@ public sealed class WeatherService
             failure = WeatherState.Offline;
         }
 
-        _failures++;
-        _lastFailure = failure;
-        if (failure == WeatherState.InvalidKey) _invalidKey = true;
-        int shift = Math.Min(_failures - 1, 20);
-        long backoff = Math.Min(_settings.RefreshMinutes * MinMs, MinMs << shift);
-        long wait = Math.Max(backoff, Math.Min(Math.Max(retryAfterMs, 0), MaxRetryAfterMs));
-        _nextAttemptMs = now + wait;
+        long wait;
+        lock (_gate)
+        {
+            if (epoch != _epoch) return;
+            _failures++;
+            _lastFailure = failure;
+            if (failure == WeatherState.InvalidKey) _invalidKey = true;
+            int shift = Math.Min(_failures - 1, 20);
+            long backoff = Math.Min(_settings.RefreshMinutes * MinMs, MinMs << shift);
+            wait = Math.Max(backoff, Math.Min(Math.Max(retryAfterMs, 0), MaxRetryAfterMs));
+            _nextAttemptMs = now + wait;
+        }
         _log.Write("weather state " + failure + " next in ms " + wait);
     }
 
     private void FetchOptionalExtras()
     {
         string uiLang = LanguageSource?.Invoke() ?? CultureInfo.CurrentUICulture.Name;
-        if (_forecastDemand)
+        WeatherSettings settings;
+        int epoch;
+        bool forecast, aqi;
+        lock (_gate)
         {
-            try
-            {
-                using var req = new HttpRequestMessage(HttpMethod.Get, WeatherRequest.BuildForecastUri(_settings, uiLang));
-                using var resp = _client.SendAsync(req).GetAwaiter().GetResult();
-                if (resp.StatusCode == HttpStatusCode.OK)
-                    _lastForecastBody = resp.Content.ReadAsStringAsync().GetAwaiter().GetResult();
-            }
-            catch (Exception) { }
+            settings = _settings;
+            epoch = _epoch;
+            forecast = _forecastDemand;
+            aqi = _aqiDemand;
         }
-        if (_aqiDemand)
+        if (forecast && GetBody("forecast", WeatherRequest.BuildForecastUri(settings, uiLang)) is string forecastBody)
         {
-            try
-            {
-                using var req = new HttpRequestMessage(HttpMethod.Get, WeatherRequest.BuildAirQualityUri(_settings));
-                using var resp = _client.SendAsync(req).GetAwaiter().GetResult();
-                if (resp.StatusCode == HttpStatusCode.OK)
-                    _lastAqiBody = resp.Content.ReadAsStringAsync().GetAwaiter().GetResult();
-            }
-            catch (Exception) { }
+            lock (_gate) { if (epoch == _epoch) _lastForecastBody = forecastBody; }
         }
+        if (aqi && GetBody("air quality", WeatherRequest.BuildAirQualityUri(settings)) is string aqiBody)
+        {
+            lock (_gate) { if (epoch == _epoch) _lastAqiBody = aqiBody; }
+        }
+    }
+
+    // Null = no answer; forecast and air quality are optional.
+    // A failure is logged with the status or the exception type only: the address holds the key.
+    private string? GetBody(string what, string uri)
+    {
+        try
+        {
+            using var req = new HttpRequestMessage(HttpMethod.Get, uri);
+            using var resp = _client.SendAsync(req).GetAwaiter().GetResult();
+            if (resp.StatusCode == HttpStatusCode.OK) return resp.Content.ReadAsStringAsync().GetAwaiter().GetResult();
+            _log.Write("weather " + what + " failed: status " + (int)resp.StatusCode);
+        }
+        catch (Exception e) { _log.Write("weather " + what + " failed: " + e.GetType().Name); }
+        return null;
     }
 }

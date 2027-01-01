@@ -218,8 +218,9 @@ public class ListFadeMotionTests
                 w.Dispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
 
                 var root = (Grid)btn.Template.FindName("Root", btn);
-                var overlays = root.Children.OfType<Border>().Where(b => !b.IsHitTestVisible).ToList();
+                var overlays = root.Children.OfType<Border>().Where(b => b.Name is "Hv" or "Foc").ToList(); // "Prs" is a plain pressed overlay
                 Assert.Equal(2, overlays.Count);
+                Assert.All(overlays, o => Assert.False(o.IsHitTestVisible));
                 Assert.True(overlays.All(o => (double)o.GetValue(UiMotion.FadeOpacityProperty) == 0.0));
 
                 var triggers = btn.Template.Triggers.OfType<Trigger>().ToList();

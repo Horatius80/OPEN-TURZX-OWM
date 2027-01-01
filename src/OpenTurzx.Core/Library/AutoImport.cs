@@ -117,6 +117,36 @@ public sealed class ManufacturerProbes
     }
 }
 
+// Install folders of the manufacturer app, from all probes.
+internal static class ManufacturerRoots
+{
+    public static List<string> Collect(ManufacturerProbes probes)
+    {
+        var roots = new List<string>();
+        Probe(probes.Uninstall, roots.Add);
+        Probe(probes.RunningExeFolders, roots.Add);
+        Probe(probes.DefaultParents, parent =>
+        {
+            foreach (string c in Directory.EnumerateDirectories(parent, "TURZX*", SearchOption.TopDirectoryOnly)) roots.Add(c);
+        });
+        return roots;
+    }
+
+    // A failing probe (bad path, access denied) must not hide the others.
+    private static void Probe(Func<IEnumerable<string>> probe, Action<string> each)
+    {
+        try
+        {
+            foreach (string p in probe().ToList())
+            {
+                try { if (Directory.Exists(p)) each(p); }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+    }
+}
+
 public sealed class ManufacturerThemeLocator : IManufacturerThemeLocator
 {
     private readonly ManufacturerProbes _probes;
@@ -125,13 +155,7 @@ public sealed class ManufacturerThemeLocator : IManufacturerThemeLocator
 
     public IReadOnlyList<string> Find()
     {
-        var roots = new List<string>();
-        Probe(_probes.Uninstall, roots.Add);
-        Probe(_probes.RunningExeFolders, roots.Add);
-        Probe(_probes.DefaultParents, parent =>
-        {
-            foreach (string c in Directory.EnumerateDirectories(parent, "TURZX*", SearchOption.TopDirectoryOnly)) roots.Add(c);
-        });
+        var roots = ManufacturerRoots.Collect(_probes);
 
         var found = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         foreach (string root in roots)
@@ -157,33 +181,13 @@ public sealed class ManufacturerThemeLocator : IManufacturerThemeLocator
         foreach (string sub in Directory.EnumerateDirectories(dir))
             foreach (string d in Walk(sub, depth + 1)) yield return d;
     }
-
-    // A failing probe (bad path, access denied) must not hide the others.
-    private static void Probe(Func<IEnumerable<string>> probe, Action<string> each)
-    {
-        try
-        {
-            foreach (string p in probe().ToList())
-            {
-                try { if (Directory.Exists(p)) each(p); }
-                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
-            }
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
-    }
 }
 
 public static class ManufacturerVideoLocator
 {
     public static IReadOnlyList<string> FindVideoRoots(ManufacturerProbes probes)
     {
-        var roots = new List<string>();
-        Probe(probes.Uninstall, roots.Add);
-        Probe(probes.RunningExeFolders, roots.Add);
-        Probe(probes.DefaultParents, parent =>
-        {
-            foreach (string c in Directory.EnumerateDirectories(parent, "TURZX*", SearchOption.TopDirectoryOnly)) roots.Add(c);
-        });
+        var roots = ManufacturerRoots.Collect(probes);
 
         var found = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         foreach (string root in roots)
@@ -202,19 +206,6 @@ public static class ManufacturerVideoLocator
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
         }
         return found.Values.ToList();
-    }
-
-    private static void Probe(Func<IEnumerable<string>> probe, Action<string> each)
-    {
-        try
-        {
-            foreach (string p in probe().ToList())
-            {
-                try { if (Directory.Exists(p)) each(p); }
-                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
-            }
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
     }
 }
 

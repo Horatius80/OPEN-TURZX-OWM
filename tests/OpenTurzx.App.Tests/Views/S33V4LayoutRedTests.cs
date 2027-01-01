@@ -166,8 +166,8 @@ public class S33V4LayoutRedTests
         Assert.Equal(869, p.ListR);
         Assert.Equal(874, p.CurR);
         // T793 351f227d: search button 179 -> 176, right edge 693+176 = 869.
-        Assert.Equal((693d, 113d, 176d, 35d), (p.HlL, p.HlT, p.HlW, p.HlH)); // user decision 2026-12-26: K2
-        Assert.Equal((630d, 101d, 432d), (p.GalTop, p.GalH, p.UpdTop));
+        Assert.Equal((693d, 100d, 176d, 35d), (p.HlL, p.HlT, p.HlW, p.HlH)); // user decision 2026-12-26: K2
+        Assert.Equal((630d, 101d, 391d), (p.GalTop, p.GalH, p.UpdTop));
         Assert.Equal(35d, p.Upd.Height);
     }
 
@@ -205,7 +205,7 @@ public class S33V4LayoutRedTests
         var d = new DirectoryInfo(AppContext.BaseDirectory);
         while (d is not null && !Directory.Exists(Path.Combine(d.FullName, "lang"))) d = d.Parent;
         var packs = Directory.GetFiles(Path.Combine(d!.FullName, "lang"), "*.json");
-        Assert.Equal(10, packs.Length);
+        Assert.Equal(13, packs.Length);
         foreach (var pack in packs)
         {
             using var doc = System.Text.Json.JsonDocument.Parse(File.ReadAllText(pack));

@@ -44,14 +44,14 @@ public class ConfirmDialogSubjectT305Tests
     }
 
     [Fact]
-    public void ConfirmDialog_Delete_ShowsMessageNoRawKey()
+    public void ConfirmDialog_Firmware_ShowsMessageNoRawKey()
     {
         using var ui = new UiSession();
         var loc = CreateLocalization();
-        var window = Show(ui, Build("delete", "1.2_ENGv309"), loc);
+        var window = Show(ui, Build("firmware", "1.2_ENGv309"), loc);
         var nodes = ui.Invoke(() => UiTree.Walk(window));
 
-        var expected = loc.Get("dlg.confirm.delete.msg").Replace("{name}", "1.2_ENGv309");
+        var expected = loc.Get("dlg.confirm.firmware.msg").Replace("{name}", "1.2_ENGv309");
         Assert.DoesNotContain("[!", expected);
         Assert.Contains(nodes, n => n.Name == expected);
         Assert.DoesNotContain(nodes, n => n.Name.Contains("[!", StringComparison.Ordinal));
@@ -70,14 +70,14 @@ public class ConfirmDialogSubjectT305Tests
     }
 
     [Fact]
-    public void ConfirmDialog_DeleteOkButton_UsesActionLabel_CancelStaysDefault()
+    public void ConfirmDialog_OkLabelKey_UsesActionLabel_CancelStaysDefault()
     {
         using var ui = new UiSession();
         var loc = CreateLocalization();
-        var window = Show(ui, Build("delete", "x"), loc);
+        var window = Show(ui, new ConfirmRequest("Dlg.Confirm", "dlg.confirm.wxkey.title", "dlg.confirm.wxkey.msg", DialogButton.Cancel, "dev.sub.delete"), loc);
         var nodes = ui.Invoke(() => UiTree.Walk(window));
 
-        Assert.Equal(loc.Get("dlg.confirm.delete.btn"), nodes.FirstOrDefault(n => n.AutomationId == "Dlg.Confirm.Ok")?.Name);
+        Assert.Equal(loc.Get("dev.sub.delete"), nodes.FirstOrDefault(n => n.AutomationId == "Dlg.Confirm.Ok")?.Name);
         var cancelIsDefault = ui.Invoke(() => (FindVisual(window, "Dlg.Confirm.Cancel") as Button)?.IsDefault ?? false);
         Assert.True(cancelIsDefault);
     }

@@ -45,12 +45,14 @@ public sealed class WpfFontCatalogAppRootTests : IDisposable
         "Q" + new string(Guid.NewGuid().ToString("N").Take(4).Select(c => (char)('g' + Convert.ToInt32(c.ToString(), 16))).ToArray());
 
     // Same length as "Arial", so every offset in the font stays valid.
-    private static byte[] RenamedArial(string family)
+    private static byte[] RenamedArial(string family) => Renamed("arial.ttf", "Arial", family);
+
+    private static byte[] Renamed(string file, string oldName, string family)
     {
-        byte[] font = File.ReadAllBytes("C:/Windows/Fonts/arial.ttf");
+        byte[] font = File.ReadAllBytes("C:/Windows/Fonts/" + file);
         foreach (Encoding enc in new[] { Encoding.BigEndianUnicode, Encoding.ASCII })
         {
-            byte[] from = enc.GetBytes("Arial"), to = enc.GetBytes(family);
+            byte[] from = enc.GetBytes(oldName), to = enc.GetBytes(family);
             for (int i = 0; i <= font.Length - from.Length; i++)
                 if (font.AsSpan(i, from.Length).SequenceEqual(from)) to.CopyTo(font, i);
         }
@@ -134,6 +136,98 @@ public sealed class WpfFontCatalogAppRootTests : IDisposable
         Assert.True(catalog.IsInstalled(family));
 
         Assert.Equal(embedded, WpfFontCatalog.AssetFamilies[family]);
+    }
+
+    // T1273: two themes may carry different fonts under one asset name and family.
+    private static (string Family, byte[] A, byte[] B) Twins()
+    {
+        string family = NewFamily() + "xx";
+        return (family, Renamed("georgia.ttf", "Georgia", family), Renamed("verdana.ttf", "Verdana", family));
+    }
+
+    private static string Load(WpfFontCatalog catalog, byte[] font)
+    {
+        Assert.True(catalog.TryLoadAsset("assets/a.ttf", font, out string loaded));
+        return loaded;
+    }
+
+    private static Bgra32Image DrawText(ITextRasterizer r, bool anchored, string family)
+    {
+        Bgra32Image? layer = anchored
+            ? r.DrawAnchored("1888RWmgy", family, 32, 0xFFFFFFFF, false, "left")
+            : r.Draw("1888RWmgy", family, 32, 0xFFFFFFFF, false);
+        Assert.NotNull(layer);
+        return layer!;
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SameFamilyOtherContent_EachHandleDrawsItsOwnFont(bool anchored)
+    {
+        var (_, fontA, fontB) = Twins();
+        var catalog = new WpfFontCatalog(_root);
+        using var r = new WpfTextRasterizer();
+        string a = Load(catalog, fontA);
+        Bgra32Image before = DrawText(r, anchored, a);
+
+        string b = Load(catalog, fontB);
+        Bgra32Image other = DrawText(r, anchored, b);
+        Bgra32Image after = DrawText(r, anchored, a);
+
+        Assert.NotEqual(a, b);
+        Assert.Equal(before.Pixels, after.Pixels);
+        Assert.NotEqual(before.Pixels, other.Pixels);
+    }
+
+    [Fact]
+    public void SameContentAgain_KeepsHandleFolderAndVersion_NewContentGrowsVersion()
+    {
+        var (family, fontA, fontB) = Twins();
+        var catalog = new WpfFontCatalog(_root);
+        using var r = new WpfTextRasterizer();
+        string a = Load(catalog, fontA);
+        Uri folder = WpfFontCatalog.AssetFamilies[a];
+        int version = r.FontsVersion;
+
+        Assert.Equal(a, Load(new WpfFontCatalog(_root), fontA));
+        Assert.Equal(version, r.FontsVersion);
+        Assert.Equal(folder, WpfFontCatalog.AssetFamilies[a]);
+        Assert.Equal(folder, WpfFontCatalog.AssetFamilies[family]);
+
+        Load(catalog, fontB);
+        Assert.True(r.FontsVersion > version);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void PlainFamilyName_DrawsTheLastLoadedFont(bool anchored)
+    {
+        var (family, fontA, fontB) = Twins();
+        var catalog = new WpfFontCatalog(_root);
+        using var r = new WpfTextRasterizer();
+        Load(catalog, fontA);
+        string b = Load(catalog, fontB);
+        Load(catalog, fontA);
+        string last = Load(catalog, fontB);
+
+        Assert.Equal(b, last);
+        Assert.True(r.IsInstalled(family));
+        Assert.Equal(DrawText(r, anchored, last).Pixels, DrawText(r, anchored, family).Pixels);
+    }
+
+    [Theory]
+    [InlineData(new byte[] { 1, 2, 3, 4 })]
+    [InlineData(new byte[0])]
+    public void UnreadableAsset_IsRejectedAndNotRegistered(byte[] bytes)
+    {
+        int count = WpfFontCatalog.AssetFamilies.Count;
+
+        Assert.False(new WpfFontCatalog(_root).TryLoadAsset("assets/a.ttf", bytes, out string family));
+
+        Assert.Equal("", family);
+        Assert.Equal(count, WpfFontCatalog.AssetFamilies.Count);
     }
 
     [Fact]

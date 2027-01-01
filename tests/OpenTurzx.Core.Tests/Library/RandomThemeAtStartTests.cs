@@ -150,7 +150,7 @@ public sealed class RandomThemeAtStartTests
         Assert.NotNull(picked);
         Assert.Single(writes);
 
-        coord.NotifyManualApply("DEV-1", "misfit");
+        coord.NotifyManualApply("DEV-1");
         string? after = coord.OnDeviceConnected("DEV-1", true, "misfit", MixedLibrary(), BufW, BufH);
 
         Assert.Equal("misfit", after);

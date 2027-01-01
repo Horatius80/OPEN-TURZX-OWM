@@ -195,7 +195,7 @@ public class S29SettingsLayoutTests
             Assert.True(Top(list) < Top(current!), $"Aktualni mesto label top {Top(current!)} is not below combo {Top(list)}");
 
             double gap = Top(search) - (Top(input) + input.ActualHeight);
-            AssertNear(25, gap, 1, "Hledat gap under city textbox (K2: equal 25-26 px gaps)");
+            AssertNear(15, gap, 1, "Hledat gap under city textbox (K2 with the Display FPS row)");
         });
     }
 
@@ -212,7 +212,7 @@ public class S29SettingsLayoutTests
             Assert.NotNull(current);
             var language = RequireEl(p.Window, "Set.General.Language");
 
-            AssertNear(91, Top(auto) - Top(current!), Tol, "first checkbox row vs Aktualni mesto row (K2: language row between)");
+            AssertNear(82, Top(auto) - Top(current!), Tol, "first checkbox row vs Aktualni mesto row (K2: language row between)");
             Assert.True(Top(language) > Top(current!) && Top(language) + language.ActualHeight <= Top(auto), "language combo between Aktualni mesto and first checkbox row");
             var rows = new[]
             {
@@ -223,7 +223,7 @@ public class S29SettingsLayoutTests
             for (int i = 0; i < rows.Length; i++)
             {
                 var (l, r) = rows[i];
-                AssertNear(Top(auto) + i * 38, Top(RequireEl(p.Window, l)), Tol, $"{l} row pitch");
+                AssertNear(Top(auto) + i * 36, Top(RequireEl(p.Window, l)), Tol, $"{l} row pitch");
                 AssertNear(Top(RequireEl(p.Window, l)), Top(RequireEl(p.Window, r)), Tol, $"{l} / {r} same row");
             }
         });

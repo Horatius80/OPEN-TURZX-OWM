@@ -53,6 +53,31 @@ public class CompanionOnlyTests
     }
 
     [Fact]
+    public void T1300_CompanionOnly_DelayPassesBetweenScans_RaisesDevicesChanged()
+    {
+        var discovery = new DeviceDiscovery(new FakeUsb(), new MutableSerial(Ca88()), new FakeHid());
+        var now = DateTimeOffset.Parse("2026-11-14T00:00:00Z");
+        var scheduler = new FakeScheduler();
+        var runtime = new DeviceRuntime(
+            () => discovery.Scan(),
+            c => new RecordingLink(new List<string>()),
+            scheduler,
+            new DeviceRuntimeOptions { RescanInterval = Tick2s, Clock = () => now });
+        int changes = 0;
+        runtime.DevicesChanged += () => changes++;
+        runtime.StartDiscovery();
+        Assert.False(runtime.CompanionOnly);
+        Assert.Equal(0, changes);
+
+        now = now.AddSeconds(61);
+        scheduler.Fire();
+        scheduler.Fire();
+
+        Assert.True(runtime.CompanionOnly);
+        Assert.Equal(1, changes);
+    }
+
+    [Fact]
     public void A7_CompanionOnly_Condition_FalseBefore60s_TrueAfter60s()
     {
         var serial = new MutableSerial(Ca88());

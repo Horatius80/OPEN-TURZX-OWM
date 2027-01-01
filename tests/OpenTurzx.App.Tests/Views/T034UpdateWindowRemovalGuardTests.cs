@@ -42,13 +42,7 @@ public sealed class T034UpdateWindowRemovalGuardTests
 
     // ---------- R1 ----------
 
-    [Fact]
-    public void R1_AppAssembly_HasNoUpdateWindowType()
-    {
-        Assert.Null(typeof(MainWindow).Assembly.GetType("OpenTurzx.App.Views.UpdateWindow"));
-        Assert.DoesNotContain(typeof(MainWindow).Assembly.GetTypes(), t => t.Name == "UpdateWindow");
-    }
-
+    // The in-app update brought back an update window (Dialogs); only the old Views files stay removed.
     [Theory]
     [InlineData("UpdateWindow.xaml")]
     [InlineData("UpdateWindow.xaml.cs")]
@@ -161,18 +155,16 @@ public sealed class T034UpdateWindowRemovalGuardTests
     }
 
     // ---------- R5 ----------
-    // T632: Set.EditorShortcut + Set.Update.Enabled IDs are REQUIRED; CheckNow/Result kept.
+    // T632: Set.EditorShortcut + Set.Update.Enabled IDs are REQUIRED.
 
     [Fact]
-    public void R5_UiIds_HaveEditorShortcutAndUpdateCheckAndKeepCheckNowResult()
+    public void R5_UiIds_HaveEditorShortcutAndUpdateCheck()
     {
         var ids = JsonDocument.Parse(File.ReadAllText(Path.Combine(RepoRoot(), "src", "OpenTurzx.App.ViewModels", "ui-ids.json")))
             .RootElement.EnumerateArray().Select(e => e.GetString()).ToList();
         Assert.NotEmpty(ids);
         Assert.Contains("Set.EditorShortcut", ids);
         Assert.Contains("Set.Update.Enabled", ids);
-        Assert.Contains("Set.Update.CheckNow", ids);
-        Assert.Contains("Set.Update.Result", ids);
     }
 
     // ---------- R6 ----------
@@ -181,7 +173,7 @@ public sealed class T034UpdateWindowRemovalGuardTests
     public void R6_AllLangPacks_HaveNoRemovedKeys()
     {
         var packs = Directory.GetFiles(Path.Combine(RepoRoot(), "lang"), "*.json");
-        Assert.Equal(10, packs.Length);
+        Assert.Equal(13, packs.Length);
         foreach (var pack in packs)
         {
             var keys = JsonDocument.Parse(File.ReadAllText(pack)).RootElement.EnumerateObject().Select(p => p.Name).ToHashSet();
@@ -196,7 +188,7 @@ public sealed class T034UpdateWindowRemovalGuardTests
     public void R6_AllLangPacks_KeepUpdateEnabledLabel()
     {
         var packs = Directory.GetFiles(Path.Combine(RepoRoot(), "lang"), "*.json");
-        Assert.Equal(10, packs.Length);
+        Assert.Equal(13, packs.Length);
         foreach (var pack in packs)
         {
             var root = JsonDocument.Parse(File.ReadAllText(pack)).RootElement;

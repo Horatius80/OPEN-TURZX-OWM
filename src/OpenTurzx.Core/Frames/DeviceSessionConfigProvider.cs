@@ -50,6 +50,10 @@ public sealed class DeviceSessionConfigProvider
     public DeviceSessionConfig? Get(string deviceId)
     {
         SettingsStore? store = Open();
+        if (store is null || store.Warnings.Any(w => w.StartsWith("devices.json", StringComparison.Ordinal)))
+        {
+            try { _log?.Write(OpenTurzx.Core.Logging.LogLevel.Warn, "device", "devices.json unreadable: defaults are used"); } catch (Exception) { }
+        }
         ApplyRandomThemeAtStart(store, deviceId);
         int rotation = IntField(store, deviceId, "rotation", int.MinValue);
         if (rotation == int.MinValue) rotation = 0;
@@ -106,14 +110,17 @@ public sealed class DeviceSessionConfigProvider
             if (applied is not null && !string.Equals(applied, current, StringComparison.Ordinal))
                 store.SetDeviceField(deviceId, "activeThemeId", JsonValue.Create(applied));
         }
-        catch (Exception) { }
+        catch (Exception ex)
+        {
+            try { _log?.Write(OpenTurzx.Core.Logging.LogLevel.Warn, "device", $"random theme at start: {ex.GetType().Name}"); } catch (Exception) { }
+        }
     }
 
     // S08 SCOPE4 / A44: a manual Apply (Device page or Theme library, device scope) must call this so the
     // random-at-start pick never overrides it.
-    public void NotifyManualApply(string deviceId, string themeId)
+    public void NotifyManualApply(string deviceId)
     {
-        GetCoordinator().NotifyManualApply(deviceId, themeId);
+        GetCoordinator().NotifyManualApply(deviceId);
     }
 
     public bool SleepModeLookup(string deviceId) => BoolField(Open(), deviceId, "sleepMode");

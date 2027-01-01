@@ -2,6 +2,7 @@
 // Copyright (c) Open-TURZX-OWM contributors
 using System;
 using System.Collections.Generic;
+using OpenTurzx.App.Shell;
 using OpenTurzx.Core.Telemetry.Providers;
 
 namespace OpenTurzx.App.Tests.Shell;
@@ -75,6 +76,9 @@ internal static class ComposeTestSeams
 {
     public static IReadOnlyList<IGpuVendorDevices> Gpu() => new IGpuVendorDevices[] { new FakeGpuVendor() };
     public static readonly Func<Func<System.Threading.Tasks.Task>, System.Threading.Tasks.Task> InlineRunner = work => work();
+
+    // Production-composed tests: no launcher and no pipe means no helper, UAC prompt or error box can start.
+    public static ComposeOptions WithoutHelper(ComposeOptions o) => o with { ElevatedLauncher = null, HelperPipeConnector = null };
 
     // S30 two-GPU fixture: #0 integrated Intel UHD 770 (settings order first), #1 PCIe NVIDIA RTX 4080 SUPER.
     public const string IntelModel = "Intel(R) UHD Graphics 770";

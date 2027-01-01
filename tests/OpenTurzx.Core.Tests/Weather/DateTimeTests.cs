@@ -3,8 +3,10 @@
 // S07 sec 5 acceptance tests T24-T30. Fake clock, fake language packs, fixed instants. No system clock.
 
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Threading;
+using OpenTurzx.Core.OpenTheme;
 using OpenTurzx.Core.Render;
 using OpenTurzx.Core.Weather;
 using Xunit;
@@ -225,13 +227,19 @@ public sealed class DateTimeTests
     // ---- T30: weather temperature units and placeholder ----
 
     [Fact]
+    public void T30_FahrenheitValue_ConvertsAndSwapsUnit()
+    {
+        // 21 C -> 69.8 F, unit swapped to degree F.
+        Assert.Equal("69.8°F", ValueFormatter.Format(21.0, 1, "°C", true, fahrenheit: true));
+    }
+
+    [Fact]
     public void T30_ElementFahrenheit_WithMetricGlobal_ShowsFahrenheit()
     {
-        bool fahrenheit = WeatherDisplayUnits.UseFahrenheit(elementFahrenheit: true, globalUnits: "metric");
-        Assert.True(fahrenheit);
-
-        // 21 C -> 69.8 F, unit swapped to degree F.
-        Assert.Equal("69.8°F", ValueFormatter.Format(21.0, 1, "°C", true, fahrenheit));
+        // 21 C reading + element Fahrenheit flag + global metric (fahrenheit: false) -> element flag wins.
+        var reading = new WeatherReading(WeatherState.Ok, 21.0, 20.0, 18.0, 24.0, 55, 4.0, "SW", 3, 802, "Fog", "03d", "Prague");
+        var element = new OpenWeatherElement { Id = "w1", Field = "temperature", Unit = "°F", Fahrenheit = true, Font = new OpenFont() };
+        Assert.Equal("69.8°F", WeatherText.For(element, new FakeRenderData(reading), fahrenheit: false));
     }
 
     [Fact]
@@ -262,6 +270,19 @@ public sealed class DateTimeTests
         public FakeClock(DateTimeOffset now) => Now = now;
 
         public DateTimeOffset Now { get; set; }
+    }
+
+    private sealed class FakeWeather(WeatherReading? r) : IWeatherRenderData
+    {
+        public WeatherReading? Current => r;
+    }
+
+    private sealed class FakeRenderData(WeatherReading? r) : IRenderData
+    {
+        public double? GetValue(string key) => null;
+        public string? GetText(string key) => null;
+        public IReadOnlyList<double> GetHistory(string key) => Array.Empty<double>();
+        public IWeatherRenderData? Weather => new FakeWeather(r);
     }
 
     private sealed class FakeLanguagePack : ILanguagePack

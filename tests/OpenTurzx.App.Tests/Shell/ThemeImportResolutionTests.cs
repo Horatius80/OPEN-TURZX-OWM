@@ -15,11 +15,6 @@ namespace OpenTurzx.App.Tests.Shell;
 // T739 (A-140 / B-051): shell import stores under <root>\<W>x<H>\ of the selected device. Temp dir only.
 public sealed class ThemeImportResolutionTests : IDisposable
 {
-    private sealed class FakeRecycleSink : Lib.IRecycleSink
-    {
-        public void Recycle(string folderPath) => Directory.Delete(folderPath, recursive: true);
-    }
-
     private readonly string _base = Path.Combine(Path.GetTempPath(), "ot-import-res-tests", Guid.NewGuid().ToString("N"));
     private readonly string _root;
     private readonly Lib.ThemeLibrary _lib;
@@ -28,7 +23,7 @@ public sealed class ThemeImportResolutionTests : IDisposable
     {
         _root = Path.Combine(_base, "themes");
         Directory.CreateDirectory(_root);
-        _lib = new Lib.ThemeLibrary(_root, new FakeRecycleSink());
+        _lib = new Lib.ThemeLibrary(_root);
     }
 
     public void Dispose()
@@ -67,47 +62,47 @@ public sealed class ThemeImportResolutionTests : IDisposable
     public void ImportArchive_SelectedDevice_StoresUnderResolutionFolder()
     {
         Assert.Equal(ThemeImportStatus.Imported, Import(Archive(), () => (960, 320)).Status);
-        AssertStoredUnder(Path.Combine(_root, "960x320"));
+        AssertStoredUnder(Path.Combine(_root, "320960"));
     }
 
     [Fact]
     public void ImportTurtheme_SelectedDevice_StoresUnderResolutionFolder()
     {
         Assert.Equal(ThemeImportStatus.Imported, Import(Turtheme(Path.Combine(_base, "src")), () => (480, 320)).Status);
-        AssertStoredUnder(Path.Combine(_root, "480x320"));
+        AssertStoredUnder(Path.Combine(_root, "320960"));
     }
 
     [Fact]
-    public void Import_NoResolutionSource_StoresFlat()
+    public void Import_NoResolutionSource_UsesTheCanvasFolder()
     {
         Assert.Equal(ThemeImportStatus.Imported, Import(Archive(), null).Status);
-        AssertStoredUnder(_root);
+        AssertStoredUnder(Path.Combine(_root, "320960"));
     }
 
     [Fact]
-    public void Import_NoDeviceSelected_StoresFlat()
+    public void Import_NoDeviceSelected_UsesTheCanvasFolder()
     {
         Assert.Equal(ThemeImportStatus.Imported, Import(Archive(), () => null).Status);
-        AssertStoredUnder(_root);
+        AssertStoredUnder(Path.Combine(_root, "320960"));
     }
 
     [Theory]
     [InlineData(0, 320)]
     [InlineData(960, 0)]
-    public void Import_UnknownSize_StoresFlat(int width, int height)
+    public void Import_UnknownSize_UsesTheCanvasFolder(int width, int height)
     {
         Assert.Equal(ThemeImportStatus.Imported, Import(Archive(), () => (width, height)).Status);
-        AssertStoredUnder(_root);
+        AssertStoredUnder(Path.Combine(_root, "320960"));
     }
 
     [Fact]
-    public void ImportManufacturerFolder_SelectedDevice_StaysFlat()
+    public void ImportManufacturerFolder_SelectedDevice_UsesTheCanvasFolder()
     {
         string folder = Path.Combine(_base, "maker");
         Turtheme(folder);
 
         Assert.Equal(ThemeImportStatus.Imported, Import(folder, () => (960, 320)).Status);
-        AssertStoredUnder(_root);
+        AssertStoredUnder(Path.Combine(_root, "320960"));
     }
 
     [Fact]

@@ -21,12 +21,6 @@ namespace OpenTurzx.Core.Tests.Library;
 // Headless: temp dirs only, no real %APPDATA%, no registry, no UI. RED until Vulcan implements the API named in the report.
 public sealed class S19ThemeStorageTests : IDisposable
 {
-    private sealed class FakeRecycleSink : IRecycleSink
-    {
-        public List<string> Recycled { get; } = new();
-        public void Recycle(string folderPath) => Recycled.Add(folderPath);
-    }
-
     // Minimal valid 1x1 PNG; same fixture as ThemeLibraryTests so strict import accepts the synthetic bitmap.
     private static readonly byte[] MinimalPng = System.Convert.FromBase64String(
         "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==");
@@ -34,7 +28,6 @@ public sealed class S19ThemeStorageTests : IDisposable
     private readonly string _base;
     private readonly string _root;
     private readonly string _src;
-    private readonly FakeRecycleSink _sink = new();
     private readonly List<string> _aclDirs = new();
 
     public S19ThemeStorageTests()
@@ -59,7 +52,7 @@ public sealed class S19ThemeStorageTests : IDisposable
         if (Directory.Exists(_base)) Directory.Delete(_base, recursive: true);
     }
 
-    private ThemeLibrary NewLibrary(string? root = null) => new(root ?? _root, _sink);
+    private ThemeLibrary NewLibrary(string? root = null) => new(root ?? _root);
 
     // Synthetic .turtheme bytes via the S04 NRBF builder (reflection, as in ThemeLibraryTests). Name is embedded, so distinct names -> distinct hashes.
     private static byte[] ThemeBytes(string name)
@@ -186,7 +179,7 @@ public sealed class S19ThemeStorageTests : IDisposable
         ThemeImportResult r = lib.Rescan();
 
         Assert.Equal(0, r.Imported);
-        Assert.Empty(_sink.Recycled);
+        Assert.True(Directory.Exists(ThemeLibrary.ResolveFolder(_root, id)));
         Assert.Equal(new[] { id }, lib.ThemeIds());
     }
 
@@ -198,10 +191,9 @@ public sealed class S19ThemeStorageTests : IDisposable
         Assert.Equal(1, lib.Rescan().Imported);
         string id = lib.ThemeIds().Single();
 
-        Directory.Delete(Path.Combine(_root, id), recursive: true);
+        Directory.Delete(ThemeLibrary.ResolveFolder(_root, id), recursive: true);
 
         Assert.Empty(lib.ThemeIds());
-        Assert.Empty(_sink.Recycled);
     }
 
     [Fact]
@@ -308,7 +300,7 @@ public sealed class S19ThemeStorageTests : IDisposable
     public void CopyContentsTo_NestedDest_ThrowsAndCreatesNothing()
     {
         string root = Path.Combine(_base, "croot");
-        var lib = new ThemeLibrary(root, new FakeRecycleSink());
+        var lib = new ThemeLibrary(root);
         string nested = Path.Combine(root, "inner");
 
         Assert.Throws<IOException>(() => lib.CopyContentsTo(nested));

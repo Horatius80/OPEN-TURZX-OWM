@@ -230,6 +230,52 @@ public sealed class HelperFpsPipelineTests
     }
 
     [Fact]
+    public void Read_PidIdleForMinutes_IsEvicted()
+    {
+        var presents = new FakePresents();
+        var clock = new FakeClock { NowMs = 2000 };
+        var pipeline = new EtwHelperFpsPipeline(presents, clock, isSystemProcess: _ => false, isLiveNonSystemApp: _ => false);
+        presents.Raise(new PresentEvent(2000.0, PidA, 1, "flip"));
+
+        clock.NowMs = 400_000;
+        presents.Raise(new PresentEvent(400_000.0, PidB, 1, "flip"));
+
+        Assert.Null(pipeline.Read(PidA));
+    }
+
+    [Fact]
+    public void Read_LastAskedPidIdleForMinutes_KeepsItsSeq()
+    {
+        var presents = new FakePresents();
+        var clock = new FakeClock { NowMs = 2000 };
+        var pipeline = new EtwHelperFpsPipeline(presents, clock, isSystemProcess: _ => false, isLiveNonSystemApp: _ => false);
+        presents.Raise(new PresentEvent(2000.0, PidA, 1, "flip"));
+        Assert.NotNull(pipeline.Read(PidA));
+
+        clock.NowMs = 400_000;
+        presents.Raise(new PresentEvent(400_000.0, PidB, 1, "flip"));
+
+        var reading = pipeline.Read(PidA);
+        Assert.NotNull(reading);
+        Assert.Equal(1, reading!.Seq);
+    }
+
+    [Fact]
+    public void Read_PidStillPresenting_KeepsItsSeqAcrossSweeps()
+    {
+        var presents = new FakePresents();
+        var clock = new FakeClock { NowMs = 2000 };
+        var pipeline = new EtwHelperFpsPipeline(presents, clock, isSystemProcess: _ => false, isLiveNonSystemApp: _ => false);
+        for (int t = 2000; t <= 602_000; t += 100_000)
+        {
+            clock.NowMs = t;
+            presents.Raise(new PresentEvent(t, PidA, 1, "flip"));
+        }
+
+        Assert.Equal(7, pipeline.Read(PidA)!.Seq);
+    }
+
+    [Fact]
     public void Read_SystemDesktopPid_IgnoresDesktopPresentsAndSpikes()
     {
         var presents = new FakePresents();

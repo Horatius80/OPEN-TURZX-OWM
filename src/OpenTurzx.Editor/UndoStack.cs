@@ -120,7 +120,7 @@ public sealed class UndoStack(EditorDocument document, IEditorClock clock, long 
         {
             e.Commands[i].Undo(document);
         }
-        document.Selection.SetIds(e.SelectionBefore);
+        document.Selection.SetIds(e.SelectionBefore.Where(id => document.Find(id) is not null));
         _redo.Add(e);
         return true;
     }
@@ -137,7 +137,7 @@ public sealed class UndoStack(EditorDocument document, IEditorClock clock, long 
         {
             c.Do(document);
         }
-        document.Selection.SetIds(e.SelectionAfter);
+        document.Selection.SetIds(e.SelectionAfter.Where(id => document.Find(id) is not null));
         _undo.Add(e);
         _bytes += e.Bytes;
         return true;

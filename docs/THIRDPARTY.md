@@ -2,40 +2,40 @@
 
 Open-TURZX-OWM is GPLv3. `third-party/allowlist.json` is the source of truth; this table mirrors it (checked by the compliance tests). SPDX values come from the package nuspec.
 
-| Id | Version | SPDX | Row | Scope | Purpose |
-|----|---------|------|-----|-------|---------|
-| System.Formats.Nrbf | 10.0.15 | MIT | D4 | shipped | Safe NRBF (.NET binary format) reader for legacy theme data |
-| System.IO.Ports | 10.0.15 | MIT | D2 | shipped | Serial port access (SerialPortAdapter) |
-| Microsoft.Diagnostics.Tracing.TraceEvent | 4.0.0 | MIT | D5 | shipped | ETW present-event consumer for FPS (S13); ExcludeAssets build;buildTransitive so native KernelTraceControl.dll/msdia140.dll are not shipped. Part of D5 (inside the TraceEvent package, MIT): Dia2Lib.dll, TraceReloggerLib.dll, Microsoft.Diagnostics.FastSerialization.dll. Transitive via D5 (MIT): Microsoft.Diagnostics.NETCore.Client.dll (0.2.661903), Microsoft.Extensions.DependencyInjection.Abstractions.dll (8.0.2), Microsoft.Extensions.Logging.Abstractions.dll (8.0.3) |
-| LibreHardwareMonitorLib | 0.9.6 | MPL-2.0 | D6 | shipped | Hardware sensor provider in the out-of-process helper (S26). Unmodified library; source: https://github.com/LibreHardwareMonitor/LibreHardwareMonitor |
-| xunit | 2.9.3 | Apache-2.0 | D18 | test | Unit test framework |
-| xunit.runner.visualstudio | 3.0.2 | Apache-2.0 | D18 | test | xunit test adapter |
-| Microsoft.NET.Test.Sdk | 17.12.0 | MIT | D18 | test | Test host and discovery |
-| Microsoft.CodeCoverage | 17.12.0 | MIT | D18 | test | Code coverage collector (test-only transitive of Microsoft.NET.Test.Sdk) |
-| Microsoft.TestPlatform.ObjectModel | 17.12.0 | MIT | D18 | test | Test platform object model (test-only transitive of Microsoft.NET.Test.Sdk) |
-| Microsoft.TestPlatform.TestHost | 17.12.0 | MIT | D18 | test | Test host (test-only transitive of Microsoft.NET.Test.Sdk) |
-| Newtonsoft.Json | 13.0.1 | MIT | D18 | test | JSON library used by the test platform (test-only transitive, not shipped) |
-| xunit.analyzers | 1.18.0 | Apache-2.0 | D18 | test | xunit analyzers (test-only transitive of xunit) |
-| xunit.assert | 2.9.3 | Apache-2.0 | D18 | test | xunit assertions (test-only transitive of xunit) |
-| xunit.core | 2.9.3 | Apache-2.0 | D18 | test | xunit core (test-only transitive of xunit) |
-| xunit.extensibility.core | 2.9.3 | Apache-2.0 | D18 | test | xunit extensibility core (test-only transitive of xunit) |
-| xunit.extensibility.execution | 2.9.3 | Apache-2.0 | D18 | test | xunit extensibility execution (test-only transitive of xunit) |
-| xunit.abstractions | 2.0.3 | Apache-2.0 | D18 | test | xunit abstractions (test-only transitive of xunit); nuspec has only a licenseUrl (xunit/xunit license.txt), Apache-2.0 per xunit family (CEO decision 2026-12-02) |
-| `runtime.*native.System.IO.Ports` | 10.0.15 | MIT | D2 | test | Wildcard: runtime.native.System.IO.Ports and runtime.<rid>.runtime.native.System.IO.Ports (17 rids); restore-only, not shipped |
-| Microsoft.Diagnostics.NETCore.Client | 0.2.661903 | MIT | D5 | shipped | Transitive of TraceEvent, shipped unmodified (Microsoft.Diagnostics.NETCore.Client.dll) |
-| Microsoft.Extensions.DependencyInjection.Abstractions | 8.0.2 | MIT | D5 | shipped | Transitive of TraceEvent, shipped unmodified (Microsoft.Extensions.DependencyInjection.Abstractions.dll) |
-| Microsoft.Extensions.Logging.Abstractions | 8.0.3 | MIT | D5 | shipped | Transitive of TraceEvent, shipped unmodified (Microsoft.Extensions.Logging.Abstractions.dll) |
-| BlackSharp.Core | 1.0.7 | MPL-2.0 | D6 | shipped | Transitive of LibreHardwareMonitorLib, shipped unmodified in the helper; source: https://github.com/Blacktempel/BlackSharp |
-| DiskInfoToolkit | 1.1.2 | MPL-2.0 | D6 | shipped | Transitive of LibreHardwareMonitorLib, shipped unmodified in the helper; source: https://github.com/Blacktempel/DiskInfoToolkit |
-| RAMSPDToolkit-NDD | 1.4.2 | MPL-2.0 | D6 | shipped | Transitive of LibreHardwareMonitorLib, shipped unmodified in the helper; source: https://github.com/Blacktempel/RAMSPDToolkit |
-| HidSharp | 2.6.4 | Apache-2.0 | D6 | shipped | Transitive of LibreHardwareMonitorLib, shipped unmodified in the helper (LICENSE.txt in the package) |
-| Mono.Posix.NETStandard | 1.0.0 | MIT | D6 | shipped | Transitive of LibreHardwareMonitorLib, shipped unmodified in the helper (nuspec licenseUrl only: Mono LICENSE, class libraries MIT) |
-| System.CodeDom | 10.0.2 | MIT | D6 | shipped | Transitive of LibreHardwareMonitorLib, shipped unmodified in the helper |
-| System.IO.FileSystem.AccessControl | 5.0.0 | MIT | D6 | shipped | Transitive of LibreHardwareMonitorLib, shipped unmodified in the helper |
-| System.Management | 10.0.2 | MIT | D6 | shipped | Transitive of LibreHardwareMonitorLib, shipped unmodified in the helper |
-| System.Reflection.TypeExtensions | 4.7.0 | MIT | D6 | shipped | Transitive of LibreHardwareMonitorLib, shipped unmodified in the helper |
+| Id | Version | SPDX | Scope | Purpose |
+|----|---------|------|-------|---------|
+| System.Formats.Nrbf | 10.0.15 | MIT | shipped | Safe NRBF (.NET binary format) reader for legacy theme data |
+| System.IO.Ports | 10.0.15 | MIT | shipped | Serial port access (SerialPortAdapter) |
+| Microsoft.Diagnostics.Tracing.TraceEvent | 4.0.0 | MIT | shipped | ETW present-event consumer for FPS; ExcludeAssets build;buildTransitive so native KernelTraceControl.dll/msdia140.dll are not shipped. Part of TraceEvent (inside the TraceEvent package, MIT): Dia2Lib.dll, TraceReloggerLib.dll, Microsoft.Diagnostics.FastSerialization.dll. Transitive via TraceEvent (MIT): Microsoft.Diagnostics.NETCore.Client.dll (0.2.661903), Microsoft.Extensions.DependencyInjection.Abstractions.dll (8.0.2), Microsoft.Extensions.Logging.Abstractions.dll (8.0.3) |
+| LibreHardwareMonitorLib | 0.9.6 | MPL-2.0 | shipped | Hardware sensor provider in the out-of-process helper. Unmodified library; source: https://github.com/LibreHardwareMonitor/LibreHardwareMonitor |
+| xunit | 2.9.3 | Apache-2.0 | test | Unit test framework |
+| xunit.runner.visualstudio | 3.0.2 | Apache-2.0 | test | xunit test adapter |
+| Microsoft.NET.Test.Sdk | 17.12.0 | MIT | test | Test host and discovery |
+| Microsoft.CodeCoverage | 17.12.0 | MIT | test | Code coverage collector (test-only transitive of Microsoft.NET.Test.Sdk) |
+| Microsoft.TestPlatform.ObjectModel | 17.12.0 | MIT | test | Test platform object model (test-only transitive of Microsoft.NET.Test.Sdk) |
+| Microsoft.TestPlatform.TestHost | 17.12.0 | MIT | test | Test host (test-only transitive of Microsoft.NET.Test.Sdk) |
+| Newtonsoft.Json | 13.0.1 | MIT | test | JSON library used by the test platform (test-only transitive, not shipped) |
+| xunit.analyzers | 1.18.0 | Apache-2.0 | test | xunit analyzers (test-only transitive of xunit) |
+| xunit.assert | 2.9.3 | Apache-2.0 | test | xunit assertions (test-only transitive of xunit) |
+| xunit.core | 2.9.3 | Apache-2.0 | test | xunit core (test-only transitive of xunit) |
+| xunit.extensibility.core | 2.9.3 | Apache-2.0 | test | xunit extensibility core (test-only transitive of xunit) |
+| xunit.extensibility.execution | 2.9.3 | Apache-2.0 | test | xunit extensibility execution (test-only transitive of xunit) |
+| xunit.abstractions | 2.0.3 | Apache-2.0 | test | xunit abstractions (test-only transitive of xunit); nuspec has only a licenseUrl (xunit/xunit license.txt), Apache-2.0 per xunit family (maintainer decision 2026-12-02) |
+| `runtime.*native.System.IO.Ports` | 10.0.15 | MIT | test | Wildcard: runtime.native.System.IO.Ports and runtime.<rid>.runtime.native.System.IO.Ports (17 rids); restore-only, not shipped |
+| Microsoft.Diagnostics.NETCore.Client | 0.2.661903 | MIT | shipped | Transitive of TraceEvent, shipped unmodified (Microsoft.Diagnostics.NETCore.Client.dll) |
+| Microsoft.Extensions.DependencyInjection.Abstractions | 8.0.2 | MIT | shipped | Transitive of TraceEvent, shipped unmodified (Microsoft.Extensions.DependencyInjection.Abstractions.dll) |
+| Microsoft.Extensions.Logging.Abstractions | 8.0.3 | MIT | shipped | Transitive of TraceEvent, shipped unmodified (Microsoft.Extensions.Logging.Abstractions.dll) |
+| BlackSharp.Core | 1.0.7 | MPL-2.0 | shipped | Transitive of LibreHardwareMonitorLib, shipped unmodified in the helper; source: https://github.com/Blacktempel/BlackSharp |
+| DiskInfoToolkit | 1.1.2 | MPL-2.0 | shipped | Transitive of LibreHardwareMonitorLib, shipped unmodified in the helper; source: https://github.com/Blacktempel/DiskInfoToolkit |
+| RAMSPDToolkit-NDD | 1.4.2 | MPL-2.0 | shipped | Transitive of LibreHardwareMonitorLib, shipped unmodified in the helper; source: https://github.com/Blacktempel/RAMSPDToolkit |
+| HidSharp | 2.6.4 | Apache-2.0 | shipped | Transitive of LibreHardwareMonitorLib, shipped unmodified in the helper (LICENSE.txt in the package) |
+| Mono.Posix.NETStandard | 1.0.0 | MIT | shipped | Transitive of LibreHardwareMonitorLib, shipped unmodified in the helper (nuspec licenseUrl only: Mono LICENSE, class libraries MIT) |
+| System.CodeDom | 10.0.2 | MIT | shipped | Transitive of LibreHardwareMonitorLib, shipped unmodified in the helper |
+| System.IO.FileSystem.AccessControl | 5.0.0 | MIT | shipped | Transitive of LibreHardwareMonitorLib, shipped unmodified in the helper |
+| System.Management | 10.0.2 | MIT | shipped | Transitive of LibreHardwareMonitorLib, shipped unmodified in the helper |
+| System.Reflection.TypeExtensions | 4.7.0 | MIT | shipped | Transitive of LibreHardwareMonitorLib, shipped unmodified in the helper |
 
-## Portable package (B-070/B-071)
+## Portable package
 
 `tools/publish.ps1` ships these non-NuGet components and lists them in the package's `THIRD-PARTY-NOTICES.md`. No kernel driver is shipped.
 
@@ -56,13 +56,13 @@ FFmpeg (pinned in `third-party/ffmpeg.json`):
 
 ## Vendored / referenced source (no package)
 
-- TurzxOpenSource (MIT), https://github.com/xushouzun/TurzxOpenSource @3268dc3b, `src/TURZX.WinUsbDisplay/WinUsbTransport.cs`: endpoint addresses (OUT 0x01 / IN 0x81), CreateFileW access/share/flags constants and the WinUsb_Initialize / SetPipePolicy / WritePipe / ReadPipe call sequence used by `src/OpenTurzx.App/Shell/WinUsbBulkDevice.cs` (T502). Read as reference; adapted, not copied verbatim.
+- TurzxOpenSource (MIT), https://github.com/xushouzun/TurzxOpenSource @3268dc3b, `src/TURZX.WinUsbDisplay/WinUsbTransport.cs`: endpoint addresses (OUT 0x01 / IN 0x81), CreateFileW access/share/flags constants and the WinUsb_Initialize / SetPipePolicy / WritePipe / ReadPipe call sequence used by `src/OpenTurzx.App/Shell/WinUsbBulkDevice.cs`. Read as reference; adapted, not copied verbatim.
 
 ## Inbox (no package)
 
-Spec rows with no NuGet package yet: D9, D10, D12, D13, D14, D15.
+Some planned dependencies have no NuGet package yet and are not listed in the table.
 
-## LibreHardwareMonitorLib 0.9.6 transitive runtime DLLs (S26)
+## LibreHardwareMonitorLib 0.9.6 transitive runtime DLLs
 
 Shipped next to the helper, unmodified. Not separate allowlist rows (not direct PackageVersion entries). MPL-2.0 files stay under MPL-2.0; their source is available at the URLs below.
 
@@ -75,11 +75,11 @@ Shipped next to the helper, unmodified. Not separate allowlist rows (not direct 
   Shipped natives in the helper and App output: runtimes/win-x64/native/MonoPosixHelper.dll, runtimes/win-x64/native/libMonoPosixHelper.dll, runtimes/win-x86/native/MonoPosixHelper.dll, runtimes/win-x86/native/libMonoPosixHelper.dll (unmodified, MIT, from the Mono.Posix.NETStandard 1.0.0 package).
 - Licence texts: `third-party/licenses/<Id>-<Version>.txt`
 
-## Theme Studio port: origin and SPDX policy (S15 P13)
+## Theme Studio port: origin and SPDX policy
 
-- Group A and B1 files are the owner's own work (attested: `docs/audits/themestudio-attestation.md`, `docs/audits/themestudio-provenance.md`), copied/adapted under GPL-3.0-or-later and carry `SPDX-License-Identifier: GPL-3.0-or-later` headers.
-- Group B2 routines were rewritten from specs (clean-room), not copied.
-- Group C (decompiled vendor model etc.) is excluded from the repo.
+- Files copied or adapted from the owner's earlier code are the owner's own work (attested by the project owner) and are under GPL-3.0-or-later and carry `SPDX-License-Identifier: GPL-3.0-or-later` headers.
+- Routines that could not be copied were rewritten from specs (clean-room), not copied.
+- Decompiled material (vendor model and similar) is excluded from the repo.
 - No manufacturer assets are included.
 - Coverage: all files under `src/OpenTurzx.App/Editor` and `src/OpenTurzx.App/Themes/Studio*.xaml` have SPDX headers.
 

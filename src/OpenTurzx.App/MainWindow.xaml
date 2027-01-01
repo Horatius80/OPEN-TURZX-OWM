@@ -140,7 +140,7 @@
                     <TextBox x:Name="DdSleepDelay" Padding="6,4" Text="{Binding SleepDelayMin, Mode=TwoWay}" IsEnabled="{Binding SleepDelayEnabled}" Margin="0" AutomationProperties.AutomationId="DevDetail.Sleep.Delay"/>
                     <Grid Tag="Pair"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><StackPanel><Label Target="{Binding ElementName=DdDisplayStartMode}" Padding="0,0" Content="{Binding DataContext[dev.detail.startmode.label], RelativeSource={RelativeSource AncestorType=Window}}"/>
                     <ComboBox x:Name="DdDisplayStartMode" Margin="0" SelectedIndex="{Binding StartMode, Mode=TwoWay}" AutomationProperties.AutomationId="DevDetail.Display.StartMode"><ComboBoxItem Content="{Binding DataContext[dev.detail.startmode.resume], RelativeSource={RelativeSource AncestorType=Window}}"/><ComboBoxItem Content="{Binding DataContext[dev.detail.startmode.black], RelativeSource={RelativeSource AncestorType=Window}}"/><ComboBoxItem Content="{Binding DataContext[dev.detail.startmode.off], RelativeSource={RelativeSource AncestorType=Window}}"/></ComboBox>
-                    </StackPanel><StackPanel Grid.Column="2"><Label Target="{Binding ElementName=DdDisplayOfflineMode}" Padding="0,0" Content="{Binding DataContext[dev.detail.offlinemode.label], RelativeSource={RelativeSource AncestorType=Window}}"/>
+                    </StackPanel><StackPanel Grid.Column="2" Visibility="Collapsed"><Label Target="{Binding ElementName=DdDisplayOfflineMode}" Padding="0,0" Content="{Binding DataContext[dev.detail.offlinemode.label], RelativeSource={RelativeSource AncestorType=Window}}"/>
                     <ComboBox x:Name="DdDisplayOfflineMode" Margin="0" SelectedIndex="{Binding OfflineMode, Mode=TwoWay}" AutomationProperties.AutomationId="DevDetail.Display.OfflineMode"><ComboBoxItem Content="{Binding DataContext[dev.detail.offlinemode.standard], RelativeSource={RelativeSource AncestorType=Window}}"/><ComboBoxItem Content="{Binding DataContext[dev.detail.offlinemode.hold], RelativeSource={RelativeSource AncestorType=Window}}"/><ComboBoxItem Content="{Binding DataContext[dev.detail.offlinemode.black], RelativeSource={RelativeSource AncestorType=Window}}"/></ComboBox></StackPanel></Grid>
 </StackPanel></Border>
 <Border Style="{DynamicResource Style.Card}" Padding="16,8" Margin="0,0,0,8"><StackPanel>
@@ -234,15 +234,9 @@
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="Auto"/>
-                                <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
                             <TextBlock Text="{Binding Text}" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                            <Button Grid.Column="1" Padding="10,4" Margin="0,0,6,0" Click="OnBannerOpen"
-                                    Visibility="{Binding OpenVisibility}"
-                                    Content="{Binding OpenText}"
-                                    AutomationProperties.Name="{Binding OpenText}"
-                                    AutomationProperties.AutomationId="{Binding OpenId}"/>
-                            <Button Grid.Column="2" Padding="10,4" Click="OnBannerDismiss"
+                            <Button Grid.Column="1" Padding="10,4" Click="OnBannerDismiss"
                                     Content="{Binding DataContext.BannerDismissText, RelativeSource={RelativeSource AncestorType=Window}}"
                                     AutomationProperties.Name="{Binding DataContext.BannerDismissText, RelativeSource={RelativeSource AncestorType=Window}}"
                                     AutomationProperties.AutomationId="{Binding DismissId}"/>

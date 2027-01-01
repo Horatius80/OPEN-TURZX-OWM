@@ -112,12 +112,12 @@ internal static class GdiAnchoredText
     {
         try
         {
-            if (WpfFontCatalog.AssetFamilies.TryGetValue(family, out var folder))
+            if (WpfFontCatalog.TryGetAsset(family, out var folder, out string declared))
             {
                 // A .ttc asset folder holds several families; pick the requested one, else the first.
                 Gdi.FontFamily[] families = AssetCollections.GetOrAdd(folder, LoadFolder).Families;
                 foreach (Gdi.FontFamily f in families)
-                    if (string.Equals(f.Name, family, StringComparison.OrdinalIgnoreCase)) return f;
+                    if (string.Equals(f.Name, declared, StringComparison.OrdinalIgnoreCase)) return f;
                 return families.Length > 0 ? families[0] : null;
             }
             var installed = new Gdi.FontFamily(family);

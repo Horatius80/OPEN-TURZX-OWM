@@ -20,7 +20,6 @@ public sealed class TrayMenuViewModel
     private readonly string _version;
     private readonly ITrayCommands _cmds;
     private readonly IBalloonSink _balloons;
-    private bool _screenOff;
     private IReadOnlyList<TrayItem> _items = Array.Empty<TrayItem>();
     private string _tooltip = string.Empty;
 
@@ -43,7 +42,6 @@ public sealed class TrayMenuViewModel
 
     public void SetScreenOff(bool off)
     {
-        _screenOff = off;
         Rebuild();
     }
 

@@ -297,9 +297,9 @@ public class SysInfoViewModelTests
         _ => key,
     };
 
-    // S25 RED: DIL row (LabelKey sysinfo.ram.part) fed by ram.parts, placed after the module rows.
+    // RAM card no longer shows part number rows; ram.parts key is ignored.
     [Fact]
-    public void RamGroup_PartRow_AfterModuleRows_WhenProvided()
+    public void RamGroup_NoPartRows_EvenWhenPartsProvided()
     {
         using var _ = new CultureScope();
         var src = FullSet();
@@ -307,13 +307,13 @@ public class SysInfoViewModelTests
         var vm = Load(src);
 
         var ram = Group(vm, "sysinfo.group.ram");
-        Assert.Equal(4, ram.Rows.Count);
-        Assert.Null(Rows(ram)[0].LabelKey); // module line comes first (S25b: name line first)
-        Assert.Equal(("sysinfo.ram.part", "F5-6000J3636F16G"), Rows(ram)[3]);
+        Assert.Equal(3, ram.Rows.Count); // module line + usedFree + total (no part rows)
+        Assert.Null(Rows(ram)[0].LabelKey); // module line comes first
+        Assert.DoesNotContain(ram.Rows, r => r.LabelKey == "sysinfo.ram.part");
     }
 
     [Fact]
-    public void RamGroup_TwoParts_TwoPartRows()
+    public void RamGroup_IgnoresMultipleParts_NoPartRows()
     {
         using var _ = new CultureScope();
         var src = FullSet();
@@ -321,15 +321,8 @@ public class SysInfoViewModelTests
         var vm = Load(src);
 
         var ram = Group(vm, "sysinfo.group.ram");
-        Assert.Equal(5, ram.Rows.Count);
-        Assert.Equal(("sysinfo.ram.part", "F5-6000J3636F16G"), Rows(ram)[3]);
-        Assert.Equal(("sysinfo.ram.part", "CMK32GX5M2"), Rows(ram)[4]);
-    }
-
-    [Fact]
-    public void DemandedKeys_ContainsRamParts()
-    {
-        Assert.Contains("ram.parts", SysInfoViewModel.DemandedKeys);
+        Assert.Equal(3, ram.Rows.Count); // module + usedFree + total (no part rows)
+        Assert.DoesNotContain(ram.Rows, r => r.LabelKey == "sysinfo.ram.part");
     }
 
     // S25b (2026-11-19 CEO data decisions): CPU/RAM/STORAGE left column (0), GPU/NETWORK right column (1).
@@ -391,19 +384,20 @@ public class SysInfoViewModelTests
         Assert.Equal(1.0, clock.Fraction!.Value, 6); // first sample = session peak
     }
 
+    // RAM used row shows "used / free" format with sysinfo.ram.usedFree label.
     [Fact]
-    public void RamUsedRow_NumberUnitAndUsedOverTotalFraction()
+    public void RamUsedFreeRow_ShowsUsedAndFree_WithFraction()
     {
         using var _ = new CultureScope();
         var src = new FakeInfoSource();
         src.Set("ram.total.gb", 32);
         src.Set("ram.used.gb", 8);
-        var used = Group(Load(src), "sysinfo.group.ram").Rows.Single(r => r.LabelKey is "sysinfo.ram.used" or "sysinfo.ram.usedFree");
+        var usedFree = Group(Load(src), "sysinfo.group.ram").Rows.Single(r => r.LabelKey == "sysinfo.ram.usedFree");
 
-        Assert.Equal("8,0", used.Number);
-        Assert.Equal("GiB", used.Unit);
-        Assert.NotNull(used.Fraction);
-        Assert.Equal(0.25, used.Fraction!.Value, 6);
+        Assert.Equal("8,0 / 24,0" + Nbsp + "GiB", usedFree.Value);
+        Assert.Equal("GiB", usedFree.Unit);
+        Assert.NotNull(usedFree.Fraction);
+        Assert.Equal(0.25, usedFree.Fraction!.Value, 6); // 8 / 32 = 0.25
     }
 
     [Fact]

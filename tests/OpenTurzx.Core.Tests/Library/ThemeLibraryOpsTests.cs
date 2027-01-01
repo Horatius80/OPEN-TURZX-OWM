@@ -20,12 +20,6 @@ namespace OpenTurzx.Core.Tests.Library;
 // Headless: temp dir only. RED phase: ThemeLibrary methods are throwing stubs.
 public sealed class ThemeLibraryOpsTests : IDisposable
 {
-    private sealed class FakeRecycleSink : IRecycleSink
-    {
-        public List<string> Recycled { get; } = new();
-        public void Recycle(string folderPath) => Recycled.Add(folderPath);
-    }
-
     private const string IdA = "0123456789ab";
     private const string IdB = "fedcba987654";
 
@@ -35,7 +29,6 @@ public sealed class ThemeLibraryOpsTests : IDisposable
 
     private readonly string _base;
     private readonly string _root;
-    private readonly FakeRecycleSink _sink = new();
 
     public ThemeLibraryOpsTests()
     {
@@ -49,7 +42,7 @@ public sealed class ThemeLibraryOpsTests : IDisposable
         if (Directory.Exists(_base)) Directory.Delete(_base, recursive: true);
     }
 
-    private ThemeLibrary NewLibrary() => new(_root, _sink);
+    private ThemeLibrary NewLibrary() => new(_root);
 
     private static OpenThemeDocument Doc(string name, string author) => new()
     {
@@ -73,7 +66,7 @@ public sealed class ThemeLibraryOpsTests : IDisposable
         OpenThemeWriter.Save(Doc(name, author), ms);
         string zip = Path.Combine(_base, "fixture-" + id + ".zip");
         File.WriteAllBytes(zip, ms.ToArray());
-        string folder = Path.Combine(_root, id);
+        string folder = ThemeLibrary.ResolveFolder(_root, id);
         ZipFile.ExtractToDirectory(zip, folder);
         File.WriteAllText(Path.Combine(folder, "content.sha256"), "sha-" + id);
         return id;
@@ -112,7 +105,7 @@ public sealed class ThemeLibraryOpsTests : IDisposable
 
         Assert.NotEqual(IdA, copy);
         Assert.Contains("copy", copy, StringComparison.OrdinalIgnoreCase);
-        Assert.True(Directory.Exists(Path.Combine(_root, copy)), "duplicate folder missing");
+        Assert.True(Directory.Exists(ThemeLibrary.ResolveFolder(_root, copy)), "duplicate folder missing");
         Assert.Contains(copy, lib.ThemeIds());
     }
 
@@ -121,10 +114,10 @@ public sealed class ThemeLibraryOpsTests : IDisposable
     {
         MakeTheme(IdA, "Base");
         ThemeLibrary lib = NewLibrary();
-        string src = Path.Combine(_root, IdA);
+        string src = ThemeLibrary.ResolveFolder(_root, IdA);
 
         string copy = lib.Duplicate(IdA);
-        string dst = Path.Combine(_root, copy);
+        string dst = ThemeLibrary.ResolveFolder(_root, copy);
 
         Dictionary<string, string> srcFiles = Hashes(src);
         var srcRel = srcFiles.Keys.Select(f => Path.GetRelativePath(src, f)).OrderBy(x => x, StringComparer.Ordinal).ToList();
@@ -148,7 +141,7 @@ public sealed class ThemeLibraryOpsTests : IDisposable
     {
         MakeTheme(IdA, "Base");
         ThemeLibrary lib = NewLibrary();
-        string src = Path.Combine(_root, IdA);
+        string src = ThemeLibrary.ResolveFolder(_root, IdA);
         Dictionary<string, string> before = Hashes(src);
         int countBefore = lib.ThemeIds().Count;
 
@@ -168,8 +161,8 @@ public sealed class ThemeLibraryOpsTests : IDisposable
         string first = lib.Duplicate(IdA);
         string second = lib.Duplicate(first);
 
-        Assert.Equal("Base (copy)", OpenThemeLoader.LoadFolder(Path.Combine(_root, first)).Name);
-        Assert.Equal("Base (copy) (copy)", OpenThemeLoader.LoadFolder(Path.Combine(_root, second)).Name);
+        Assert.Equal("Base (copy)", OpenThemeLoader.LoadFolder(ThemeLibrary.ResolveFolder(_root, first)).Name);
+        Assert.Equal("Base (copy) (copy)", OpenThemeLoader.LoadFolder(ThemeLibrary.ResolveFolder(_root, second)).Name);
     }
 
     [Fact]
@@ -198,7 +191,7 @@ public sealed class ThemeLibraryOpsTests : IDisposable
         lib.ExportOpenFormat(IdA, dest);
 
         Assert.True(File.Exists(dest), "export file missing");
-        OpenThemeDocument expected = OpenThemeLoader.LoadFolder(Path.Combine(_root, IdA));
+        OpenThemeDocument expected = OpenThemeLoader.LoadFolder(ThemeLibrary.ResolveFolder(_root, IdA));
         OpenThemeDocument actual;
         using (FileStream fs = File.OpenRead(dest)) actual = OpenThemeLoader.Load(fs);
 

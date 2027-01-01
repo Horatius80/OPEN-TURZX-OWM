@@ -27,6 +27,7 @@
     <Color x:Key="Rail.Top">#FF154277</Color>
     <Color x:Key="Rail.Bottom">#FF644B82</Color>
     <SolidColorBrush x:Key="Rail.Ink" Color="#FFD6D6D6"/>
+    <SolidColorBrush x:Key="Rail.Update" Color="#FFF2B84B"/>
     <SolidColorBrush x:Key="Rail.Surface" Color="#FF1A5091"/>
     <SolidColorBrush x:Key="Rail.Overlay.Low" Color="#1AFFFFFF"/>
     <SolidColorBrush x:Key="Rail.Overlay.Mid" Color="#33FFFFFF"/>

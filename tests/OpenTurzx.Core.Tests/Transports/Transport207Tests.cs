@@ -6,6 +6,7 @@ using System.Linq;
 using System.Security.Cryptography;
 using OpenTurzx.Core.Frames;
 using OpenTurzx.Core.Render;
+using OpenTurzx.Core.Telemetry;
 using OpenTurzx.Core.Telemetry.Providers;
 using OpenTurzx.Core.Tests.Sim;
 using OpenTurzx.Core.Transports;
@@ -651,5 +652,84 @@ public class Transport207Tests
         IDeviceLink link = t;
         Assert.Equal(DeviceTransportKind.Dev207, link.Kind);
         Assert.Equal(1000, link.MinPeriodMs);
+    }
+
+    private sealed class TickClock : ITimeSource
+    {
+        public long MonotonicMs { get; set; }
+    }
+
+    private sealed class StillTheme : IFrameSource
+    {
+        public Bgra32Image RenderNext() => Img;
+    }
+
+    private static (FramePipelineController Ctrl, TickClock Clock) Pipe(Transport207 t, bool video = false)
+    {
+        var clock = new TickClock();
+        var ctrl = new FramePipelineController(clock, () => TimeSpan.FromHours(12), t, new FrameDeviceSettings());
+        ctrl.SetThemeHasVideo(video);
+        ctrl.Start(new StillTheme(), 0);
+        return (ctrl, clock);
+    }
+
+    [Theory]
+    [InlineData(false, 101)]
+    [InlineData(true, 102)]
+    public void T1214_one_tick_delivers_one_image_and_no_reopen(bool video, int op)
+    {
+        var (t, d) = NewSim();
+        var (ctrl, _) = Pipe(t, video);
+        int sent = d.OpLog.Count, opens = d.OpenCount, closes = d.CloseCount;
+
+        ctrl.Tick();
+
+        Assert.Equal(new[] { op }, Ops(d).Skip(sent));
+        Assert.Equal(opens, d.OpenCount);
+        Assert.Equal(closes, d.CloseCount);
+        Assert.Equal(PipelineState.Active, ctrl.State);
+    }
+
+    private sealed class ChangingTheme : IFrameSource
+    {
+        private uint _n;
+        public Bgra32Image RenderNext()
+        {
+            var px = new uint[64 * 64];
+            px[0] = 0xFF000000u + ++_n;
+            return new(64, 64, px);
+        }
+    }
+
+    // S01 4.4: a running theme video keeps the PNG overlay for every frame, not only the first one.
+    [Theory]
+    [InlineData(false, 101)]
+    [InlineData(true, 102)]
+    public void T1329_later_frames_keep_the_picture_format_of_the_theme(bool video, int op)
+    {
+        var (t, d) = NewSim();
+        var clock = new TickClock();
+        var ctrl = new FramePipelineController(clock, () => TimeSpan.FromHours(12), t, new FrameDeviceSettings());
+        ctrl.SetThemeHasVideo(video);
+        ctrl.Start(new ChangingTheme(), 0);
+        ctrl.Tick();
+        int sent = d.OpLog.Count;
+
+        clock.MonotonicMs += 1000;
+        ctrl.Tick();
+
+        Assert.Equal(new[] { op }, Ops(d).Skip(sent));
+    }
+
+    [Fact]
+    public void T1214_dead_panel_ends_disconnected_without_throwing()
+    {
+        var (t, bus, _) = New();
+        var (ctrl, clock) = Pipe(t);
+        bus.FailWrites = true;
+
+        for (int i = 0; i < 10; i++) { ctrl.Tick(); clock.MonotonicMs += 1000; }
+
+        Assert.Equal(PipelineState.Disconnected, ctrl.State);
     }
 }

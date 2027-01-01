@@ -62,7 +62,11 @@ public sealed class NetworkPolicyTests : IDisposable
         var files = sources.Concat(resources).ToArray();
 
         var allowed = new HashSet<string>(
-            NetworkPolicy.AllowedHosts.Concat(NetworkPolicy.AboutLinkHosts), StringComparer.OrdinalIgnoreCase);
+            NetworkPolicy.AllowedHosts.Concat(NetworkPolicy.AboutLinkHosts), StringComparer.OrdinalIgnoreCase)
+        {
+            "github.com",
+            "release-assets.githubusercontent.com",
+        };
         var hosts = new List<string>();
         foreach (var file in files)
         {
@@ -287,6 +291,233 @@ public sealed class NetworkPolicyTests : IDisposable
         }
     }
 
+    private const string UpdateRoot = "https://github.com/Horatius80/Open-TURZX-OWM/releases/download/";
+    private const string UpdateStart = UpdateRoot + "v0.2.0/OpenTURZX-0.2.0-win-x64.zip";
+    private const string AssetAddress = "https://release-assets.githubusercontent.com/file?sig=a%2Fb";
+
+    private static HttpResponseMessage Status(int code, string? location = null)
+    {
+        var response = new HttpResponseMessage((HttpStatusCode)code);
+        if (location is not null) response.Headers.Location = new Uri(location, UriKind.RelativeOrAbsolute);
+        return response;
+    }
+
+    [Fact]
+    public void UpdateDownload_HasNoTotalTimeout_GeneralClientKeepsTenSeconds()
+    {
+        using var update = NetworkPolicy.CreateUpdateDownloadClient(new RecordingHandler(), AppVersion);
+        using var general = NetworkPolicy.CreateClient(new RecordingHandler(), AppVersion, updateChecksEnabled: true);
+
+        Assert.Equal(Timeout.InfiniteTimeSpan, update.Timeout);
+        Assert.Equal(TimeSpan.FromSeconds(10), general.Timeout);
+        Assert.Equal("OpenTURZX/1.0.0", update.DefaultRequestHeaders.UserAgent.ToString());
+    }
+
+    [Theory]
+    [InlineData("http://github.com/Horatius80/Open-TURZX-OWM/releases/download/v1/x.zip")]
+    [InlineData("https://api.github.com/Horatius80/Open-TURZX-OWM/releases/download/v1/x.zip")]
+    [InlineData("https://raw.githubusercontent.com/Horatius80/Open-TURZX-OWM/releases/download/v1/x.zip")]
+    [InlineData("https://release-assets.githubusercontent.com/Horatius80/Open-TURZX-OWM/releases/download/v1/x.zip")]
+    [InlineData("https://github.com.evil.example.net/Horatius80/Open-TURZX-OWM/releases/download/v1/x.zip")]
+    [InlineData("https://github.com./Horatius80/Open-TURZX-OWM/releases/download/v1/x.zip")]
+    [InlineData("https://github.com:8443/Horatius80/Open-TURZX-OWM/releases/download/v1/x.zip")]
+    [InlineData("https://u:p@github.com/Horatius80/Open-TURZX-OWM/releases/download/v1/x.zip")]
+    [InlineData("https://github.com/other/Open-TURZX-OWM/releases/download/v1/x.zip")]
+    [InlineData("https://github.com/Horatius80/Open-TURZX-OWM/releases/tag/v1")]
+    [InlineData(UpdateRoot + "../../x")]
+    [InlineData(UpdateRoot + "..%2F..%2Fx")]
+    public async Task UpdateDownload_StartOutsideReleasePathIsRefusedBeforeTransport(string url)
+    {
+        var rec = new RecordingHandler();
+        using var client = NetworkPolicy.CreateUpdateDownloadClient(rec, AppVersion);
+
+        await Assert.ThrowsAsync<HttpRequestException>(() => client.GetAsync(url));
+
+        Assert.Empty(rec.Requests);
+    }
+
+    [Theory]
+    [InlineData(UpdateStart)]
+    [InlineData("https://GitHub.com/horatius80/OPEN-TURZX-OWM/Releases/Download/v0.2.0/CHANGELOG.md")]
+    public async Task UpdateDownload_StartIsAcceptedInAnyLetterCase(string url)
+    {
+        var rec = new RecordingHandler();
+        using var client = NetworkPolicy.CreateUpdateDownloadClient(rec, AppVersion);
+
+        using var resp = await client.GetAsync(url);
+
+        Assert.Equal(HttpStatusCode.OK, resp.StatusCode);
+        Assert.Single(rec.Requests);
+    }
+
+    [Theory]
+    [InlineData("https://evil.example.net/steal")]
+    [InlineData("https://objects.githubusercontent.com/file")]
+    [InlineData("https://release-assets.githubusercontent.com.evil.example.net/file")]
+    [InlineData(UpdateStart)]
+    [InlineData("/Horatius80/Open-TURZX-OWM/releases/download/v0.2.0/other.zip")]
+    [InlineData("//[")]
+    [InlineData("http://release-assets.githubusercontent.com/file")]
+    [InlineData("https://release-assets.githubusercontent.com:8443/file")]
+    [InlineData("https://u:p@release-assets.githubusercontent.com/file")]
+    public async Task UpdateDownload_RedirectToAnyOtherAddressIsRefused(string target)
+    {
+        var body = new DisposeProbe();
+        var rec = new RecordingHandler
+        {
+            Responder = _ =>
+            {
+                var redirect = Status(302, target);
+                redirect.Content = body;
+                return redirect;
+            },
+        };
+        using var client = NetworkPolicy.CreateUpdateDownloadClient(rec, AppVersion);
+
+        await Assert.ThrowsAsync<HttpRequestException>(() => client.GetAsync(UpdateStart));
+
+        Assert.Equal(UpdateStart, Assert.Single(rec.Requests).Uri.AbsoluteUri);
+        Assert.True(body.Disposed);
+    }
+
+    [Theory]
+    [InlineData(301)]
+    [InlineData(302)]
+    [InlineData(303)]
+    [InlineData(307)]
+    [InlineData(308)]
+    public async Task UpdateDownload_RedirectToAssetHostIsFollowedWithUserAgentOnly(int code)
+    {
+        var headers = new List<string>();
+        var body = new DisposeProbe();
+        var rec = new RecordingHandler
+        {
+            Responder = req =>
+            {
+                headers.Add(string.Join("|", req.Headers.Select(h => h.Key + "=" + string.Join(" ", h.Value)).Order(StringComparer.Ordinal)));
+                if (req.RequestUri!.Host != "github.com") return new HttpResponseMessage(HttpStatusCode.OK);
+                var redirect = Status(code, AssetAddress);
+                redirect.Content = body;
+                return redirect;
+            },
+        };
+        using var client = NetworkPolicy.CreateUpdateDownloadClient(rec, AppVersion);
+        using var request = new HttpRequestMessage(HttpMethod.Get, UpdateStart);
+        request.Headers.TryAddWithoutValidation("Authorization", "Bearer token");
+        request.Headers.TryAddWithoutValidation("Cookie", "a=b");
+        request.Headers.Host = "github.com";
+
+        using var resp = await client.SendAsync(request);
+
+        Assert.Equal(HttpStatusCode.OK, resp.StatusCode);
+        Assert.Equal(new[] { UpdateStart, AssetAddress }, rec.Requests.Select(r => r.Uri.AbsoluteUri).ToArray());
+        Assert.All(rec.Requests, r => Assert.Equal("GET", r.Method));
+        Assert.Contains("Authorization=Bearer token", headers[0], StringComparison.Ordinal);
+        Assert.Equal("User-Agent=OpenTURZX/1.0.0", headers[1]);
+        Assert.True(body.Disposed);
+    }
+
+    [Theory]
+    [InlineData("https://release-assets.githubusercontent.com/second")]
+    [InlineData("/second")]
+    [InlineData("https://evil.example.net/steal")]
+    [InlineData(UpdateStart)]
+    public async Task UpdateDownload_SecondRedirectIsRefused(string second)
+    {
+        var rec = new RecordingHandler
+        {
+            Responder = req => Status(302, req.RequestUri!.Host == "github.com" ? AssetAddress : second),
+        };
+        using var client = NetworkPolicy.CreateUpdateDownloadClient(rec, AppVersion);
+
+        await Assert.ThrowsAsync<HttpRequestException>(() => client.GetAsync(UpdateStart));
+
+        Assert.Equal(new[] { UpdateStart, AssetAddress }, rec.Requests.Select(r => r.Uri.AbsoluteUri).ToArray());
+    }
+
+    [Theory]
+    [InlineData(302)]
+    [InlineData(404)]
+    public async Task UpdateDownload_ResponseWithoutRedirectTargetIsReturnedUnchanged(int code)
+    {
+        var answer = Status(code);
+        var rec = new RecordingHandler { Responder = _ => answer };
+        using var client = NetworkPolicy.CreateUpdateDownloadClient(rec, AppVersion);
+
+        using var resp = await client.GetAsync(UpdateStart);
+
+        Assert.Same(answer, resp);
+        Assert.Equal(code, (int)resp.StatusCode);
+        Assert.Single(rec.Requests);
+    }
+
+    [Fact]
+    public void UpdateDownload_SynchronousSendIsRefusedBeforeTransport()
+    {
+        var rec = new RecordingHandler();
+        using var client = NetworkPolicy.CreateUpdateDownloadClient(rec, AppVersion);
+        using var request = new HttpRequestMessage(HttpMethod.Get, UpdateStart);
+
+        Assert.Throws<NotSupportedException>(() => client.Send(request));
+
+        Assert.Empty(rec.Requests);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void UpdateDownload_TransportIsDisposedOnlyWhenOwned(bool owned)
+    {
+        var transport = new DisposeProbeHandler();
+
+        NetworkPolicy.CreateUpdateDownloadClient(transport, AppVersion, disposeTransport: owned).Dispose();
+
+        Assert.Equal(owned, transport.Disposed);
+    }
+
+    [Fact]
+    public async Task GeneralClient_RefusesDownloadHostAndRedirectToAssetHost()
+    {
+        Assert.DoesNotContain("github.com", NetworkPolicy.AllowedHosts);
+        Assert.DoesNotContain("release-assets.githubusercontent.com", NetworkPolicy.AllowedHosts);
+
+        var rec = new RecordingHandler { Responder = _ => Redirect(AssetAddress) };
+        using var client = NetworkPolicy.CreateClient(rec, AppVersion, updateChecksEnabled: true);
+
+        await Assert.ThrowsAsync<HttpRequestException>(() => client.GetAsync(UpdateStart));
+        Assert.Empty(rec.Requests);
+
+        await Assert.ThrowsAsync<HttpRequestException>(() => client.GetAsync("https://api.github.com/x"));
+        Assert.Equal("api.github.com", Assert.Single(rec.Requests).Uri.Host);
+    }
+
+    private sealed class DisposeProbe : ByteArrayContent
+    {
+        public DisposeProbe() : base(Array.Empty<byte>()) { }
+
+        public bool Disposed { get; private set; }
+
+        protected override void Dispose(bool disposing)
+        {
+            Disposed = true;
+            base.Dispose(disposing);
+        }
+    }
+
+    private sealed class DisposeProbeHandler : HttpMessageHandler
+    {
+        public bool Disposed { get; private set; }
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+            Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK));
+
+        protected override void Dispose(bool disposing)
+        {
+            Disposed = true;
+            base.Dispose(disposing);
+        }
+    }
+
     private static HttpResponseMessage RedirectRelative(string path)
     {
         var response = new HttpResponseMessage(HttpStatusCode.Redirect);
@@ -341,11 +572,13 @@ internal sealed class RecordingHandler : HttpMessageHandler
 
     public IReadOnlyList<RecordedRequest> Requests => _seen.ToArray();
 
-    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+        Task.FromResult(Send(request, cancellationToken));
+
+    protected override HttpResponseMessage Send(HttpRequestMessage request, CancellationToken cancellationToken)
     {
         _seen.Enqueue(new RecordedRequest(request.Method.Method, request.RequestUri!));
-        var response = Responder?.Invoke(request)
+        return Responder?.Invoke(request)
             ?? new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("{}", Encoding.UTF8, "application/json") };
-        return Task.FromResult(response);
     }
 }

@@ -2,12 +2,15 @@
 // Copyright (c) Open-TURZX-OWM contributors
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
+using Microsoft.Win32;
 using OpenTurzx.App.Shell;
 using OpenTurzx.Core.Frames;
+using OpenTurzx.Core.Logging;
 using OpenTurzx.Core.Service;
 using OpenTurzx.Core.Telemetry;
 using OpenTurzx.Core.Transports;
@@ -174,5 +177,175 @@ public class BootServiceLogoffTests
 
         Assert.Equal(BootDisplayMode.Claimed, service.Mode);
         Assert.Equal(PidB, service.OwnerPid);
+    }
+
+    private static readonly TimeSpan Wait = TimeSpan.FromSeconds(5);
+
+    // Devices with every pipe call faked; the fake service decides the last state.
+    private static ComposedDevices Handover(BootOwnershipStateMachine service, Func<bool>? claim = null,
+        Action<string>? release = null)
+    {
+        var devices = Devices(release ?? (mode => service.Release(PidA, mode)));
+        devices.ServiceAvailable = () => true;
+        devices.ClaimDisplay = claim ?? (() => { service.Claim(PidA); return true; });
+        service.Claim(PidA);
+        return devices;
+    }
+
+    private static Task Done(ComposedDevices devices) => devices.Handover.WaitAsync(Wait);
+
+    [Theory]
+    [InlineData(new[] { SessionSwitchReason.SessionLock, SessionSwitchReason.SessionUnlock }, BootDisplayMode.Claimed)]
+    [InlineData(new[] { SessionSwitchReason.SessionLock, SessionSwitchReason.SessionUnlock, SessionSwitchReason.SessionLock }, BootDisplayMode.Standby)]
+    [InlineData(new[] { SessionSwitchReason.SessionLock, SessionSwitchReason.ConsoleDisconnect }, BootDisplayMode.Standby)]
+    public async Task QuickSwitches_EndWithTheRightOwner(SessionSwitchReason[] reasons, BootDisplayMode expected)
+    {
+        var service = new BootOwnershipStateMachine();
+        var claimed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var devices = Handover(service, () => { service.Claim(PidA); claimed.TrySetResult(); return true; });
+
+        foreach (var reason in reasons) devices.HandleSessionSwitch(reason);
+        if (expected == BootDisplayMode.Claimed) await claimed.Task.WaitAsync(Wait);
+        await Done(devices);
+
+        Assert.Equal(expected, service.Mode);
+    }
+
+    [Fact]
+    public async Task LockWhileClaimIsRunning_EndsInStandby()
+    {
+        var service = new BootOwnershipStateMachine();
+        using var entered = new ManualResetEventSlim();
+        using var gate = new ManualResetEventSlim();
+        using var standby2 = new ManualResetEventSlim();
+        var claimed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        int standbys = 0;
+        var devices = Handover(service,
+            () => { entered.Set(); gate.Wait(Wait); service.Claim(PidA); claimed.TrySetResult(); return true; },
+            mode => { service.Release(PidA, mode); if (Interlocked.Increment(ref standbys) == 2) standby2.Set(); });
+
+        devices.HandleSessionSwitch(SessionSwitchReason.SessionLock);
+        await Done(devices);
+        devices.HandleSessionSwitch(SessionSwitchReason.SessionUnlock);
+        Assert.True(entered.Wait(Wait));
+        devices.HandleSessionSwitch(SessionSwitchReason.SessionLock);
+        standby2.Wait(TimeSpan.FromSeconds(1)); // must not pass a running claim
+        gate.Set();
+        await claimed.Task.WaitAsync(Wait);
+        await Done(devices);
+
+        Assert.Equal(BootDisplayMode.Standby, service.Mode);
+    }
+
+    [Fact]
+    public async Task UnlockWithoutLock_OrWithoutService_DoesNotClaim()
+    {
+        var sent = new List<string>();
+        int claims = 0;
+        var devices = Devices(sent.Add);
+        devices.ServiceAvailable = () => false;
+        devices.ClaimDisplay = () => { claims++; return true; };
+
+        devices.HandleSessionSwitch(SessionSwitchReason.SessionUnlock);
+        devices.HandleSessionSwitch(SessionSwitchReason.SessionLock);
+        devices.HandleSessionSwitch(SessionSwitchReason.SessionUnlock);
+        await Done(devices);
+
+        Assert.Empty(sent);
+        Assert.Equal(0, claims);
+    }
+
+    [Theory]
+    [InlineData("claim throws")]
+    [InlineData("claim refused")]
+    [InlineData("standby throws")]
+    [InlineData("service throws")]
+    public async Task FailedHandoverStep_WritesOneLogLine(string fault)
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "t1240-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var sent = new List<string>();
+            var claimed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var devices = Devices(mode =>
+            {
+                sent.Add(mode);
+                if (fault == "standby throws" && sent.Count == 1) throw new IOException("boom");
+            });
+            devices.ServiceAvailable = () => fault == "service throws" && sent.Count == 0 && !claimed.Task.IsCompleted
+                ? throw new IOException("boom") : true;
+            devices.ClaimDisplay = () =>
+            {
+                claimed.TrySetResult();
+                if (fault == "claim throws") throw new IOException("boom");
+                return fault != "claim refused";
+            };
+            using (var log = new RollingLog(new RollingLogOptions { Directory = dir }))
+            {
+                devices.Log = log;
+                devices.HandleSessionSwitch(SessionSwitchReason.SessionLock);
+                if (fault == "service throws") claimed.TrySetResult();
+                else
+                {
+                    devices.HandleSessionSwitch(SessionSwitchReason.SessionUnlock);
+                    await claimed.Task.WaitAsync(Wait);
+                }
+                await Done(devices);
+                devices.HandleSessionSwitch(SessionSwitchReason.SessionLock);
+                await Done(devices);
+            }
+
+            var lines = Directory.GetFiles(dir, "app-*.log").SelectMany(File.ReadAllLines).ToArray();
+            Assert.Single(lines, l => l.Contains("handover"));
+            Assert.Equal("standby", sent.Last());
+        }
+        finally { if (Directory.Exists(dir)) Directory.Delete(dir, true); }
+    }
+
+    [Fact]
+    public async Task FailedHandoverStep_WithoutLog_DoesNotThrow()
+    {
+        var devices = Devices(_ => throw new IOException("boom"));
+        devices.ServiceAvailable = () => true;
+
+        devices.HandleSessionSwitch(SessionSwitchReason.SessionLock);
+        await Done(devices);
+
+        Assert.True(devices.Handover.IsCompletedSuccessfully);
+    }
+
+    // Source-text wiring pins: both switch branches call the live BootService pipe.
+    private static string SessionSwitchBody()
+    {
+        const string rel = @"OpenTurzx.App\Shell\Adapters.cs";
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "src", rel))) dir = dir.Parent;
+        Assert.NotNull(dir);
+        var src = File.ReadAllText(Path.Combine(dir!.FullName, "src", rel));
+        var at = src.IndexOf("void OnSessionSwitch(", StringComparison.Ordinal);
+        var end = src.IndexOf("void OnPowerModeChanged(", StringComparison.Ordinal);
+        Assert.True(at >= 0 && end > at, "OnSessionSwitch not found");
+        return src[at..end];
+    }
+
+    [Fact]
+    public void Unlock_ClaimsOnlyAfterLockReleaseAndStandby()
+    {
+        var body = SessionSwitchBody();
+        var stored = body.IndexOf("_lockReleaseTask = Task.Run(", StringComparison.Ordinal);
+        var standby = body.IndexOf("ReleaseDisplay(\"standby\")", StringComparison.Ordinal);
+        Assert.True(stored >= 0 && standby > stored, "lock branch must keep the release + standby task");
+
+        var unlock = body[body.IndexOf("SessionSwitchReason.SessionUnlock", StringComparison.Ordinal)..];
+        var capture = unlock.IndexOf("= _lockReleaseTask;", StringComparison.Ordinal);
+        var cleared = unlock.IndexOf("_releasedForLock = false;", StringComparison.Ordinal);
+        var wait = unlock.IndexOf("await release.ConfigureAwait(false); } catch { }", StringComparison.Ordinal);
+        var relocked = unlock.IndexOf("if (_releasedForLock) return;", StringComparison.Ordinal);
+        var claim = unlock.IndexOf("ClaimDisplay()", StringComparison.Ordinal);
+        var discover = unlock.IndexOf("Runtime.StartDiscovery()", StringComparison.Ordinal);
+        Assert.True(capture >= 0 && cleared > capture, "unlock must take the task before clearing the flag");
+        Assert.True(wait > cleared, "unlock must await the release and survive its failure");
+        Assert.True(relocked > wait, "a new lock during the wait must cancel the claim");
+        Assert.True(claim > relocked && discover > claim, "Claim then discovery come last");
     }
 }

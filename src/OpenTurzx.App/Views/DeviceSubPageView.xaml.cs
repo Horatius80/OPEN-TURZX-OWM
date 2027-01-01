@@ -13,11 +13,14 @@ namespace OpenTurzx.App.Views;
 public partial class DeviceSubPageView : UserControl
 {
     private object? _hidden;
+    private DeviceSubPageViewModel? _vm;
 
     public DeviceSubPageView()
     {
         InitializeComponent();
         DataContextChanged += OnDataContextChanged;
+        Loaded += (_, _) => Hook(DataContext as DeviceSubPageViewModel);
+        Unloaded += (_, _) => Unhook();
         // A collapsed sub-page leaves the visual/automation tree (S20: its controls must be gone after Zpet/disconnect).
         IsVisibleChanged += (_, _) =>
         {
@@ -42,15 +45,31 @@ public partial class DeviceSubPageView : UserControl
 
     private void OnDataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
     {
-        if (e.OldValue is DeviceSubPageViewModel old) old.PropertyChanged -= OnVmChanged;
-        if (e.NewValue is DeviceSubPageViewModel vm)
-        {
-            vm.PropertyChanged += OnVmChanged;
-            vm.ReturnRequested += (_, _) => BackRequested?.Invoke(this, EventArgs.Empty);
-        }
-
+        Hook(e.NewValue as DeviceSubPageViewModel);
         StatusText.Text = string.Empty;
     }
+
+    private void Hook(DeviceSubPageViewModel? vm)
+    {
+        if (ReferenceEquals(vm, _vm)) return;
+        Unhook();
+        if (vm is null) return;
+        _vm = vm;
+        vm.PropertyChanged += OnVmChanged;
+        vm.ReturnRequested += OnReturnRequested;
+        vm.Attach(); // last: may raise ReturnRequested, and the host then clears DataContext
+    }
+
+    private void Unhook()
+    {
+        if (_vm is null) return;
+        _vm.PropertyChanged -= OnVmChanged;
+        _vm.ReturnRequested -= OnReturnRequested;
+        _vm.Detach();
+        _vm = null;
+    }
+
+    private void OnReturnRequested(object? sender, EventArgs e) => BackRequested?.Invoke(this, EventArgs.Empty);
 
     private void OnVmChanged(object? sender, PropertyChangedEventArgs e)
     {

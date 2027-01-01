@@ -95,8 +95,8 @@ public sealed class DeltaEncoder
     {
         byte bl = (byte)p, g = (byte)(p >> 8), r = (byte)(p >> 16), al = (byte)(p >> 24);
         if (_o.RawPixels) { buf.Add(bl); buf.Add(g); buf.Add(r); buf.Add(al); return; }
-        buf.Add((byte)((bl & 0xFC) | ((al >> 4) >> 2)));
-        buf.Add((byte)((g & 0xFC) | ((al >> 4) & 3)));
-        buf.Add(r);
+        Span<byte> c = stackalloc byte[3];
+        PixelConvert.PackCompact(p, c);
+        buf.Add(c[0]); buf.Add(c[1]); buf.Add(c[2]);
     }
 }

@@ -15,6 +15,40 @@ public sealed class FpsSessionTests
 {
     private const int OwnPid = 4242;
 
+    private sealed class EarlyEndFactory : ITraceSessionFactory
+    {
+        public TraceProviderInfo Provider { get; } = new(false, true);
+        public TraceStartResult Start(string name, bool safeMode)
+        {
+            SessionEnded?.Invoke(name);
+            return TraceStartResult.Ok;
+        }
+        public void Stop(string name) { }
+        public event Action<string>? SessionEnded;
+        public event Action<long>? EventsLost { add { } remove { } }
+    }
+
+    private sealed class QuietSeams : ITraceSessionRegistry, IProcessAlive, IFpsClock
+    {
+        public IReadOnlyList<string> ActiveSessionNames() => Array.Empty<string>();
+        public void Stop(string name) { }
+        public bool IsAlive(int pid) => true;
+        public long NowMs => 1000;
+    }
+
+    [Fact]
+    public void T1304_SessionEndingDuringStart_IsNotReportedAsRunning()
+    {
+        var seams = new QuietSeams();
+        var controller = new FpsSessionController(new EarlyEndFactory(), seams, seams, seams, 100);
+        controller.SetDemand(true);
+
+        controller.Tick();
+
+        Assert.False(controller.IsRunning);
+        Assert.Equal(FpsSessionStatus.SessionError, controller.Status);
+    }
+
     private sealed class FakeClock : IFpsClock
     {
         public long NowMs { get; set; }

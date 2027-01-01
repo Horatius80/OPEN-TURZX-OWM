@@ -117,6 +117,21 @@ public class UntranslatedTextSweepTests
             ["C:"] = "sample hardware data (SeedSource / system)",
             ["D:"] = "sample hardware data (SeedSource / system)",
             ["X:"] = "sample hardware data (SeedSource / system)",
+            ["Italiano ( )"] = "language autonym; parentheses left around the translated name",
+            ["Polski ( )"] = "language autonym; parentheses left around the translated name",
+            ["Українська ( )"] = "language autonym; parentheses left around the translated name",
+            ["Italiano"] = "language autonym",
+            ["Polski"] = "language autonym",
+            ["Українська"] = "language autonym",
+            ["Open TURZX OWM"] = "brand name",
+            ["4 FPS"] = "fixed default frame rate label",
+            ["27\u00a0W"] = "sample hardware data (SeedSource / system)",
+            ["1,21\u00a0V"] = "sample hardware data (SeedSource / system)",
+            ["64\u00a0GiB"] = "sample hardware data (SeedSource / system)",
+            ["V"] = "unit",
+            ["GiB"] = "unit",
+            ["\u00b7  201 MiB"] = "download size: number and unit",
+            ["84 / 201 MiB"] = "download size: number and unit",
         };
         // Build identity (version and commit of the product assembly).
         var full = typeof(MainWindow).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion;
@@ -129,7 +144,11 @@ public class UntranslatedTextSweepTests
     // Real defects (window, id, text, file:line, follow-up group). A fixed entry left here fails the test.
     private static readonly Known[] KnownUntranslated = BuildKnown();
 
-    private static Known[] BuildKnown() => Array.Empty<Known>();
+    private static Known[] BuildKnown() => new Known[]
+    {
+        new("about", "Abt.Licenses", "_Copy", "src/OpenTurzx.App/Views/AboutView.xaml:100", "T1271-NEXT"),
+        new("about", "Abt.Licenses", "Select A_ll", "src/OpenTurzx.App/Views/AboutView.xaml:100", "T1271-NEXT"),
+    };
 
     private sealed record Known(string Window, string Id, string Text, string Source, string Ticket);
 
@@ -171,6 +190,8 @@ public class UntranslatedTextSweepTests
         [typeof(FontPickerControl)] = "fontpicker",
         [typeof(ColorPickerControl)] = "colorpicker",
         [typeof(DialogWindow)] = "dialog",
+        [typeof(UpdateWindow)] = "update",
+        [typeof(ChangelogWindow)] = "changelog",
     };
 
     [Fact]
@@ -256,7 +277,8 @@ public class UntranslatedTextSweepTests
         {
             if (key == "_meta") continue;
             if (value is JsonObject child) WrapAll(child);
-            else if (value is JsonValue v && !key.StartsWith("_meta.", StringComparison.Ordinal) && v.TryGetValue<string>(out var s)) node[key] = Wrap(s);
+            // The format tip lists literal tokens and is shown without arguments, so it is wrapped as a whole.
+            else if (value is JsonValue v && !key.StartsWith("_meta.", StringComparison.Ordinal) && v.TryGetValue<string>(out var s)) node[key] = key == "edt.prop.format.tip" ? "⟦" + s + "⟧" : Wrap(s);
         }
     }
 
@@ -478,6 +500,13 @@ public class UntranslatedTextSweepTests
                 ui.Invoke(() => showPage.Invoke(window, new object[] { page }));
                 Scan(ui, "main", window);
             }
+
+            // The side bar answer of a manual update check.
+            foreach (var answer in new[] { "banner.update.latest", "banner.update.checkFailed" })
+            {
+                ui.Invoke(() => ((RailView)typeof(MainWindow).GetField("_rail", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(window)!).ShowCheckAnswer(answer));
+                Scan(ui, "main", window);
+            }
         }
 
         EditorWindow Editor(IReadOnlyList<string> kinds, int selected)
@@ -498,6 +527,8 @@ public class UntranslatedTextSweepTests
 
         Show("preview", () => new PreviewWindow(Document(Kinds, 0), new TelemetrySampleSource(TelemetrySourceMode.Fake), null, loc.Get("edt.tb.data.preview")));
         Show("about", () => new AboutWindow { DataContext = Shell() });
+        // The history itself is the text of docs/changelog, not of the language packs.
+        Show("changelog", () => { var w = new ChangelogWindow(); ((StackPanel)w.FindName("Changelog")).Children.Clear(); return w; });
         Show("import", () =>
         {
             // Pending rows, a rejected file and a finished run (summary and errors).
@@ -517,6 +548,9 @@ public class UntranslatedTextSweepTests
             });
         }
         Show("weather", () => new WeatherWindow(Shell().Weather, loc));
+        Show("update", () => { var w = new UpdateWindow(); w.ShowOffer("⟦0.2.1⟧", "⟦0.2.0⟧", 201L * 1048576, "⟦Fixed⟧\n- ⟦one⟧"); return w; });
+        Show("update", () => { var w = new UpdateWindow(); w.ShowDownloading(84L * 1048576, 201L * 1048576); return w; });
+        Show("update", () => { var w = new UpdateWindow(); w.ShowDownloading(1048576L, 201L * 1048576); w.ShowError("⟦The download failed.⟧"); return w; });
         Show("splash", () => new SplashWindow(new StartupProgress(loc.Get), loc.Get));
         Show("missingfonts", () => new MissingFontsWindow("⟦Theme⟧", new[] { "⟦Font⟧" }, Stub<OpenTurzx.Core.Render.IFontCatalog>(), root, _ => Array.Empty<byte>()));
         Show("videoprogress", () => new VideoProgressWindow());

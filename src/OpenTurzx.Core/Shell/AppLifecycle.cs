@@ -124,7 +124,9 @@ public sealed class AppLifecycle
     public int Start(string[] args)
     {
         var la = LaunchArgs.Parse(args);
-        if (!(la.Restart ? _gate.TryAcquire(TimeSpan.FromSeconds(10)) : _gate.TryAcquire()))
+        // A restart or a start after an update may overlap the process that still holds the instance.
+        bool wait = la.Restart || la.UpdatedVersion != null || la.UpdateFailed;
+        if (!(wait ? _gate.TryAcquire(TimeSpan.FromSeconds(10)) : _gate.TryAcquire()))
         {
             var r = _gate.Send(la.Editor ? "EDITOR" : "SHOW");
             return r.ExitCode;
@@ -247,11 +249,14 @@ public sealed class AppLifecycle
         var done = await Task.WhenAny(release, Task.Delay(_options.DeviceReleaseTimeout)).ConfigureAwait(false);
         if (done == release)
         {
-            try { await release.ConfigureAwait(false); } catch (Exception) { }
+            try { await release.ConfigureAwait(false); }
+            catch (Exception ex) { System.Diagnostics.Trace.TraceWarning("device release failed: " + ex.GetType().Name); }
         }
         else
         {
-            _ = release.ContinueWith(t => _ = t.Exception, TaskContinuationOptions.OnlyOnFaulted);
+            _ = release.ContinueWith(
+                t => System.Diagnostics.Trace.TraceWarning("device release failed: " + t.Exception!.InnerExceptions[0].GetType().Name),
+                TaskContinuationOptions.OnlyOnFaulted);
         }
         _tray.Remove();
         _helper.Stop();

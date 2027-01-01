@@ -114,9 +114,9 @@ public sealed class HelperProductionWiringTests : IDisposable
         Assert.NotNull(devices.FpsSource);
         Assert.IsType<FpsSourceSelector>(devices.FpsSource);
         Assert.Equal(0, traces.Starts);
-        Assert.Empty(launcher.Requests);
+        Assert.Single(launcher.Requests); // the helper starts with the app, before any FPS demand
         DriveFpsDemand(devices, settings);
-        Assert.Equal(1, traces.Starts);
+        Assert.Equal(0, traces.Starts); // the connected helper is used, no in-process session
         Assert.Single(launcher.Requests);
         _ = devices.FpsSource!.Current;
         Assert.Contains("fps", pipe.Types);
@@ -135,7 +135,7 @@ public sealed class HelperProductionWiringTests : IDisposable
         Assert.NotNull(devices.FpsSource);
         Assert.NotNull(devices.FpsStatus);
         Assert.Equal(0, traces.Starts);
-        Assert.Empty(launcher.Requests);
+        Assert.Single(launcher.Requests); // the helper starts with the app, before any FPS demand
         DriveFpsDemand(devices, settings);
         Assert.Equal(1, traces.Starts);
         Assert.Single(launcher.Requests);

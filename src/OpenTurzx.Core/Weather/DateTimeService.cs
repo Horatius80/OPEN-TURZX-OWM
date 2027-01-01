@@ -61,10 +61,3 @@ public sealed class DateTimeService
         return DateFormatter.Format(pattern, local, culture);
     }
 }
-
-// S07 sec 5 T30: element flag wins over the global units setting for weather temperature.
-public static class WeatherDisplayUnits
-{
-    public static bool UseFahrenheit(bool elementFahrenheit, string globalUnits) =>
-        elementFahrenheit || string.Equals(globalUnits, "imperial", StringComparison.OrdinalIgnoreCase);
-}

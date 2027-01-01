@@ -29,7 +29,7 @@ public sealed class SysInfoViewModel : INotifyPropertyChanged
         "cpu.model.full", "cpu.load", "cpu.max.load", "cpu.clock", "cpu.temp", "cpu.ccd1.temp", "cpu.ccd2.temp", "cpu.power", "cpu.voltage",
         "gpu.model.full", "gpu.load", "gpu.video.load", "gpu.clock", "gpu.mem.clock", "gpu.temp", "gpu.hotspot", "gpu.mem.temp", "gpu.power", "gpu.fan.pct", "gpu.mem.used", "gpu.mem.free",
         "mb.vrm.temp", "mb.chipset.temp",
-        "ram.total.gb", "ram.used.gb", "ram.free.gb", "ram.modules", "ram.parts",
+        "ram.total.gb", "ram.used.gb", "ram.free.gb", "ram.modules",
         "disk.info", "disk.volume.used", "disk.temp", "disk.health",
         "net.adapters", "net.down", "net.up",
         "cpu.fan", "gpu.fan", "fan.cpuopt", "fan.pump",
@@ -331,7 +331,7 @@ public sealed class SysInfoViewModel : INotifyPropertyChanged
             _shown["fans"] = items.Select(i => (i.Item1.Id, i.Item2.Count)).ToList();
         }
 
-        return _visibility is null || _visibility.ShowFanPlaceholders(Array.Empty<SysInfoDeviceCandidate>(), present)
+        return _visibility is null || _visibility.ShowFanPlaceholders(present)
             ? items.SelectMany(i => i.Item2).ToList()
             : Visible("fans", items, present);
     }

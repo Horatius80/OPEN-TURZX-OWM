@@ -28,6 +28,9 @@ public sealed class ThemeFrameSource : IFrameSource
     // T099: true => frames from RenderOverlay (transparent bg); null/false/throwing => opaque Render.
     public Func<bool>? OverlayMode { get; set; }
 
+    // Told about each render failure; the last good frame is still returned.
+    public Action<Exception>? RenderFailed { get; set; }
+
     private Bgra32Image? _last;
 
     public Bgra32Image RenderNext()
@@ -39,8 +42,9 @@ public sealed class ThemeFrameSource : IFrameSource
             _last = overlay ? _renderer.RenderOverlay(_doc, _data, now) : _renderer.Render(_doc, _data, now);
             return _last;
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            try { RenderFailed?.Invoke(ex); } catch (Exception) { }
             return _last ?? new Bgra32Image(_doc.Canvas.Width, _doc.Canvas.Height,
                 Enumerable.Repeat(overlay ? 0x00000000u : 0xFF000000u, _doc.Canvas.Width * _doc.Canvas.Height).ToArray());
         }
