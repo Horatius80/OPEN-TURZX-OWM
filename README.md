@@ -31,10 +31,6 @@ Windows 10 / 11, 64-bit.
 
 The program has definitions for TURZX models of these sizes: 2.1", 2.4", 2.8", 3.38", 3.4", 3.5", 4", 4.3", 4.6", 5", 5.2", 6.2", 6.5", 6.8", 8", 8.8", 9.2", 11.3" and 12".
 
-## User guide
-
-[App guide](https://horatius80.github.io/OPEN-TURZX-OWM/en/app.html) and [editor guide](https://horatius80.github.io/OPEN-TURZX-OWM/en/editor.html).
-
 ## Updates
 
 The update check is off by default. Tick **Check for updates** in Settings to let the app look for a new release on GitHub, at most once a day. You can also check at any time with the refresh icon right of the version number in the side bar. When a newer version exists, the icon is replaced by the underlined link **Version X is available**. It opens a window with a short list of changes and the buttons **Skip version**, **Later** and **Update**. Nothing is downloaded until you click **Update**, and the app does not ask GitHub about updates unless the box is ticked or you click the icon.

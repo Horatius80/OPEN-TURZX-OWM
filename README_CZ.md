@@ -31,10 +31,6 @@ Windows 10 / 11, 64bitové.
 
 Program obsahuje definice modelů TURZX těchto velikostí: 2,1", 2,4", 2,8", 3,38", 3,4", 3,5", 4", 4,3", 4,6", 5", 5,2", 6,2", 6,5", 6,8", 8", 8,8", 9,2", 11,3" a 12".
 
-## Uživatelská příručka
-
-[Příručka aplikace](https://horatius80.github.io/OPEN-TURZX-OWM/aplikace.html) a [příručka editoru](https://horatius80.github.io/OPEN-TURZX-OWM/editor.html).
-
 ## Aktualizace
 
 Kontrola aktualizací je ve výchozím stavu vypnutá. Po zaškrtnutí **Kontrolovat aktualizace** v Nastavení se aplikace nejvýše jednou denně podívá, zda je na GitHubu nové vydání. Kdykoli ji můžete zkontrolovat i ručně ikonou obnovení vpravo od čísla verze v levém panelu. Existuje-li novější verze, ikonu nahradí podtržený odkaz **Je k dispozici verze X**. Otevře okno se stručným přehledem změn a tlačítky **Přeskočit verzi**, **Později** a **Aktualizovat**. Dokud nekliknete na **Aktualizovat**, nic se nestahuje, a bez zaškrtnuté volby nebo kliknutí na ikonu se aplikace GitHubu na aktualizace neptá.
