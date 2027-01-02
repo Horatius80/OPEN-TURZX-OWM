@@ -79,6 +79,7 @@
           <li><strong>RAM a disky:</strong> využitá paměť s grafem průběhu, zaplnění disků a teplota disku.</li>
           <li><strong>Síť:</strong> graf stahování a odesílání, k tomu příkon a napětí CPU a GPU.</li>
           <li><strong>Levý panel:</strong> rychlé přepínání mezi kartami <em>Informace</em>, <em>Nastavení</em>, <em>Systém</em> a připojeným displejem (např. <code>Turzx 8.8"</code>). Dole je číslo verze s ikonou obnovení, kterou ručně zkontrolujete aktualizace. Když v panelu není žádný displej, klikněte na <strong>Displej není připojen?</strong>. Odpojený displej, který už nepoužíváte, odeberete tlačítkem <strong>Zapomenout zařízení</strong>.</li>
+          <li><strong>Lišta se zprávami:</strong> ve spodní části okna se dozvíte, co se právě děje. Zelená zpráva znamená, že je hotovo, oranžová na něco upozorňuje a červená hlásí chybu. Tlačítkem <strong>Skrýt</strong> zprávu schováte.</li>
         </ul>
       </section>
 
@@ -131,11 +132,11 @@
             <ul class="clean-list">
               <li><strong>Síťové rozhraní &amp; Jednotky sítě:</strong> zvolte sledovaný adaptér a jednotky: bajty nebo bity, počítané po 1024 (<code>KiB/s, MiB/s</code>; <code>Kib/s, Mib/s</code>), nebo po 1000 (<code>KB/s, MB/s</code>; <code>Kb/s, Mb/s</code>).</li>
               <li><strong>CPU senzory (Teplota / Napětí / Využití):</strong> výběr celkového zdroje teploty CPU — <code>CPU (Tctl/Tdie / Package)</code>, <code>CPU Die (average)</code> nebo <code>CPU Max (Core / CCD)</code> s okamžitým přepnutím bez restartu. Aplikace běží se zvýšenou prioritou, aby se displej obnovoval i při velké zátěži počítače.</li>
-              <li><strong>GPU &amp; Ventilátory:</strong> volba sledované grafiky a tlačítko <strong>Volby</strong> pro výběr dostupných kanálů ventilátorů na základní desce.</li>
+              <li><strong>GPU &amp; Ventilátory:</strong> volba sledované grafiky a tlačítko <strong>Volby</strong> pro výběr dostupných kanálů ventilátorů na základní desce. Nově vybranou grafiku začne aplikace sledovat hned.</li>
               <li><strong>Model CPU / GPU / Velikost RAM:</strong> při zaškrtnutí <em>Auto</em> se doplní automaticky; po odškrtnutí můžete zadat vlastní popisek.</li>
               <li><strong>Import motivů:</strong> importuje <code>.openturzx</code>, <code>.otheme</code>, <code>.zip</code> i <code>.turtheme</code>; tlačítko <strong>Obnovit</strong> na kartě displeje znovu načte seznam motivů z disku.</li>
             </ul>
-            <div class="tip"><strong>Poznámka:</strong> Většina nastavení se ukládá sama. Po změně volby <em>Automatický start</em>, zpoždění spuštění, vlastního popisku CPU / GPU / RAM, výběru grafiky nebo města klikněte na <strong>Uložit</strong>. Některé změny se projeví až po restartu.</div>
+            <div class="tip"><strong>Poznámka:</strong> Většina změn v Nastavení platí okamžitě. Jen u volby <em>Automatický start</em>, zpoždění spuštění, vlastního popisku CPU / GPU / RAM a města je potřeba kliknout na <strong>Uložit</strong>. Aplikaci kvůli žádnému nastavení restartovat nemusíte.</div>
           </div>
           <figure class="shot">
             <img src="images/guide/app-settings-sensors.png" alt="Nastavení — levý sloupec se senzory a importem motivů" />
@@ -170,7 +171,7 @@
 
       <section id="motivy" class="section-card">
         <h2><span class="step-num">7</span> Balíček motivů pro 8.8&quot; displej (1920×480)</h2>
-        <p>Na stránce <a href="https://github.com/Horatius80/OPEN-TURZX-OWM/releases" target="_blank" rel="noopener">GitHub Releases</a> je k dispozici samostatný balíček <code>OpenTURZX-Themes-4801920-v&lt;verze&gt;.zip</code> se třemi motivy pro širokoúhlé 8.8&quot; displeje (<code>1920×480</code>) zabalenými jako samostatné soubory <code>.openturzx</code>. Stačí je jednoduše naimportovat přes <em>Nastavení → Import motivů</em> — všechny motivy lze dále upravovat v <a href="editor.html">Theme Studio Editoru</a>.</p>
+        <p>Na stránce <a href="https://github.com/Horatius80/OPEN-TURZX-OWM/releases" target="_blank" rel="noopener">GitHub Releases</a> je k dispozici samostatný balíček <code>OpenTURZX-Themes-4801920-v&lt;verze&gt;.zip</code> se třemi motivy pro širokoúhlé 8.8&quot; displeje (<code>1920×480</code>) zabalenými jako samostatné soubory <code>.openturzx</code>. Stačí je jednoduše naimportovat přes <em>Nastavení → Import motivů</em> — všechny motivy lze dále upravovat v <a href="editor.html">Theme Studio Editoru</a>. Balíček přikládáme jen k těm vydáním, ve kterých se motivy změnily. Stáhněte si ho proto z nejnovějšího vydání, u kterého ho najdete.</p>
 
         <h3 style="margin:18px 0 8px;">SilverGadgets</h3>
         <figure class="shot">
@@ -213,7 +214,7 @@
               <li><strong>Uživatelské motivy:</strong> <code>%APPDATA%\OpenTURZX\themes\&lt;rozlišení&gt;\</code> (např. <code>4801920</code>). Při aktualizaci aplikace o své motivy nikdy nepřijdete.</li>
               <li><strong>Videa na pozadí:</strong> <code>%APPDATA%\OpenTURZX\video\</code>.</li>
               <li><strong>Okno O aplikaci:</strong> otevřete odkazem <em>Více</em> v levém dolním rohu — najdete zde odkaz na GitHub, oficiální stránku ke stažení TURZX i kompletní licence.</li>
-              <li><strong>Historie změn:</strong> tlačítko v okně O aplikaci ukáže, co je v které verzi nového.</li>
+              <li><strong>Historie změn:</strong> po kliknutí na tlačítko <strong>Historie změn</strong> se přímo v okně O aplikaci zobrazí, co která verze přinesla nového. Tlačítkem <strong>Zpět</strong> se vrátíte.</li>
             </ul>
           </div>
           <figure class="shot">
@@ -225,7 +226,7 @@
 
       <section id="aktualizace" class="section-card">
         <h2><span class="step-num">9</span> Aktualizace aplikace</h2>
-        <p>Kontrola aktualizací je ve výchozím stavu vypnutá. Po zaškrtnutí <strong>Kontrolovat aktualizace</strong> v Nastavení se aplikace nejvýše jednou denně podívá, zda je na GitHubu nové vydání. Kdykoli ji můžete zkontrolovat i ručně ikonou obnovení vpravo od čísla verze v levém panelu. Existuje-li novější verze, ikonu nahradí podtržený odkaz <strong>Je k dispozici verze x.x</strong>. Otevře okno se stručným přehledem změn a tlačítky <strong>Přeskočit verzi</strong>, <strong>Později</strong> a <strong>Aktualizovat</strong>. Dokud nekliknete na <strong>Aktualizovat</strong>, nic se nestahuje, a bez zaškrtnuté volby nebo kliknutí na ikonu se aplikace GitHubu na aktualizace neptá.</p>
+        <p>Kontrola aktualizací je ve výchozím stavu vypnutá. Po zaškrtnutí <strong>Kontrolovat aktualizace</strong> v Nastavení se aplikace nejvýše jednou denně podívá, zda je na GitHubu nové vydání. Kdykoli ji můžete zkontrolovat i ručně ikonou obnovení vpravo od čísla verze v levém panelu. Existuje-li novější verze, objeví se v liště se zprávami dole v okně podtržený odkaz <strong>Je k dispozici verze x.x</strong>. Pokud zprávu skryjete, klikněte na ikonu obnovení a zobrazí se znovu. Odkaz otevře okno se stručným přehledem změn a tlačítky <strong>Přeskočit verzi</strong>, <strong>Později</strong> a <strong>Aktualizovat</strong>. Dokud nekliknete na <strong>Aktualizovat</strong>, nic se nestahuje, a bez zaškrtnuté volby nebo kliknutí na ikonu se aplikace GitHubu na aktualizace neptá.</p>
         <p>Během aktualizace se aplikace zavře a znovu spustí. Vlastní motivy a nastavení zůstávají. Pokud se nová verze nespustí, obnoví se předchozí.</p>
       </section>
 

@@ -79,6 +79,7 @@
           <li><strong>RAM and disks:</strong> used memory with a history graph, disk fill levels and drive temperature.</li>
           <li><strong>Network:</strong> download and upload graph, plus CPU and GPU power and voltage.</li>
           <li><strong>Left sidebar:</strong> switch between <em>Info</em>, <em>Settings</em>, <em>System</em> and the connected display (e.g. <code>Turzx 8.8"</code>). The version number at the bottom has a refresh icon that checks for updates. When no display is listed, click <strong>Display not connected?</strong>. A disconnected display you no longer use can be removed with <strong>Forget device</strong>.</li>
+          <li><strong>Message bar:</strong> the strip at the bottom of the app window tells you what is going on. A green message means something is done, an orange one is a notice and a red one reports an error. <strong>Dismiss</strong> hides the message.</li>
         </ul>
       </section>
 
@@ -131,11 +132,11 @@
             <ul class="clean-list">
               <li><strong>Network adapter &amp; units:</strong> choose which adapter to monitor and the units: bytes or bits, counted by 1024 (<code>KiB/s, MiB/s</code>; <code>Kib/s, Mib/s</code>) or by 1000 (<code>KB/s, MB/s</code>; <code>Kb/s, Mb/s</code>).</li>
               <li><strong>CPU sensors (Temperature / Voltage / Usage):</strong> choose the whole-CPU temperature source — <code>CPU (Tctl/Tdie / Package)</code>, <code>CPU Die (average)</code>, or <code>CPU Max (Core / CCD)</code> with instant live switching. The app runs with raised priority so the display keeps updating when the PC is busy.</li>
-              <li><strong>GPU &amp; Fans:</strong> select the active GPU and click <strong>Options</strong> to choose from the fan channels detected on your motherboard.</li>
+              <li><strong>GPU &amp; Fans:</strong> select the active GPU and click <strong>Options</strong> to choose from the fan channels detected on your motherboard. The app starts monitoring the newly selected GPU right away.</li>
               <li><strong>Model CPU / GPU / RAM size:</strong> leave <em>Auto</em> checked for auto-detection, or uncheck to type a custom label.</li>
               <li><strong>Import themes:</strong> imports <code>.openturzx</code>, <code>.otheme</code>, <code>.zip</code>, and <code>.turtheme</code>; clicking <strong>Refresh</strong> on the main device tab also rescans the theme library on disk.</li>
             </ul>
-            <div class="tip"><strong>Note:</strong> Most settings are saved automatically. After changing <em>Auto Start</em>, the autostart delay, a custom CPU / GPU / RAM label, the selected GPU or the city, click <strong>Save</strong>. Some changes apply only after a restart.</div>
+            <div class="tip"><strong>Note:</strong> Most changes in Settings take effect immediately. Only <em>Auto Start</em>, the autostart delay, a custom CPU / GPU / RAM label and the city need a click on <strong>Save</strong>. No setting requires you to restart the app.</div>
           </div>
           <figure class="shot">
             <img src="../images/guide/en/app-settings-sensors.png" alt="Settings — left column with sensors and theme import" />
@@ -170,7 +171,7 @@
 
       <section id="themes" class="section-card">
         <h2><span class="step-num">7</span> Included Theme Pack for 8.8&quot; Displays (1920×480)</h2>
-        <p>A separate theme bundle (<code>OpenTURZX-Themes-4801920-v&lt;version&gt;.zip</code>) is available on <a href="https://github.com/Horatius80/OPEN-TURZX-OWM/releases" target="_blank" rel="noopener">GitHub Releases</a> with three ready-to-use themes for 8.8&quot; widescreen displays (<code>1920×480</code>), packaged as single-file <code>.openturzx</code> archives. Import them directly via <em>Settings → Import themes</em> — all themes remain fully editable in <a href="editor.html">Theme Studio Editor</a>.</p>
+        <p>A separate theme bundle (<code>OpenTURZX-Themes-4801920-v&lt;version&gt;.zip</code>) is available on <a href="https://github.com/Horatius80/OPEN-TURZX-OWM/releases" target="_blank" rel="noopener">GitHub Releases</a> with three ready-to-use themes for 8.8&quot; widescreen displays (<code>1920×480</code>), packaged as single-file <code>.openturzx</code> archives. Import them directly via <em>Settings → Import themes</em> — all themes remain fully editable in <a href="editor.html">Theme Studio Editor</a>. The bundle is attached only to releases in which the themes changed, so download it from the newest release that includes it.</p>
 
         <h3 style="margin:18px 0 8px;">SilverGadgets</h3>
         <figure class="shot">
@@ -213,7 +214,7 @@
               <li><strong>User themes:</strong> <code>%APPDATA%\OpenTURZX\themes\&lt;resolution&gt;\</code> (e.g. <code>4801920</code>). Your themes stay safe across app updates.</li>
               <li><strong>Background videos:</strong> <code>%APPDATA%\OpenTURZX\video\</code>.</li>
               <li><strong>About window:</strong> click <em>More</em> in the bottom-left sidebar for the GitHub project link, official TURZX Downloads page, and GPL-3.0 licenses.</li>
-              <li><strong>Changelog:</strong> this button in the About window shows what is new in each version.</li>
+              <li><strong>Changelog:</strong> click the <strong>Changelog</strong> button to see what is new in each version, right inside the About window. Click <strong>Back</strong> to return.</li>
             </ul>
           </div>
           <figure class="shot">
@@ -225,7 +226,7 @@
 
       <section id="updates" class="section-card">
         <h2><span class="step-num">9</span> Updating the app</h2>
-        <p>The update check is off by default. Tick <strong>Check for updates</strong> in Settings to let the app look for a new release on GitHub, at most once a day. You can also check at any time with the refresh icon right of the version number in the side bar. When a newer version exists, the icon is replaced by the underlined link <strong>Version x.x is available</strong>. It opens a window with a short list of changes and the buttons <strong>Skip version</strong>, <strong>Later</strong> and <strong>Update</strong>. Nothing is downloaded until you click <strong>Update</strong>, and the app does not ask GitHub about updates unless the box is ticked or you click the icon.</p>
+        <p>The update check is off by default. Tick <strong>Check for updates</strong> in Settings to let the app look for a new release on GitHub, at most once a day. You can also check at any time with the refresh icon right of the version number in the side bar. When a newer version exists, the underlined link <strong>Version x.x is available</strong> appears in the message bar at the bottom of the window. If you dismiss the message, click the refresh icon to show it again. The link opens a window with a short list of changes and the buttons <strong>Skip version</strong>, <strong>Later</strong> and <strong>Update</strong>. Nothing is downloaded until you click <strong>Update</strong>, and the app does not ask GitHub about updates unless the box is ticked or you click the icon.</p>
         <p>During the update the app closes and starts again. Your themes and settings are kept. If the new version does not start, the previous one is restored.</p>
       </section>
 

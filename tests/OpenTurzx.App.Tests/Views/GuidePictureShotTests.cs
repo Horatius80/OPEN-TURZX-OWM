@@ -27,7 +27,7 @@ namespace OpenTurzx.App.Tests.Views;
 [Trait("Category", "Screenshots")]
 public class GuidePictureShotTests
 {
-    private const string ShownVersion = "0.2.0";
+    private const string ShownVersion = "0.2.0.2";
     private const string DeviceName = "Turzx 8.8\"";
 
     [Theory]
