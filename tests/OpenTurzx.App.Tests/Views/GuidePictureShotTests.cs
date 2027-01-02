@@ -28,6 +28,8 @@ namespace OpenTurzx.App.Tests.Views;
 public class GuidePictureShotTests
 {
     private const string ShownVersion = "0.2.0.2";
+    // Commit of the published 0.2.0.2 build.
+    private const string ShownBuild = "32d93f9";
     private const string DeviceName = "Turzx 8.8\"";
 
     [Theory]
@@ -105,8 +107,12 @@ public class GuidePictureShotTests
                 var version = Find<AboutView>(about)!.FindName("VersionText") as TextBlock;
                 version!.Text = ShownVersion;
                 AutomationProperties.SetName(version, ShownVersion);
+                var hash = Find<AboutView>(about)!.FindName("HashText") as TextBlock;
+                hash!.Text = ShownBuild;
                 about.UpdateLayout();
                 Assert.Equal(ShownVersion, version.Text);
+                Assert.Equal(ShownBuild, hash.Text);
+                Assert.True(hash.IsVisible, "build hash must be drawn");
                 AssertTranslated(about);
                 return true;
             });

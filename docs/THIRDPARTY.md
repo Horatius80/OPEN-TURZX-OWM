@@ -37,7 +37,7 @@ Open-TURZX-OWM is GPLv3. `third-party/allowlist.json` is the source of truth; th
 
 ## Portable package
 
-`tools/publish.ps1` ships these non-NuGet components and lists them in the package's `THIRD-PARTY-NOTICES.md`. No kernel driver is shipped.
+`tools/publish.ps1` ships these non-NuGet components and lists them in the package's `THIRD-PARTY-NOTICES.md`. No kernel driver is shipped: the display driver below is a user-mode (UMDF) driver.
 
 Fonts (embedded in OpenTURZX.exe):
 
@@ -53,6 +53,12 @@ FFmpeg (pinned in `third-party/ffmpeg.json`):
 - ffmpeg.exe, ffprobe.exe n7.1.3-22-g40b336e650, GPL-3.0-or-later, `licenses/COPYING.GPLv3`
 - Source: https://github.com/FFmpeg/FFmpeg/archive/40b336e65043cbde6136ed338a18e3941dd0e6da.tar.gz
 - Build recipe: https://github.com/BtbN/FFmpeg-Builds/tree/autobuild-2025-12-31-14-28
+
+## Display driver (Desktop mode)
+
+The package ships the TURZX display driver, `Driver/TURZX_display_driver.inf`, `.dll` and `.cat`, unmodified. It comes from TurzxOpenSource (MIT), https://github.com/xushouzun/TurzxOpenSource @3268dc3b, folder `src/TURZX.WinUsbDisplay.Studio/Driver/`.
+
+It is needed only for the experimental Desktop mode and is installed only after the user confirms. It is a user-mode (UMDF) driver, hosted by Windows' own `WUDFRd.sys`.
 
 ## Vendored / referenced source (no package)
 
