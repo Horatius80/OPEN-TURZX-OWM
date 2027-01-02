@@ -9,7 +9,9 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Threading;
 using OpenTurzx.App.Editor.Infrastructure;
+using OpenTurzx.App.Motion;
 
 namespace OpenTurzx.App.Editor.Dialogs
 {
@@ -28,11 +30,24 @@ namespace OpenTurzx.App.Editor.Dialogs
 
         /// <summary>Most recently loaded picker (test hook: --open color).</summary>
         public static ColorPickerControl Last;
-        public void OpenPopup() { if (!Pop.IsOpen) OnSwatchClick(null, null); }
+        public void OpenPopup() { if (!_active) OnSwatchClick(null, null); }
+
+        /// <summary>Picker with an active selection, or null.</summary>
+        public static ColorPickerControl OpenPicker { get; private set; }
+        /// <summary>Raised before the popup opens.</summary>
+        public event EventHandler SelectionStarted;
+        /// <summary>Raised once per selection: true = applied, false = cancelled.</summary>
+        public event EventHandler<bool> SelectionEnded;
+
+        private bool _active, _ending, _hidden;
+        private string _hexShown;
+        private Window _owner;
+        private Application _app;
+        private DispatcherTimer _blink;
 
         private double _h, _s, _v = 1, _a = 1;
         private Color _initial;
-        private bool _changedSinceOpen, _internal;
+        private bool _internal;
         private FrameworkElement _drag;
 
         [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)] private struct RC { public int L, T, R, B; }
@@ -60,12 +75,13 @@ namespace OpenTurzx.App.Editor.Dialogs
 
         public ColorPickerControl()
         {
-            Loaded += (s, e) => { Pop.CustomPopupPlacementCallback = PlacePopup; var id = System.Windows.Automation.AutomationProperties.GetAutomationId(this); if (!string.IsNullOrEmpty(id)) { System.Windows.Automation.AutomationProperties.SetAutomationId(Swatch, id + ".Swatch"); System.Windows.Automation.AutomationProperties.SetAutomationId(HexBox, id + ".Hex"); } };
+            Loaded += (s, e) => { Pop.CustomPopupPlacementCallback = PlacePopup; var id = System.Windows.Automation.AutomationProperties.GetAutomationId(this); if (!string.IsNullOrEmpty(id)) { System.Windows.Automation.AutomationProperties.SetAutomationId(Swatch, id + ".Swatch"); System.Windows.Automation.AutomationProperties.SetAutomationId(HexBox, id + ".Hex"); System.Windows.Automation.AutomationProperties.SetAutomationId(CancelBtn, id + ".Cancel"); System.Windows.Automation.AutomationProperties.SetAutomationId(ApplyBtn, id + ".Apply"); } };
             InitializeComponent();
             Hook(SV, (p, w, h) => { _s = Clamp(p.X / w); _v = 1 - Clamp(p.Y / h); });
             Hook(HueBar, (p, w, h) => { _h = Clamp(p.X / w) * 360; if (_h >= 360) _h = 359.999; });
             Hook(AlphaBar, (p, w, h) => { _a = Clamp(p.X / w); });
             Loaded += (s, e) => { Last = this; SyncFromValue(true); };
+            Unloaded += (s, e) => Cancel();
         }
 
         private static double Clamp(double d) { return d < 0 ? 0 : d > 1 ? 1 : d; }
@@ -80,6 +96,7 @@ namespace OpenTurzx.App.Editor.Dialogs
             el.MouseLeftButtonDown += (s, e) => { _drag = el; el.CaptureMouse(); doit(e); e.Handled = true; };
             el.MouseMove += (s, e) => { if (_drag == el && e.LeftButton == MouseButtonState.Pressed) doit(e); };
             el.MouseLeftButtonUp += (s, e) => { if (_drag == el) { _drag = null; el.ReleaseMouseCapture(); } };
+            el.LostMouseCapture += (s, e) => { if (_drag == el) _drag = null; };
         }
 
         private Color Current()
@@ -94,9 +111,10 @@ namespace OpenTurzx.App.Editor.Dialogs
         {
             Color c = Current();
             _internal = true;
-            try { Value = c; _changedSinceOpen = true; }
+            try { Value = c; }
             finally { _internal = false; }
-            UpdateVisuals(c, true);
+            UpdateVisuals(c, false);
+            ShowHex(c);   // also with the hex box focused: a stale text must not be taken back by Enter
         }
 
         private static void OnValueChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
@@ -128,6 +146,8 @@ namespace OpenTurzx.App.Editor.Dialogs
             SwatchText.Foreground = ContrastBrush(c);
             System.Windows.Automation.AutomationProperties.SetItemStatus(Swatch, Hex(c));
             Preview.Background = new SolidColorBrush(c);
+            PreviewChecker.Visibility = c.A == 255 ? Visibility.Hidden : Visibility.Visible; // an opaque colour must not let the checker fringe show
+            SwatchChecker.Visibility = c.A == 255 ? Visibility.Hidden : Visibility.Visible; // T1594: same for the closed swatch
             SV.Background = new SolidColorBrush(FromHsv(_h, 1, 1));
             AlphaFill.Background = new LinearGradientBrush(Color.FromArgb(0, c.R, c.G, c.B), opaque, 0);
             Canvas.SetLeft(SvThumb, _s * 224 - 7); Canvas.SetTop(SvThumb, (1 - _v) * 150 - 7);
@@ -136,39 +156,171 @@ namespace OpenTurzx.App.Editor.Dialogs
             HueThumb.Background = new SolidColorBrush(FromHsv(_h, 1, 1));
             SvThumb.Background = new SolidColorBrush(opaque);
             AlphaThumb.Background = Brushes.Transparent;
-            if (hex && !HexBox.IsKeyboardFocused) HexBox.Text = Hex(c);
+            if (hex && !HexBox.IsKeyboardFocused) ShowHex(c);
         }
+
+        private void ShowHex(Color c) { HexBox.Text = _hexShown = Hex(c); }
 
         private void OnSwatchClick(object sender, RoutedEventArgs e)
         {
-            if (Pop.IsOpen) { Pop.IsOpen = false; return; }
+            if (_active) return;
+            var other = OpenPicker;
+            if (other != null && other.Dispatcher.CheckAccess()) other.Cancel();
             Session = Guid.NewGuid().ToString("N");
-            _initial = Value; _changedSinceOpen = false;
+            _initial = Value;
             SyncFromValue(true);
             var items = new List<RecentItem>();
             foreach (string r in ColorSettings.Recent) items.Add(new RecentItem(r));
             RecentList.ItemsSource = items;
+            _active = true; _hidden = false; OpenPicker = this;
+            SelectionStarted?.Invoke(this, EventArgs.Empty);
+            if (!_active) return;
+            Hook();
             Pop.IsOpen = true;
+        }
+
+        /// <summary>Keeps the colour and closes; an edited valid hex is taken first.</summary>
+        public void Apply()
+        {
+            if (!_active || _ending) return;
+            if (HexBox.Text != _hexShown) ApplyHex();
+            End(true);
+        }
+
+        /// <summary>Restores the colour the selection started with and closes.</summary>
+        public void Cancel()
+        {
+            if (_active && !_ending) End(false);
+        }
+
+        private void End(bool applied)
+        {
+            _ending = true;
+            try
+            {
+                _drag?.ReleaseMouseCapture(); _drag = null;
+                Unhook();
+                if (!applied) { Value = _initial; SyncFromValue(true); ShowHex(_initial); }
+                else if (Value != _initial) ColorSettings.AddRecent(HexArgb(Value));
+                Pop.IsOpen = false;
+            }
+            finally { _active = false; _ending = false; if (OpenPicker == this) OpenPicker = null; }
+            SelectionEnded?.Invoke(this, applied);
+        }
+
+        private void Hook()
+        {
+            _owner = Window.GetWindow(this);
+            if (_owner != null)
+            {
+                _owner.AddHandler(PreviewMouseDownEvent, new MouseButtonEventHandler(OnOwnerMouseDown), true);
+                _owner.AddHandler(PreviewMouseWheelEvent, new MouseWheelEventHandler(OnOwnerWheel), true);
+                _owner.AddHandler(PreviewKeyDownEvent, new KeyEventHandler(OnOwnerKey), true);
+                _owner.Closing += OnOwnerClosing;
+                _owner.LocationChanged += OnOwnerMoved;
+                _owner.SizeChanged += OnOwnerResized;
+            }
+            var app = Application.Current;
+            if (app != null && app.Dispatcher.CheckAccess())
+            {
+                _app = app;
+                _app.Deactivated += OnAppDeactivated;
+                _app.Activated += OnAppActivated;
+            }
+        }
+
+        private void Unhook()
+        {
+            _blink?.Stop();
+            PopFrame.SetResourceReference(Border.BorderBrushProperty, "Studio.Border");
+            if (_owner != null)
+            {
+                _owner.RemoveHandler(PreviewMouseDownEvent, new MouseButtonEventHandler(OnOwnerMouseDown));
+                _owner.RemoveHandler(PreviewMouseWheelEvent, new MouseWheelEventHandler(OnOwnerWheel));
+                _owner.RemoveHandler(PreviewKeyDownEvent, new KeyEventHandler(OnOwnerKey));
+                _owner.Closing -= OnOwnerClosing;
+                _owner.LocationChanged -= OnOwnerMoved;
+                _owner.SizeChanged -= OnOwnerResized;
+                _owner = null;
+            }
+            if (_app != null)
+            {
+                _app.Deactivated -= OnAppDeactivated;
+                _app.Activated -= OnAppActivated;
+                _app = null;
+            }
+        }
+
+        // Events of the popup content also travel through the owner window.
+        private bool FromPopup(object source)
+        {
+            for (var d = source as DependencyObject; d != null;
+                 d = (d is Visual ? VisualTreeHelper.GetParent(d) : null) ?? LogicalTreeHelper.GetParent(d))
+                if (d == Pop.Child) return true;
+            return false;
+        }
+
+        private void OnOwnerMouseDown(object sender, MouseButtonEventArgs e) { if (!FromPopup(e.OriginalSource)) { e.Handled = true; Blink(); } }
+        private void OnOwnerWheel(object sender, MouseWheelEventArgs e) { if (!FromPopup(e.OriginalSource)) { e.Handled = true; Blink(); } }
+
+        private void OnOwnerKey(object sender, KeyEventArgs e)
+        {
+            if (e.Key == Key.Enter) { e.Handled = true; if (e.OriginalSource == CancelBtn) Cancel(); else Apply(); }
+            else if (e.Key == Key.Escape) { e.Handled = true; Cancel(); }
+            else if (e.Key == Key.System && e.SystemKey == Key.F4) { }   // Alt+F4 closes the window, which cancels
+            else if (e.Key == Key.Tab) { if (!FromPopup(e.OriginalSource)) { e.Handled = true; HexBox.Focus(); } }
+            else if (e.Key == Key.Space && e.OriginalSource is Button && FromPopup(e.OriginalSource)) { } // presses the focused popup button
+            else if (e.OriginalSource != HexBox) e.Handled = true;
+        }
+
+        private void OnOwnerClosing(object sender, System.ComponentModel.CancelEventArgs e) { Cancel(); }
+        private void OnOwnerMoved(object sender, EventArgs e) { Reposition(); }
+        private void OnOwnerResized(object sender, SizeChangedEventArgs e) { Reposition(); }
+        private void Reposition()
+        {
+            if (!Pop.IsOpen) return;
+            Pop.HorizontalOffset += 1; Pop.HorizontalOffset -= 1;   // a changed offset re-runs PlacePopup
+        }
+
+        private void OnAppDeactivated(object sender, EventArgs e) { _hidden = true; Pop.IsOpen = false; }
+        private void OnAppActivated(object sender, EventArgs e) { if (_hidden) { _hidden = false; Pop.IsOpen = true; } }
+
+        /// <summary>Accent frame for 300 ms, twice; with UI motion off a single highlight.</summary>
+        private void Blink()
+        {
+            _blink?.Stop();
+            int step = 0, last = UiMotion.Enabled ? 3 : 1;
+            PopFrame.SetResourceReference(Border.BorderBrushProperty, "Studio.Accent");
+            _blink = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(300) };
+            _blink.Tick += (s, e) =>
+            {
+                step++;
+                PopFrame.SetResourceReference(Border.BorderBrushProperty, step % 2 == 0 ? "Studio.Accent" : "Studio.Border");
+                if (step >= last) ((DispatcherTimer)s).Stop();
+                else ((DispatcherTimer)s).Interval = TimeSpan.FromMilliseconds(step % 2 == 0 ? 300 : 150);
+            };
+            _blink.Start();
         }
 
         private void OnPopClosed(object sender, EventArgs e)
         {
-            if (_changedSinceOpen || Value != _initial) ColorSettings.AddRecent(HexArgb(Value));
-            _changedSinceOpen = false;
+            // Closed by code other than this control: never leave the window hooked.
+            if (!_hidden && !Pop.IsOpen) Cancel();
         }
+
+        private void OnApplyClick(object sender, RoutedEventArgs e) { Apply(); }
+        private void OnCancelClick(object sender, RoutedEventArgs e) { Cancel(); }
 
         private void OnHexKey(object sender, KeyEventArgs e)
         {
-            if (e.Key == Key.Enter) { ApplyHex(); Pop.IsOpen = false; e.Handled = true; }
-            else if (e.Key == Key.Escape)
-            {
-                Value = _initial; _changedSinceOpen = false; SyncFromValue(true); Pop.IsOpen = false; e.Handled = true;
-            }
+            // Without an owner window there is no hook; same keys on the box itself.
+            if (e.Key == Key.Enter) { Apply(); e.Handled = true; }
+            else if (e.Key == Key.Escape) { Cancel(); e.Handled = true; }
         }
-        // fix74: Esc with focus on the swatch (not inside the popup) closes it; value untouched
+        // fix74: Esc with focus on the swatch (not inside the popup) closes it
         protected override void OnKeyDown(KeyEventArgs e)
         {
-            if (e.Key == Key.Escape && Pop.IsOpen) { Pop.IsOpen = false; e.Handled = true; return; }
+            if (e.Key == Key.Escape && _active) { Cancel(); e.Handled = true; return; }
             base.OnKeyDown(e);
         }
         private void OnHexLost(object sender, RoutedEventArgs e) { ApplyHex(); }
@@ -176,7 +328,7 @@ namespace OpenTurzx.App.Editor.Dialogs
         private void ApplyHex()
         {
             Color c;
-            if (!TryParse(HexBox.Text, out c)) { HexBox.Text = Hex(Value); return; }
+            if (!TryParse(HexBox.Text, out c)) { ShowHex(Value); return; }
             if (c == Value) return;
             double h, s, v;
             ToHsv(c, out h, out s, out v);
@@ -247,9 +399,11 @@ namespace OpenTurzx.App.Editor.Dialogs
         {
             public string Hex { get; private set; }
             public Brush Brush { get; private set; }
+            public Visibility CheckerVisibility { get; private set; } // T1594: hidden behind an opaque colour
             public RecentItem(string hex)
             {
                 Hex = hex; Color c; TryParse(hex, out c); Brush = new SolidColorBrush(c);
+                CheckerVisibility = c.A == 255 ? Visibility.Hidden : Visibility.Visible;
             }
         }
     }

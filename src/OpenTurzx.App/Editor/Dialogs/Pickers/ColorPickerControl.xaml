@@ -20,6 +20,55 @@
             <Setter Property="IsHitTestVisible" Value="False"/>
             <Setter Property="Effect"><Setter.Value><DropShadowEffect ShadowDepth="0" BlurRadius="3" Opacity="0.9"/></Setter.Value></Setter>
         </Style>
+        <!-- user decision 2027-01-01: popup buttons as in picker-apply.png (26 px high, radius 4, min width 56). -->
+        <Style x:Key="PopupButton" TargetType="Button">
+            <Setter Property="Height" Value="26"/><Setter Property="MinWidth" Value="56"/><Setter Property="Padding" Value="14,0"/>
+            <Setter Property="FontFamily" Value="{DynamicResource Studio.UiFont}"/><Setter Property="FontSize" Value="12"/>
+            <Setter Property="Foreground" Value="{DynamicResource Studio.Text}"/><Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Grid x:Name="root">
+                            <!-- Existing theme tokens only: surface, a 4 % light wash and a text-coloured outline. -->
+                            <Border x:Name="bg" CornerRadius="{StaticResource Radius}" Background="{DynamicResource Studio.Surface}"/>
+                            <Border x:Name="wash" CornerRadius="{StaticResource Radius}" Background="{DynamicResource Studio.ButtonWash}"/>
+                            <Border x:Name="line" CornerRadius="{StaticResource Radius}" BorderThickness="1" BorderBrush="{DynamicResource Studio.Text}" Opacity="0.17"/>
+                            <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <DataTrigger Binding="{Binding Source={x:Static SystemParameters.HighContrast}}" Value="True">
+                                <Setter TargetName="line" Property="Opacity" Value="1"/><Setter TargetName="wash" Property="Visibility" Value="Collapsed"/>
+                            </DataTrigger>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="root" Property="Opacity" Value="0.82"/></Trigger>
+                            <Trigger Property="IsPressed" Value="True"><Setter TargetName="root" Property="Opacity" Value="0.62"/></Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="line" Property="BorderBrush" Value="{DynamicResource Studio.Accent}"/><Setter TargetName="line" Property="Opacity" Value="1"/></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="PopupAccentButton" TargetType="Button" BasedOn="{StaticResource PopupButton}">
+            <Setter Property="Foreground" Value="{DynamicResource Studio.ApplyText}"/><Setter Property="Background" Value="{DynamicResource Studio.ApplyBg}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="bd" CornerRadius="{StaticResource Radius}" Background="{TemplateBinding Background}" BorderThickness="1" BorderBrush="{x:Null}" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="bd" Property="Opacity" Value="0.82"/></Trigger>
+                            <Trigger Property="IsPressed" Value="True"><Setter TargetName="bd" Property="Opacity" Value="0.62"/></Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource Studio.ApplyText}"/></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Source={x:Static SystemParameters.HighContrast}}" Value="True">
+                    <Setter Property="Foreground" Value="{DynamicResource Studio.AccentText}"/><Setter Property="Background" Value="{DynamicResource Studio.Accent}"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
         <!-- user decision 2026-12-27: border and corners of InspectorButton, content stretched, focusable (T1109). -->
         <Style x:Key="SwatchButton" TargetType="Button" BasedOn="{StaticResource InspectorButton}">
             <Setter Property="Focusable" Value="True"/>
@@ -49,16 +98,16 @@
     <Grid>
         <Button x:Name="Swatch" Height="32" Click="OnSwatchClick" Style="{StaticResource SwatchButton}">
             <Grid>
-                <Border CornerRadius="3" Margin="3" Background="{StaticResource Checker}"/>
+                <Border CornerRadius="3" Margin="3" x:Name="SwatchChecker" Background="{StaticResource Checker}"/>
                 <Border CornerRadius="3" Margin="3" x:Name="SwatchFill">
                 <TextBlock x:Name="SwatchText" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,10,0" FontFamily="{DynamicResource Studio.UiFont}" FontSize="12"
                            Foreground="{DynamicResource Studio.TextMuted}"/>
                 </Border>
             </Grid>
         </Button>
-        <Popup x:Name="Pop" PlacementTarget="{Binding ElementName=Swatch}" Placement="Custom" StaysOpen="False" AllowsTransparency="True"
+        <Popup x:Name="Pop" PlacementTarget="{Binding ElementName=Swatch}" Placement="Custom" StaysOpen="True" AllowsTransparency="True"
                PopupAnimation="{DynamicResource Motion.Popup}" Closed="OnPopClosed">
-            <Border Margin="6" Padding="12" CornerRadius="8" Background="{DynamicResource Studio.Surface}" BorderBrush="{DynamicResource Studio.Border}" BorderThickness="1">
+            <Border x:Name="PopFrame" KeyboardNavigation.TabNavigation="Cycle" Margin="6" Padding="12" CornerRadius="8" Background="{DynamicResource Studio.Surface}" BorderBrush="{DynamicResource Studio.Border}" BorderThickness="1">
                 <Border.Effect><DropShadowEffect ShadowDepth="2" BlurRadius="10" Opacity="0.45"/></Border.Effect>
                 <StackPanel Width="224">
                     <Grid x:Name="SV" Width="224" Height="150" Cursor="Cross" ClipToBounds="True"><Grid.Background><SolidColorBrush Color="Red"/></Grid.Background>
@@ -85,7 +134,7 @@
                     <Grid Margin="0,12,0,0">
                         <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="8"/><ColumnDefinition/></Grid.ColumnDefinitions>
                         <Grid Width="32" Height="32">
-                            <Border CornerRadius="4" Background="{StaticResource Checker}"/>
+                            <Border x:Name="PreviewChecker" CornerRadius="4" Background="{StaticResource Checker}"/>
                             <Border CornerRadius="4" x:Name="Preview" BorderThickness="1" BorderBrush="{DynamicResource Studio.Border}"/>
                         </Grid>
                         <TextBox Grid.Column="2" x:Name="HexBox" Height="32" FontFamily="{DynamicResource Studio.UiFont}" MaxLength="9" VerticalContentAlignment="Center"
@@ -93,15 +142,19 @@
                     </Grid>
                     <TextBlock Style="{StaticResource FieldLabel}" Margin="0,12,0,4" Text="{l:T edt.pick.color.recent.label}"/>
                     <ItemsControl x:Name="RecentList">
-                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><!-- 8 x 24 px across 224 px: the negative margin drops the gap after the last column. --><UniformGrid Columns="8" Margin="0,0,-4.5714,0"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Button Width="24" Height="24" Margin="0,0,6,6" Padding="0" Click="OnRecentClick" Tag="{Binding Hex}" ToolTip="{Binding Hex}">
-                                    <Grid><Border CornerRadius="3" Margin="2" Background="{StaticResource Checker}"/><Border CornerRadius="3" Margin="2" Background="{Binding Brush}"/></Grid>
+                                <Button Style="{StaticResource SwatchButton}" Width="24" Height="24" HorizontalAlignment="Left" Margin="0,0,0,6" Click="OnRecentClick" Tag="{Binding Hex}" ToolTip="{Binding Hex}">
+                                    <Grid Width="22" Height="22"><Border CornerRadius="3" Margin="2" Visibility="{Binding CheckerVisibility}" Background="{StaticResource Checker}"/><Border CornerRadius="3" Margin="2" Background="{Binding Brush}"/></Grid>
                                 </Button>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,6,0,0">
+                        <Button x:Name="CancelBtn" Style="{StaticResource PopupButton}" Content="{l:T edt.pick.color.cancel}" Click="OnCancelClick"/>
+                        <Button x:Name="ApplyBtn" Style="{StaticResource PopupAccentButton}" Content="{l:T edt.dlg.imgadjust.apply}" Margin="8,0,0,0" Click="OnApplyClick"/>
+                    </StackPanel>
                 </StackPanel>
             </Border>
         </Popup>

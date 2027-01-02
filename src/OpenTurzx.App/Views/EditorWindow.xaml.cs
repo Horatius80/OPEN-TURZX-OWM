@@ -106,6 +106,8 @@ public partial class EditorWindow : Window
         _multiFont = new MultiFontEdit(_vm);
         MultiFont.DataContext = _multiFont;
         MultiFontColour.ValueChanged += OnMultiColourChanged;
+        MultiFontColour.SelectionStarted += (_, _) => _vm.NewFontSession();
+        HookColourPicker(MultiFontColour, () => _vm.MultiFontColor is null);
         MultiFontColourHost.IsKeyboardFocusWithinChanged += (_, e) => { if (!(bool)e.NewValue) _vm.NewFontSession(); };
         LayersList.AllowDrop = true;
         LayersList.PreviewMouseLeftButtonDown += OnLayerDown;
@@ -139,7 +141,7 @@ public partial class EditorWindow : Window
     // T43: Studio dead keys (copy/cut/paste/duplicate, rename, order); never while a text field has focus.
     private void OnEditorPreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
     {
-        if (TextFocused()) return;
+        if (OpenColourPicker is not null || TextFocused()) return;
         var mods = e.KeyboardDevice.Modifiers;
         var ctrl = mods == System.Windows.Input.ModifierKeys.Control;
         var ctrlShift = mods == (System.Windows.Input.ModifierKeys.Control | System.Windows.Input.ModifierKeys.Shift);
@@ -635,6 +637,8 @@ public partial class EditorWindow : Window
 
     private void OnVmAction(string key)
     {
+        // T1598: no file action while a colour is still only a preview; closing cancels the popup itself.
+        if (OpenColourPicker is not null && key.StartsWith("File.", StringComparison.Ordinal)) return;
         switch (key)
         {
             case "Add.Animation.Exists":
@@ -1946,8 +1950,34 @@ public partial class EditorWindow : Window
 
     private const double PropLabelWidth = 100;
 
+    // T1590: the colour popup of this window that is open, if any.
+    private ColorPickerControl? OpenColourPicker =>
+        ColorPickerControl.OpenPicker is { } p && ReferenceEquals(Window.GetWindow(p), this) ? p : null;
+
+    private bool _propsSkipped; // a panel rebuild was held back while a popup was open
+
+    // T1590: one selection in a popup = one undo step; a held-back rebuild runs after it ends.
+    private void HookColourPicker(ColorPickerControl picker, Func<bool>? mixed = null)
+    {
+        System.Windows.Media.Color? start = null; // stays null for mixed values: any applied colour counts
+        picker.SelectionStarted += (_, _) =>
+        {
+            start = mixed?.Invoke() == true ? null : picker.Value;
+            _propsSkipped = false;
+            Doc.History.BeginPreview();
+        };
+        picker.SelectionEnded += (_, applied) =>
+        {
+            if (applied && picker.Value != start) Doc.History.CommitPreview();
+            else Doc.History.CancelPreview();
+            if (_propsSkipped) RefreshAll(); // nothing changed = the panel stays as it is
+        };
+    }
+
     private void RefreshProps()
     {
+        // A rebuild would remove the picker that owns the open popup.
+        if (OpenColourPicker is not null) { _propsSkipped = true; return; }
         RefreshMultiPanel();
         PropsHost.Children.Clear();
         var panel = new PropertyPanelModel(Doc, Doc.Selection.Ids.ToList());
@@ -2038,6 +2068,7 @@ public partial class EditorWindow : Window
                 AutomationProperties.SetAutomationId(picker, "Edt.Prop.font.gradient.to");
                 AutomationProperties.SetName(picker, name.Text);
                 var lastTo = grad.To;
+                HookColourPicker(picker);
                 picker.ValueChanged += (_, _) =>
                 {
                     var hex = ColorPickerControl.Hex(picker.Value);
@@ -2058,6 +2089,7 @@ public partial class EditorWindow : Window
                 AutomationProperties.SetAutomationId(picker, "Edt.Prop." + f.Name);
                 AutomationProperties.SetName(picker, name.Text);
                 var last = f.Value;
+                HookColourPicker(picker, () => f.Mixed);
                 picker.IsKeyboardFocusWithinChanged += (_, e) => { if (!(bool)e.NewValue) panel.EndEditSession(); };
                 picker.ValueChanged += (_, _) =>
                 {
@@ -2065,6 +2097,7 @@ public partial class EditorWindow : Window
                     if (hex == last || !picker.IsLoaded) return;
                     last = hex;
                     panel.SetValue(f.Name, hex);
+                    if (ReferenceEquals(ColorPickerControl.OpenPicker, picker)) RefreshAll(); // live canvas
                 };
                 editor = picker;
                 PadCheckRow(row);
@@ -2307,6 +2340,7 @@ public partial class EditorWindow : Window
             if (ColorPickerControl.TryParse(current, out var c)) picker.Value = c;
             AutomationProperties.SetAutomationId(picker, "Edt.Prop." + key["edt.prop.".Length..]);
             string last = current;
+            HookColourPicker(picker);
             picker.ValueChanged += (_, _) =>
             {
                 var hex = ColorPickerControl.Hex(picker.Value);
@@ -2362,6 +2396,7 @@ public partial class EditorWindow : Window
         AutomationProperties.SetAutomationId(picker, "Edt.Prop.gradient.to");
         AutomationProperties.SetName(picker, label.Text);
         var lastTo = grad.To;
+        HookColourPicker(picker);
         picker.ValueChanged += (_, _) =>
         {
             var hex = ColorPickerControl.Hex(picker.Value);
@@ -3495,7 +3530,8 @@ public partial class EditorWindow : Window
 
     internal void AutosaveTick(bool force = false)
     {
-        if (Document is null) return;
+        // T1597: an unapplied colour never reaches the safety copy, also while its popup is hidden.
+        if (Document is null || Document.History.IsPreviewing) return;
         _autosave.Tick(_recoveryKey, Document, _dirty.IsDirty, force);
         if (_autosave.WriteError is { } error)
         {
@@ -3515,12 +3551,14 @@ public partial class EditorWindow : Window
     public void ForceClose()
     {
         _forceClose = true;
+        OpenColourPicker?.Cancel(); // before the dirty check and the safety copy
         if (Document is not null && _dirty.IsDirty) AutosaveTick(force: true);
         Close();
     }
 
     private void OnClosing(object? sender, System.ComponentModel.CancelEventArgs e)
     {
+        OpenColourPicker?.Cancel(); // before the dirty check
         if (_forceClose || Document is null || !_dirty.IsDirty) return;
         e.Cancel = !ConfirmUnsaved();
     }
@@ -3561,6 +3599,7 @@ public partial class EditorWindow : Window
             FlashWindow();
             return false;
         }
+        OpenColourPicker?.Cancel();
         if (!_dirty.IsDirty)
         {
             Close();
@@ -3586,6 +3625,7 @@ public partial class EditorWindow : Window
     /// <summary>As <see cref="ConfirmUnsaved()"/>; a discard can leave the recovery copies in place.</summary>
     internal bool ConfirmUnsaved(bool keepRecoveryCopies)
     {
+        OpenColourPicker?.Cancel(); // before the dirty check
         if (!_dirty.IsDirty) return true;
         int choice;
         if (UnsavedChoiceOverride is { } ov) choice = ov();

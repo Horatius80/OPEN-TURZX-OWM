@@ -13,6 +13,9 @@
     <SolidColorBrush x:Key="Studio.Error.Fg" Color="#D13438"/>
     <SolidColorBrush x:Key="Studio.Accent" Color="{DynamicResource {x:Static SystemColors.HighlightColorKey}}"/>
     <SolidColorBrush x:Key="Studio.AccentText" Color="{DynamicResource {x:Static SystemColors.HighlightTextColorKey}}"/>
+    <SolidColorBrush x:Key="Studio.ApplyBg" Color="{DynamicResource {x:Static SystemColors.HighlightColorKey}}"/>
+    <SolidColorBrush x:Key="Studio.ApplyText" Color="{DynamicResource {x:Static SystemColors.HighlightTextColorKey}}"/>
+    <SolidColorBrush x:Key="Studio.ButtonWash" Color="Transparent"/>
     <SolidColorBrush x:Key="Studio.Hover" Color="{DynamicResource {x:Static SystemColors.ControlLightColorKey}}"/>
     <SolidColorBrush x:Key="Studio.Pressed" Color="{DynamicResource {x:Static SystemColors.ControlDarkColorKey}}"/>
     <SolidColorBrush x:Key="Studio.Selected" Color="{DynamicResource {x:Static SystemColors.HighlightColorKey}}"/>

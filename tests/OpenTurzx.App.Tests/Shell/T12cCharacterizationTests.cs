@@ -46,7 +46,10 @@ public sealed class NetUnitLivePathValueTests : IDisposable
         var sm = new DeviceSessionManager(rt, _ => null, (_, _) => throw new InvalidOperationException(), new NoSched(), new Clock());
         var devices = new ComposedDevices(rt, sm);
         Assert.Equal(NetUnitMode.Bytes, devices.NetUnitSource());
-        using var ui = new UiSession();
+        // T1599: Show() posts to the Application's thread, so the session must be that thread. An existing settings.json
+        // keeps the first-run import picker from opening there for real.
+        File.WriteAllText(Path.Combine(_dir, "settings.json"), """{"schemaVersion":1}""");
+        using var ui = UiSession.OnApplicationThread();
         ui.Invoke<bool>(() =>
         {
             MainWindowHost host = MainWindowHost.Compose(_dir, "en", noActivate: true, autostart: null, devices: devices, useRealLibrary: false);
@@ -60,6 +63,7 @@ public sealed class NetUnitLivePathValueTests : IDisposable
             Assert.Equal(NetUnitMode.Bits, devices.NetUnitSource());
             settings.NetUnitMode = NetUnitMode.Bytes;
             Assert.Equal(NetUnitMode.Bytes, devices.NetUnitSource());
+            host.Hide(); // the shared session does not hide untracked windows
             return true;
         });
         devices.Dispose();

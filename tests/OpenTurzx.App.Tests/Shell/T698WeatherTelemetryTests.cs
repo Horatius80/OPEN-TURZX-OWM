@@ -46,14 +46,16 @@ public sealed class T698WeatherTelemetryTests : IDisposable
         new(new WeatherSettings(apiKey, "metric", 30, "auto", "short", 50.08, 14.42, "Prague CZ"),
             new PayloadHandler(), new FixedClock(), new NullLog());
 
-    private static void WaitForText(TelemetryEngine engine)
+    // Each key is published on its own. Without an API key weather.temp never gets a value: pass temp: false then.
+    private static void WaitForText(TelemetryEngine engine, bool temp = true)
     {
         engine.SetDemand(new[] { new TelemetryBinding("weather.text"), new TelemetryBinding("weather.temp") });
         var deadline = DateTime.UtcNow.AddSeconds(10);
         do
         {
             engine.Tick();
-            if (engine.Get("weather.text").Status == TelemetryStatus.Ok) return;
+            if (engine.Get("weather.text").Status == TelemetryStatus.Ok
+                && (!temp || engine.Get("weather.temp").Status == TelemetryStatus.Ok)) return;
             Thread.Sleep(100);
         }
         while (DateTime.UtcNow < deadline);
@@ -90,7 +92,7 @@ public sealed class T698WeatherTelemetryTests : IDisposable
     public void Weather_text_is_empty_without_api_key()
     {
         using ComposedDevices devices = ComposeWith(Service(""));
-        WaitForText(devices.Engine!);
+        WaitForText(devices.Engine!, temp: false);
 
         TelemetryReading reading = devices.Engine!.Get("weather.text");
         Assert.Equal(TelemetryStatus.Ok, reading.Status);

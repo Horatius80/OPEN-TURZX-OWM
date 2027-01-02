@@ -35,6 +35,7 @@ public class StudioTokensTests
         "Studio.Accent", "Studio.AccentText", "Studio.Hover", "Studio.Pressed", "Studio.Selected",
         "Studio.LayerSel", "Studio.LayerKey", "Studio.Input", "Studio.CanvasBg", "Studio.CheckerA",
         "Studio.CheckerB", "Studio.ScrollThumb", "Studio.Error.Fg",
+        "Studio.ApplyBg", "Studio.ApplyText", "Studio.ButtonWash",
     };
 
     private static readonly string[] ContrastBackgrounds = { "Studio.Bg", "Studio.Surface" };

@@ -17,6 +17,7 @@ using OpenTurzx.App.Tests.Views;
 using OpenTurzx.App.Views;
 using OpenTurzx.Core.Frames;
 using OpenTurzx.Core.OpenTheme;
+using System.Windows.Threading;
 using OpenTurzx.Core.Telemetry;
 using OpenTurzx.Core.Transports;
 using OpenTurzx.Editor;
@@ -75,8 +76,8 @@ public class EditorCanvasResolutionTests
                 ((IInvokeProvider)new ButtonAutomationPeer(b).GetPattern(PatternInterface.Invoke)!).Invoke();
                 return true;
             });
-            var end = DateTime.UtcNow.AddSeconds(5);
-            while (DateTime.UtcNow < end && Volatile.Read(ref shot) is null) Thread.Sleep(50);
+            // T1599: the peer Invoke only queues the click (Input priority); wait on that dispatcher below it, not on a wall clock.
+            Ui.Invoke(() => { Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.Background); return true; });
             Assert.NotNull(shot);
             return shot!;
         }

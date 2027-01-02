@@ -74,7 +74,8 @@ public sealed class T051WindowLeakTests : IDisposable
         File.WriteAllText(Path.Combine(settings, "settings.json"), """{"schemaVersion":1}""");
 
         using var sampler = new OwnWindowSampler();
-        using (var ui = new UiSession())
+        // T1599: Show() posts to the Application's thread, so the session must be that thread.
+        using (var ui = UiSession.OnApplicationThread())
         {
             var host = MainWindowHost.Compose(settings, "en", noActivate: true, autostart: null, devices: null, useRealLibrary: false);
             var shown = ui.Invoke(() =>
@@ -84,6 +85,7 @@ public sealed class T051WindowLeakTests : IDisposable
             });
             Assert.NotNull(shown);
             Thread.Sleep(200);
+            ui.Invoke(() => { host.Hide(); return 0; }); // the shared session does not hide untracked windows
         }
         Thread.Sleep(100);
         sampler.Stop();

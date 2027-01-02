@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (c) Open-TURZX-OWM contributors
 
+using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Reflection;
@@ -87,16 +88,28 @@ public class MainWindowPageMotionTests
     public void MainWindowPageMotion_on_new_page_fades_to_opaque(int target) => Run(true, w =>
     {
         if (target == 0) Show(w, 2);
-        Show(w, target);
         var page = Page(w, target);
-        Assert.True(page.HasAnimatedProperties);
-        PumpUntil(() => page.Opacity < 1 || !page.HasAnimatedProperties); // the clock applies its from value on its first tick
-        Assert.True(page.Opacity < 1);
-        Assert.Equal(1.0, page.ReadLocalValue(UIElement.OpacityProperty));
-        Assert.True(page.IsHitTestVisible);
-        PumpUntil(() => !page.HasAnimatedProperties);
-        Assert.False(page.HasAnimatedProperties);
-        Assert.Equal(1.0, page.Opacity);
+        var opacity = DependencyPropertyDescriptor.FromProperty(UIElement.OpacityProperty, typeof(UIElement));
+        var fading = new List<double>(); // values under the clock only: ShowPage's own write of 0 does not count
+        EventHandler record = (_, _) => { if (page.HasAnimatedProperties) fading.Add(page.Opacity); };
+        opacity.AddValueChanged(page, record);
+        try
+        {
+            Show(w, target);
+            Assert.True(page.HasAnimatedProperties);
+            // Recorded, not sampled: a held UI thread can end the fade between two polls.
+            PumpUntil(() => fading.Any(v => v < 1) || !page.HasAnimatedProperties); // the clock applies its from value on its first tick
+            Assert.Contains(fading, v => v < 1);
+            Assert.Equal(1.0, page.ReadLocalValue(UIElement.OpacityProperty));
+            Assert.True(page.IsHitTestVisible);
+            PumpUntil(() => !page.HasAnimatedProperties);
+            Assert.False(page.HasAnimatedProperties);
+            Assert.Equal(1.0, page.Opacity);
+        }
+        finally
+        {
+            opacity.RemoveValueChanged(page, record);
+        }
     });
 
     [Fact]

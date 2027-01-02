@@ -23,7 +23,7 @@ namespace OpenTurzx.App.Tests.Views;
 [Collection("Views")]
 public sealed class ChangelogWindowTests
 {
-    private static readonly string[] Versions = { "0.2.0", "0.1.3.1", "0.1.3", "0.1.2", "0.1.1", "0.1.0" };
+    private static readonly string[] Versions = { "0.2.0.1", "0.2.0", "0.1.3.1", "0.1.3", "0.1.2", "0.1.1", "0.1.0" };
 
     private static string RepoDir()
     {

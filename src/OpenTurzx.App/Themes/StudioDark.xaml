@@ -14,6 +14,9 @@
     <SolidColorBrush x:Key="Studio.Accent" Color="#4CC2FF"/>
     <Color x:Key="AccentColor">#4CC2FF</Color>
     <SolidColorBrush x:Key="Studio.AccentText" Color="#003350"/>
+    <SolidColorBrush x:Key="Studio.ApplyBg" Color="#2B5FB0"/>
+    <SolidColorBrush x:Key="Studio.ApplyText" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="Studio.ButtonWash" Color="#0AFFFFFF"/>
     <SolidColorBrush x:Key="Studio.Hover" Color="#383838"/>
     <SolidColorBrush x:Key="Studio.Pressed" Color="#444444"/>
     <SolidColorBrush x:Key="Studio.Selected" Color="#264A63"/>

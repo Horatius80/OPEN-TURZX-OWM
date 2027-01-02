@@ -52,14 +52,15 @@ public sealed class SettingsImportFirstRunHookTests : IDisposable
     // Shows the host, then lets queued dispatcher work (the first-run BeginInvoke) run before reading the counter.
     private int ShowAndCountPickerCalls(CountingPicker picker, string settings)
     {
-        using var ui = new UiSession();
+        // T1599: Show() and the first-run picker run on the Application's thread, so wait on that dispatcher.
+        using var ui = UiSession.OnApplicationThread();
         var host = new MainWindowHost(settings, "en", noActivate: true, deviceSource: new NoDevices());
         InstallPicker(host, picker);
         ui.Invoke(() => { host.Show(); return 0; });
         var sw = Stopwatch.StartNew();
         while (picker.Calls == 0 && sw.ElapsedMilliseconds < 1500)
             ui.Invoke(() => 0);
-        ui.Invoke(() => 0);
+        ui.Invoke(() => { host.Hide(); return 0; }); // the shared session does not hide untracked windows
         return picker.Calls;
     }
 

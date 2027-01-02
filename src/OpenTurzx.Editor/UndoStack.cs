@@ -49,6 +49,54 @@ public sealed class UndoStack(EditorDocument document, IEditorClock clock, long 
 
     private string? _pendingSession;
 
+    // Snapshot taken by BeginPreview; Entry collects every command recorded until commit or cancel.
+    private sealed class Preview
+    {
+        public Entry? Entry { get; set; }
+        public required Entry[] Redo { get; init; }
+        public required object? SavedTop { get; init; }
+        public required bool SavedValid { get; init; }
+        public required string[] Selection { get; init; }
+    }
+
+    private Preview? _preview;
+
+    public bool IsPreviewing => _preview is not null;
+
+    public void BeginPreview() => _preview ??= new Preview
+    {
+        Redo = _redo.ToArray(),
+        SavedTop = _savedTop,
+        SavedValid = _savedValid,
+        Selection = document.Selection.Ids.ToArray(),
+    };
+
+    // The preview entry is already on the undo stack (and redo already cleared by Record).
+    public void CommitPreview() => _preview = null;
+
+    public void CancelPreview()
+    {
+        if (_preview is not { } p)
+        {
+            return;
+        }
+        _preview = null;
+        if (p.Entry is not null)
+        {
+            _undo.Remove(p.Entry);
+            _bytes -= p.Entry.Bytes;
+            for (int i = p.Entry.Commands.Count - 1; i >= 0; i--)
+            {
+                p.Entry.Commands[i].Undo(document);
+            }
+        }
+        _redo.Clear();
+        _redo.AddRange(p.Redo);
+        _savedTop = p.SavedTop;
+        _savedValid = p.SavedValid;
+        document.Selection.SetIds(p.Selection.Where(id => document.Find(id) is not null));
+    }
+
     // S15 P7-P9: the next recorded command belongs to this edit session; it merges into the previous entry of the same session key regardless of time.
     public void BeginEditSession(string key) => _pendingSession = key;
 
@@ -70,6 +118,11 @@ public sealed class UndoStack(EditorDocument document, IEditorClock clock, long 
         Entry? top = _undo.Count > 0 ? _undo[^1] : null;
         string? session = _pendingSession;
         _pendingSession = null;
+        if (_preview is not null)
+        {
+            RecordPreview(_preview, command, selectionBefore, now);
+            return;
+        }
         bool sessionMerge = session is not null && top?.SessionKey == session && command.MergeKey is not null && top.MergeKey == command.MergeKey;
         if (top is not null && !ReferenceEquals(top, _savedTop) && command.MergeKey is not null && top.MergeKey == command.MergeKey
             && (sessionMerge || now - top.LastTime < MergeWindow))
@@ -107,9 +160,24 @@ public sealed class UndoStack(EditorDocument document, IEditorClock clock, long 
         }
     }
 
+    // One entry per preview; no merge key, so nothing merges into it later. The memory guard waits for the next normal command.
+    private void RecordPreview(Preview preview, IEditorCommand command, string[] selectionBefore, DateTimeOffset now)
+    {
+        if (preview.Entry is null)
+        {
+            preview.Entry = new Entry { SelectionBefore = selectionBefore };
+            _undo.Add(preview.Entry);
+        }
+        preview.Entry.Commands.Add(command);
+        preview.Entry.LastTime = now;
+        preview.Entry.Bytes += command.EstimatedBytes;
+        preview.Entry.SelectionAfter = document.Selection.Ids.ToArray();
+        _bytes += command.EstimatedBytes;
+    }
+
     public bool Undo()
     {
-        if (_undo.Count == 0)
+        if (IsPreviewing || _undo.Count == 0)
         {
             return false;
         }
@@ -127,7 +195,7 @@ public sealed class UndoStack(EditorDocument document, IEditorClock clock, long 
 
     public bool Redo()
     {
-        if (_redo.Count == 0)
+        if (IsPreviewing || _redo.Count == 0)
         {
             return false;
         }
