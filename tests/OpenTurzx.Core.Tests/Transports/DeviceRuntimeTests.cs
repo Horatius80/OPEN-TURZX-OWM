@@ -1442,6 +1442,8 @@ public class DeviceRuntimeTests
         FakeLink link = links.First("addr-open");
 
         Task release = Task.Run(() => rt.ReleaseAsync(false, CancellationToken.None));
+        // T1619: on a loaded pool the release starts late; open only after it has taken the slots.
+        Assert.True(SpinWait.SpinUntil(() => rt.Devices.Count == 0, StepMs));
         bool early = Done(release, UiLimitMs);
         int closesWhileOpening = Closes(link);
         open.Release();
@@ -1492,6 +1494,8 @@ public class DeviceRuntimeTests
         Assert.True(open.Entered.Wait(StepMs));
 
         Task release = Task.Run(() => rt.ReleaseAsync(true, CancellationToken.None));
+        // T1619: on a loaded pool the release starts late; open only after it has taken the slots.
+        Assert.True(SpinWait.SpinUntil(() => rt.Devices.Count == 0, StepMs));
         bool early = Done(release, UiLimitMs);
         open.Release();
 

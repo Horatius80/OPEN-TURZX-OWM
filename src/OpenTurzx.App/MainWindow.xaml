@@ -21,6 +21,7 @@
         <BooleanToVisibilityConverter x:Key="BoolToVis"/>
         <local:KeyTextConverter x:Key="KeyText"/>
         <!-- T661: the loading box blocks the mouse only; this takes covered content out of keyboard reach. -->
+        <ControlTemplate x:Key="FooterBar" TargetType="Label"><Border Background="{TemplateBinding BorderBrush}"><Grid><Rectangle Width="3" HorizontalAlignment="Left" Fill="{TemplateBinding Background}"/><ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"/></Grid></Border></ControlTemplate>
         <Style x:Key="LoadingGate" TargetType="FrameworkElement"><Style.Triggers><DataTrigger Binding="{Binding IsLoading}" Value="True"><Setter Property="IsEnabled" Value="False"/></DataTrigger></Style.Triggers></Style>
         <Style x:Key="NavButton" TargetType="Button">
             <Setter Property="Margin" Value="8,8,8,0"/>
@@ -215,37 +216,6 @@
             <Button x:Name="MinButton" Style="{StaticResource ChromeButton}" FontSize="20" Padding="0,15,0,0" Click="OnWinMinimize" AutomationProperties.AutomationId="Win.Minimize"/>
             <Button x:Name="CloseButton" Style="{StaticResource ChromeButton}" FontSize="27" Click="OnWinClose" AutomationProperties.AutomationId="Win.Close"/>
         </StackPanel></Border>
-        <StackPanel Grid.Row="1" Grid.Column="1" Style="{StaticResource LoadingGate}">
-        <Border Margin="0,0,0,2" Padding="8,4" Background="{DynamicResource Tok.Surface.Card}" Visibility="{Binding HasAutoImportHint, Converter={StaticResource BoolToVis}}" AutomationProperties.AutomationId="Shell.AutoImportHint" AutomationProperties.Name="{Binding AutoImportHint}" AutomationProperties.LiveSetting="Polite">
-            <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" FontSize="{DynamicResource Metric.Type.Caption}" Foreground="{DynamicResource Tok.Text.Secondary}" Text="{Binding AutoImportHint}"/>
-                <Button Grid.Column="1" Padding="8,2" Click="OnAutoImportHintDismiss" Content="{Binding [shell.autoimport.dismiss]}" AutomationProperties.AutomationId="Shell.AutoImportHint.Dismiss" AutomationProperties.Name="{Binding [shell.autoimport.dismiss]}"/>
-            </Grid>
-        </Border>
-        <ItemsControl Focusable="False" ItemsSource="{Binding BannerItems}">
-            <ItemsControl.ItemTemplate>
-                <DataTemplate>
-                    <Label Loaded="OnBannerLoaded" Foreground="{DynamicResource Tok.Text.Primary}" Padding="8" Margin="0,0,0,2" HorizontalContentAlignment="Stretch"
-                            AutomationProperties.AutomationId="{Binding BannerId}"
-                            AutomationProperties.Name="{Binding Text}"
-                            AutomationProperties.LiveSetting="Assertive">
-                        <Label.Template><ControlTemplate TargetType="Label"><Border Background="{TemplateBinding BorderBrush}"><Grid><Rectangle Width="3" HorizontalAlignment="Left" Fill="{TemplateBinding Background}"/><ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"/></Grid></Border></ControlTemplate></Label.Template>
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Text="{Binding Text}" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                            <Button Grid.Column="1" Padding="10,4" Click="OnBannerDismiss"
-                                    Content="{Binding DataContext.BannerDismissText, RelativeSource={RelativeSource AncestorType=Window}}"
-                                    AutomationProperties.Name="{Binding DataContext.BannerDismissText, RelativeSource={RelativeSource AncestorType=Window}}"
-                                    AutomationProperties.AutomationId="{Binding DismissId}"/>
-                        </Grid>
-                    </Label>
-                </DataTemplate>
-            </ItemsControl.ItemTemplate>
-        </ItemsControl>
-        </StackPanel>
         <Grid Grid.Row="2" Grid.Column="1" Style="{StaticResource LoadingGate}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
@@ -400,5 +370,56 @@
                 </StackPanel>
             </Border>
         </Border>
+        <!-- T1609: every window message, one at a time, in a bar over the bottom of the right column. The text is centred
+             on the bar: the empty first column is as wide as the button column. -->
+        <StackPanel Grid.Row="2" Grid.Column="1" VerticalAlignment="Bottom" Panel.ZIndex="20" Style="{StaticResource LoadingGate}" SizeChanged="OnFooterSizeChanged">
+            <Label Template="{StaticResource FooterBar}" Background="{DynamicResource Tok.Warn}" BorderBrush="{DynamicResource Tok.Warn.Bg}" Foreground="{DynamicResource Tok.Text.Primary}" Padding="8" Margin="0,0,0,2" HorizontalContentAlignment="Stretch"
+                    Visibility="{Binding HasAutoImportHint, Converter={StaticResource BoolToVis}}"
+                    AutomationProperties.AutomationId="Shell.AutoImportHint" AutomationProperties.Name="{Binding AutoImportHint}" AutomationProperties.LiveSetting="Polite">
+                <Grid Grid.IsSharedSizeScope="True">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" SharedSizeGroup="FooterSide"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto" SharedSizeGroup="FooterSide"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="1" Margin="8,-4" HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" FontSize="14" Text="{Binding AutoImportHint}"/>
+                    <Button Grid.Column="2" Padding="10,4" Click="OnAutoImportHintDismiss" Content="{Binding [shell.autoimport.dismiss]}" AutomationProperties.AutomationId="Shell.AutoImportHint.Dismiss" AutomationProperties.Name="{Binding [shell.autoimport.dismiss]}"/>
+                </Grid>
+            </Label>
+            <ItemsControl Focusable="False" ItemsSource="{Binding BannerItems}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Label Loaded="OnBannerLoaded" Template="{StaticResource FooterBar}" Foreground="{DynamicResource Tok.Text.Primary}" Padding="8" Margin="0,0,0,2" HorizontalContentAlignment="Stretch"
+                                AutomationProperties.AutomationId="{Binding BannerId}"
+                                AutomationProperties.Name="{Binding Text}"
+                                AutomationProperties.LiveSetting="Assertive">
+                            <Grid Grid.IsSharedSizeScope="True">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" SharedSizeGroup="FooterSide"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto" SharedSizeGroup="FooterSide"/>
+                    </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="1" Margin="8,-4" HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" FontSize="14" Text="{Binding Text}">
+                                    <TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers><DataTrigger Binding="{Binding IsLink}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></TextBlock.Style>
+                                </TextBlock>
+                                <!-- T1610: the new version text is a link that opens the update window. -->
+                                <Button Grid.Column="1" Margin="8,-4" HorizontalAlignment="Center" VerticalAlignment="Center" Cursor="Hand" Click="OnBannerOpen"
+                                        AutomationProperties.AutomationId="{Binding OpenId}" AutomationProperties.Name="{Binding Text}">
+                                    <Button.Style><Style TargetType="Button">
+                                        <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button"><Border Background="{DynamicResource S18.Br.Clear}"><ContentPresenter/></Border></ControlTemplate></Setter.Value></Setter>
+                                        <Style.Triggers><DataTrigger Binding="{Binding IsLink}" Value="False"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers>
+                                    </Style></Button.Style>
+                                    <TextBlock TextAlignment="Center" TextWrapping="Wrap" TextDecorations="Underline" FontSize="14" Foreground="{DynamicResource Tok.Text.Primary}" Text="{Binding Text}"/>
+                                </Button>
+                                <Button Grid.Column="2" Padding="10,4" Click="OnBannerDismiss"
+                                        Content="{Binding DataContext.BannerDismissText, RelativeSource={RelativeSource AncestorType=Window}}"
+                                        AutomationProperties.Name="{Binding DataContext.BannerDismissText, RelativeSource={RelativeSource AncestorType=Window}}"
+                                        AutomationProperties.AutomationId="{Binding DismissId}"/>
+                            </Grid>
+                        </Label>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
     </Grid>
 </Window>

@@ -21,15 +21,13 @@ namespace OpenTurzx.App.Tests.Views;
 // S27 items 4 and 5 (RED). Spec docs/specs/S27-look-picks.md items 4 and 5.
 // Item 4: Settings Model CPU/GPU/RAM TextBoxes vertically centred (|dy| <= 1.5) against their Auto checkbox+caption stack.
 //         Stack layout unchanged: checkbox glyph above its caption.
-// Item 5: red restart note (Set.RestartNote) renders on ONE line in every lang pack, FontSize >= 12, text fully visible.
+// Item 5 (T1615): the restart note is removed; no lang pack may show it.
 // Light theme, Settings page 1140x800. Tier-1 per R1: UiSession.ShowOffscreen, read through the WPF visual tree.
 // Navigation via UIA Invoke (UiNavigation). No OS input emulation.
 [Collection("Views")]
 public class S27SettingsLayoutTests
 {
     private const double CentreToleranceDp = 1.5;
-    private const double OneLineSlackDp = 2.0;
-    private const double MinFontSizeDp = 12.0;
 
     public static IEnumerable<object[]> LangPacks() =>
         Directory.GetFiles(LangDir(), "*.json")
@@ -42,39 +40,20 @@ public class S27SettingsLayoutTests
 
     [Theory]
     [MemberData(nameof(LangPacks))]
-    public void S27_Item5_RestartNote_OneLine_EveryLangPack(string lang)
+    public void S27_Item5_NoRestartNote_EveryLangPack(string lang)
     {
         using var ui = new UiSession();
         var window = ShowSettings(ui, lang);
+        var text = CreateLocalization(lang).Get("set.restartnote");
 
-        var m = ui.Invoke(() =>
+        ui.Invoke(() =>
         {
             var page = FindFirst<SettingsView>(window);
             Assert.True(page is not null, "SettingsView must be present after Nav.Settings.");
-            var note = FindById<TextBlock>(page!, "Set.RestartNote");
-            Assert.True(note is not null, "TextBlock Set.RestartNote must exist.");
-            Assert.True(!string.IsNullOrWhiteSpace(note!.Text) && !note.Text.Contains("set.restartnote", StringComparison.Ordinal),
-                $"[{lang}] restart note must be bound to a localized value, got '{note.Text}'.");
-
-            // Single-line reference: same font, no wrapping, unbounded measure.
-            var oneLine = new TextBlock
-            {
-                Text = note.Text, FontFamily = note.FontFamily, FontSize = note.FontSize,
-                FontWeight = note.FontWeight, FontStyle = note.FontStyle, FontStretch = note.FontStretch,
-                TextWrapping = TextWrapping.NoWrap,
-            };
-            oneLine.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
-            return (Text: note.Text, FontSize: note.FontSize, ActualH: note.ActualHeight, OneLineH: oneLine.DesiredSize.Height,
-                ActualW: note.ActualWidth, TextW: oneLine.DesiredSize.Width, Trimming: note.TextTrimming);
+            Assert.True(FindById<FrameworkElement>(page!, "Set.RestartNote") is null, $"[{lang}] Set.RestartNote must not exist.");
+            Assert.DoesNotContain(Descendants(page!).OfType<TextBlock>(),
+                t => t.Text == text || t.Text.Contains("set.restartnote", StringComparison.Ordinal));
         });
-
-        Assert.True(m.FontSize >= MinFontSizeDp, $"[{lang}] restart note FontSize must be >= {MinFontSizeDp}, got {m.FontSize}.");
-        Assert.True(m.ActualH <= m.OneLineH + OneLineSlackDp,
-            $"[{lang}] restart note must render on one line: actualH={m.ActualH:F1} oneLineH={m.OneLineH:F1} (+{OneLineSlackDp}).");
-        Assert.True(m.TextW <= m.ActualW,
-            $"[{lang}] restart note text must fit without wrap/ellipsis: textW={m.TextW:F1} availW={m.ActualW:F1}.");
-        Assert.True(m.Trimming == TextTrimming.None,
-            $"[{lang}] restart note must not use TextTrimming ellipsis, got {m.Trimming}.");
     }
 
     // ---- helpers ----

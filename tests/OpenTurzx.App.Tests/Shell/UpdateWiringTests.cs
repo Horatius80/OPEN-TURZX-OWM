@@ -10,8 +10,10 @@ using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Media;
 using OpenTurzx.App.Dialogs;
 using OpenTurzx.App.Shell;
 using OpenTurzx.App.Tests.Views;
@@ -50,20 +52,21 @@ public sealed class UpdateWiringTests : IDisposable
             var handler = new ReleaseHandler("v99.0.1");
             var rail = Compose(host, handler);
 
-            Assert.Equal(Visibility.Visible, Named(rail, "UpdateOpen").Visibility);
-            Assert.Equal("Version 99.0.1 is available", ((TextBlock)Named(rail, "UpdateOpen").Content).Text);
+            var link = (Button)Bar(host, Open)!;
+            Assert.NotNull(link);
+            Assert.Equal("Version 99.0.1 is available", ((TextBlock)link.Content).Text);
             Assert.Equal(0, handler.Requests);
-            Click(Named(rail, "UpdateOpen"));
+            Click(link);
             Assert.Equal(1, opens);
             return true;
         });
     }
 
     [Theory]
-    [InlineData("v99.0.1", null, Visibility.Visible)]
-    [InlineData("v0.0.1", "You have the latest version.", Visibility.Hidden)]
-    [InlineData(null, "Update check failed.", Visibility.Hidden)]
-    public void IconClick_WithChecksOff_MakesOneRequest_AndShowsTheAnswer(string? tag, string? answer, Visibility link)
+    [InlineData("v99.0.1", null, null, true)]
+    [InlineData("v0.0.1", "Banner.CheckLatest", "You have the latest version.", false)]
+    [InlineData(null, "Banner.CheckFailed", "Update check failed.", false)]
+    public void IconClick_WithChecksOff_MakesOneRequest_AndShowsTheAnswer(string? tag, string? answerId, string? answer, bool link)
     {
         using var ui = UiSession.OnApplicationThread();
         var host = new MainWindowHost(_dir, "en", noActivate: true);
@@ -83,13 +86,16 @@ public sealed class UpdateWiringTests : IDisposable
         ui.Invoke(() =>
         {
             Assert.Equal(1, handler.Requests);
-            Assert.Equal(link, Named(rail!, "UpdateOpen").Visibility);
+            Assert.Equal(link, Bar(host, Open) is not null);
             var model = ((MainWindow)Field(host, "_window")!).DataContext;
             var banners = ((BannerViewModel)model.GetType().GetProperty("Banners")!.GetValue(model)!).Banners;
             Assert.Empty(banners);
-            var status = (TextBlock)rail!.FindName("UpdateStatus");
-            Assert.Equal(answer is null ? Visibility.Hidden : Visibility.Visible, status.Visibility);
-            if (answer is not null) Assert.Equal(answer, status.Text);
+            foreach (var id in new[] { "Banner.CheckLatest", "Banner.CheckFailed" })
+            {
+                var status = Bar(host, id);
+                Assert.Equal(id == answerId, status is not null);
+                if (status is not null) Assert.Equal(answer, AutomationProperties.GetName(status));
+            }
             return true;
         });
     }
@@ -122,14 +128,13 @@ public sealed class UpdateWiringTests : IDisposable
             var restored = new List<Window>();
             host.ActivateWindow = activated.Add;
             host.RestoreWindowNoActivate = restored.Add;
-            RailView? rail = null;
             var handler = new ReleaseHandler("v99.0.1");
 
             ui.Invoke(() =>
             {
-                rail = Compose(host, handler);
+                Compose(host, handler);
                 Assert.Empty(OpenUpdateWindows());
-                Click(Named(rail, "UpdateOpen"));
+                Click((Button)Bar(host, Open)!);
                 return true;
             });
             ui.Invoke(() => true); // let the continuation of the check run
@@ -142,7 +147,7 @@ public sealed class UpdateWiringTests : IDisposable
                 Assert.Equal(1, handler.Requests);
 
                 window.WindowState = WindowState.Minimized;
-                Click(Named(rail!, "UpdateOpen"));
+                Click((Button)Bar(host, Open)!);
                 Assert.Same(window, Assert.Single(OpenUpdateWindows()));
                 Assert.Same(window, Assert.Single(restored));
                 Assert.Empty(activated);
@@ -151,7 +156,7 @@ public sealed class UpdateWiringTests : IDisposable
                 Assert.Equal(Visibility.Visible, skip.Visibility);
                 Click(skip);
                 Assert.Empty(OpenUpdateWindows());
-                Assert.Equal(Visibility.Hidden, Named(rail!, "UpdateOpen").Visibility);
+                Assert.Null(Bar(host, Open));
                 return true;
             });
         }
@@ -186,6 +191,27 @@ public sealed class UpdateWiringTests : IDisposable
         target.GetType().GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(target);
 
     private static Button Named(RailView rail, string name) => (Button)rail.FindName(name);
+
+    private const string Open = "Banner.NewVersion.Open";
+
+    // The visible element of the footer bar with this id, or null.
+    private static FrameworkElement? Bar(MainWindowHost host, string id)
+    {
+        var window = (MainWindow)Field(host, "_window")!;
+        window.UpdateLayout();
+        return Descendants(window).OfType<FrameworkElement>()
+            .SingleOrDefault(e => e.IsVisible && AutomationProperties.GetAutomationId(e) == id);
+    }
+
+    private static IEnumerable<DependencyObject> Descendants(DependencyObject root)
+    {
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+        {
+            var child = VisualTreeHelper.GetChild(root, i);
+            yield return child;
+            foreach (var inner in Descendants(child)) yield return inner;
+        }
+    }
 
     private static void Click(Button button) => button.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
 

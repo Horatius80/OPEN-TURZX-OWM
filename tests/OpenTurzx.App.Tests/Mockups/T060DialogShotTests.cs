@@ -79,7 +79,7 @@ public class T060DialogShotTests
             var content = (FrameworkElement)w.Content;
             foreach (var tb in All<TextBlock>(w))
             {
-                if (tb.Visibility != Visibility.Visible || string.IsNullOrEmpty(tb.Text)) continue;
+                if (!tb.IsVisible || string.IsNullOrEmpty(tb.Text)) continue;
                 if (tb.Text.StartsWith("[!", StringComparison.Ordinal)) bad.Add("missing-key:" + tb.Text);
                 if (tb.TextTrimming != TextTrimming.None && tb.DesiredSize.Width > tb.ActualWidth + 0.5) bad.Add("trimmed-w:" + tb.Text[..Math.Min(20, tb.Text.Length)]);
                 var r = tb.TransformToAncestor(content).TransformBounds(new Rect(0, 0, tb.ActualWidth, tb.ActualHeight));
@@ -90,7 +90,7 @@ public class T060DialogShotTests
             }
             foreach (var b in All<Button>(w))
             {
-                if (b.Visibility != Visibility.Visible) continue;
+                if (!b.IsVisible) continue;
                 var r = b.TransformToAncestor(content).TransformBounds(new Rect(0, 0, b.ActualWidth, b.ActualHeight));
                 lines.Add($"button '{(b.Content?.ToString() ?? "")[..Math.Min(20, (b.Content?.ToString() ?? "").Length)]}' x={r.X:0}..{r.Right:0} y={r.Y:0}..{r.Bottom:0} w={r.Width:0} h={r.Height:0} fill={Hex(b.Background)}");
             }
@@ -174,7 +174,12 @@ public class T060DialogShotTests
     [InlineData(ThemeMode.Dark, "dark")]
     [InlineData(ThemeMode.Light, "light")]
     public void ChangelogHistory(ThemeMode m, string n) => InCzech(() => ShotWindow(
-        () => new ChangelogWindow(), m, $"T1579-changelog-window-{n}.png", null, scrolls: true));
+        () =>
+        {
+            var w = new AboutWindow { DataContext = new InfoLoc() };
+            w.ShowHistory();
+            return w;
+        }, m, $"T1579-changelog-window-{n}.png", null, scrolls: true));
 
     [Theory]
     [InlineData(ThemeMode.Dark, "dark")]

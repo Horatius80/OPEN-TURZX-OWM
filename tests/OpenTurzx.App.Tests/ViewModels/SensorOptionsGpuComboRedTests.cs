@@ -61,13 +61,13 @@ public class SensorOptionsGpuComboRedTests
         var result = vm.TrySet("Set.Sensors.Gpu", entries[0]);
         Assert.True(result.Accepted);
         await vm.FlushAsync();
-        Assert.NotEqual(entries[0], s.Read("telemetry.sensor.gpu")); // restart key: staged until Save
+        Assert.Equal(entries[0], s.Read("telemetry.sensor.gpu")); // stored at once, like the other sensor combos
 
         vm.SaveCommand.Execute(null);
-        for (var i = 0; i < 200 && restarter.Calls == 0; i++) await Task.Delay(10);
         await vm.FlushAsync();
 
-        Assert.Equal(1, restarter.Calls);
+        Assert.Empty(dlg.Requests);
+        Assert.Equal(0, restarter.Calls);
         Assert.Equal(entries[0], s.Read("telemetry.sensor.gpu"));
         var selection = new AppGpuSelection(new FakeGpuAdapters(Intel, Nvidia), () => s.Read("telemetry.sensor.gpu"));
         Assert.Equal<int?>(0, selection.SelectedIndex);

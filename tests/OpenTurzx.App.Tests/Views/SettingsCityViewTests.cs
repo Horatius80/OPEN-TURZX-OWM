@@ -283,19 +283,17 @@ public class SettingsCityViewTests
             var warn = NoKey(r);
             Assert.True(warn.IsVisible);
             var w = RectOf(r, warn);
-            var note = RectOf(r, Need<TextBlock>(r, "Set.RestartNote"));
-            Assert.True(w.Bottom <= note.Top + 0.5, $"warning bottom {w.Bottom} over note top {note.Top}");
+            AssertNoRestartNote(r);
             foreach (var id in new[] { "Set.Save", "Set.DownloadLog" })
             {
                 var button = RectOf(r, Need<Button>(r, id));
                 Assert.True(w.Top >= button.Bottom - 0.5, $"warning top {w.Top} over {id} bottom {button.Bottom}");
             }
-            // user decision 2026-12-25: the notices are centred together in the gray bottom band
+            // user decision 2026-12-25: the notice is centred in the gray bottom band
             var (band, canvas) = Band(r);
-            foreach (var n in new[] { w, note })
-                Assert.True(n.Top >= band.Top - 0.5 && n.Bottom <= band.Bottom + 0.5, $"notice {n} outside band {band}");
+            Assert.True(w.Top >= band.Top - 0.5 && w.Bottom <= band.Bottom + 0.5, $"notice {w} outside band {band}");
             var above = w.Top - band.Top;
-            var below = band.Bottom - note.Bottom;
+            var below = band.Bottom - w.Bottom;
             Assert.True(Math.Abs(above - below) <= 1, $"band {band}: gap above {above} != gap below {below}");
             return canvas;
         });
@@ -309,16 +307,18 @@ public class SettingsCityViewTests
         r.Ui.Invoke(() =>
         {
             Assert.Equal(Visibility.Collapsed, NoKey(r).Visibility);
-            // user decision 2026-12-25: alone, the restart note is centred in the band (replaces "note does not move")
-            var (band, canvas) = Band(r);
-            var note = RectOf(r, Need<TextBlock>(r, "Set.RestartNote"));
-            var above = note.Top - band.Top;
-            var below = band.Bottom - note.Bottom;
-            Assert.True(Math.Abs(above - below) <= 1, $"band {band}: note gap above {above} != gap below {below}");
+            var (_, canvas) = Band(r);
+            AssertNoRestartNote(r);
             Assert.Equal(missing, canvas); // nothing above the band moves
             return true;
         });
     }
+
+    // UI thread only. T1615: the page carries no restart note.
+    private static void AssertNoRestartNote(Rig r) =>
+        Assert.DoesNotContain(Walk(r.Win).OfType<FrameworkElement>(),
+            e => System.Windows.Automation.AutomationProperties.GetAutomationId(e) == "Set.RestartNote"
+                || e is TextBlock t && t.Text.Contains("set.restartnote", StringComparison.Ordinal));
 
     // UI thread only. Gray band = from the bottom of the white canvas to the bottom of the page.
     private static (Rect Band, Rect Canvas) Band(Rig r)

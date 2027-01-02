@@ -359,16 +359,6 @@ public partial class SettingsView : UserControl
                     inner.ToolTip = inner.Text;
                 }
             }
-            else if (id == "Set.RestartNote" && fe is TextBlock note)
-            {
-                var w = note.Width;
-                note.Width = double.NaN;
-                note.TextWrapping = TextWrapping.NoWrap;
-                note.Measure(inf);
-                var wide = note.DesiredSize.Width > w;
-                note.Width = w;
-                note.TextWrapping = wide ? TextWrapping.Wrap : TextWrapping.NoWrap;
-            }
         }
     }
 

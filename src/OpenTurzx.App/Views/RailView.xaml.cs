@@ -46,7 +46,7 @@ public partial class RailView : UserControl
         // x:Name doubles as UIA AutomationId when none is set: drop names that are not registered ids (fields stay assigned).
         foreach (var named in new FrameworkElement[]
         {
-            RailRoot, NavPanel, Created, UpdateLayer, UpdateText, UpdateStatus, UpdateIcon, LblInfo, IcoSettings, LblSettings, IcoSysInfo, LblSysInfo, BrandOpen, BrandOwm,
+            RailRoot, NavPanel, Created, UpdateLayer, UpdateIcon, LblInfo, IcoSettings, LblSettings, IcoSysInfo, LblSysInfo, BrandOpen, BrandOwm,
         })
         {
             named.ClearValue(FrameworkElement.NameProperty);
@@ -62,54 +62,6 @@ public partial class RailView : UserControl
     // Raised when the refresh icon beside the version is clicked.
     public event EventHandler? UpdateCheckRequested;
 
-    // Raised when the new version link is clicked.
-    public event EventHandler? UpdateOpenRequested;
-
-    private string? _available;
-
-    // Lang key of the answer to a manual check, until it is closed or a newer version is known.
-    private string? _answer;
-
-    // Shows the link for a newer version; null or empty brings the refresh icon back.
-    public void SetAvailableVersion(string? version)
-    {
-        _available = string.IsNullOrWhiteSpace(version) ? null : version;
-        if (_available is not null) _answer = null;
-        ShowUpdateState();
-    }
-
-    // Shows the answer of a manual check in place of the refresh icon; a newer version wins over it.
-    public void ShowCheckAnswer(string key)
-    {
-        if (_available is not null) return;
-        _answer = key;
-        ShowUpdateState();
-    }
-
-    private void ShowUpdateState()
-    {
-        var found = _available is not null;
-        var text = found ? T("update.available.link", "Version {version} is available").Replace("{version}", _available, StringComparison.Ordinal) : string.Empty;
-        UpdateText.Text = text;
-        AutomationProperties.SetName(UpdateOpen, text);
-        UpdateOpen.Visibility = found ? Visibility.Visible : Visibility.Hidden;
-        var answered = _answer is not null;
-        UpdateStatus.Text = _answer switch
-        {
-            "banner.update.latest" => T(_answer, "You have the latest version."),
-            null => string.Empty,
-            _ => T(_answer, "Update check failed."),
-        };
-        UpdateStatus.Visibility = answered ? Visibility.Visible : Visibility.Hidden;
-        UpdateDismiss.Visibility = answered ? Visibility.Visible : Visibility.Collapsed;
-        var close = T("common.close.btn", "Close");
-        AutomationProperties.SetName(UpdateDismiss, close);
-        UpdateDismiss.ToolTip = close;
-        UpdateCheck.Visibility = found || answered ? Visibility.Collapsed : Visibility.Visible;
-        Credits.Margin = new Thickness(0, found || answered ? 12 : 3, 0, 0);
-        Created.Margin = new Thickness(0, 0, 0, found || answered ? 15 : 24);
-    }
-
     private void PlaceUpdateIcon()
     {
         if (!Version.IsArrangeValid || Version.ActualWidth <= 0 || !UpdateLayer.IsAncestorOf(UpdateCheck) || !RailRoot.IsAncestorOf(Version)) return;
@@ -120,29 +72,9 @@ public partial class RailView : UserControl
         var top = Math.Round(origin.Y + (Version.ActualHeight / 2) - 11);
         if (Canvas.GetLeft(UpdateCheck) != left) Canvas.SetLeft(UpdateCheck, left);
         if (Canvas.GetTop(UpdateCheck) != top) Canvas.SetTop(UpdateCheck, top);
-        PlaceDismiss();
-    }
-
-    private void PlaceDismiss()
-    {
-        if (_answer is null || !UpdateStatus.IsArrangeValid || UpdateStatus.ActualWidth <= 0 || !RailRoot.IsAncestorOf(UpdateStatus)) return;
-        var origin = UpdateStatus.TransformToVisual(UpdateLayer).Transform(default);
-        // The 8 px mark sits in the middle of its 20 px button: 6 px after the text, level with the capitals.
-        var left = Math.Round(origin.X + UpdateStatus.ActualWidth);
-        var top = Math.Round(origin.Y + (UpdateStatus.ActualHeight / 2) - 9.3);
-        if (Canvas.GetLeft(UpdateDismiss) != left) Canvas.SetLeft(UpdateDismiss, left);
-        if (Canvas.GetTop(UpdateDismiss) != top) Canvas.SetTop(UpdateDismiss, top);
-    }
-
-    private void OnUpdateDismissClick(object sender, RoutedEventArgs e)
-    {
-        _answer = null;
-        ShowUpdateState();
     }
 
     private void OnUpdateCheckClick(object sender, RoutedEventArgs e) => UpdateCheckRequested?.Invoke(this, EventArgs.Empty);
-
-    private void OnUpdateOpenClick(object sender, RoutedEventArgs e) => UpdateOpenRequested?.Invoke(this, EventArgs.Empty);
 
     // Raised with the nav AutomationId (Nav.Info ... Nav.About) when a nav item is clicked.
     public event EventHandler<string>? NavRequested;
@@ -286,7 +218,6 @@ public partial class RailView : UserControl
         var check = T("set.update.enabled.label", "Check for updates");
         UpdateCheck.ToolTip = check;
         AutomationProperties.SetName(UpdateCheck, check);
-        ShowUpdateState();
         var cache = new Dictionary<string, string>();
         StateText.Lookup = key => cache.TryGetValue(key, out var v) ? v : key;
         foreach (var k in new[] { "connecting", "reconnecting", "busy", "disconnected", "off", "connected" }.Select(n => "dev.state." + n)) cache[k] = T(k, k);

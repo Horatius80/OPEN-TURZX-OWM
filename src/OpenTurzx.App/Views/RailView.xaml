@@ -200,27 +200,13 @@
         <StackPanel Grid.Row="5" Margin="12,12,12,19">
             <TextBlock x:Name="Version" Style="{StaticResource RailFooter}"
                        AutomationProperties.AutomationId="Rail.Version"/>
-            <!-- The slot is always reserved, so a new version only moves the architect block. -->
-            <Grid Height="18">
-                <Button x:Name="UpdateOpen" Visibility="Hidden" VerticalAlignment="Top" HorizontalAlignment="Center" Cursor="Hand" Click="OnUpdateOpenClick"
-                        AutomationProperties.AutomationId="Rail.Update.Open">
-                    <Button.RenderTransform><TranslateTransform Y="3"/></Button.RenderTransform>
-                    <Button.Template><ControlTemplate TargetType="Button"><Border Background="Transparent"><ContentPresenter VerticalAlignment="Top"/></Border></ControlTemplate></Button.Template>
-                    <TextBlock x:Name="UpdateText" Style="{StaticResource RailFooter}" TextDecorations="Underline" Foreground="{DynamicResource Rail.Update}"/>
-                </Button>
-                <TextBlock x:Name="UpdateStatus" Style="{StaticResource RailFooter}" Foreground="{DynamicResource Rail.Update}" Visibility="Hidden"
-                           VerticalAlignment="Top" HorizontalAlignment="Center">
-                    <TextBlock.RenderTransform><TranslateTransform Y="3"/></TextBlock.RenderTransform>
-                </TextBlock>
-            </Grid>
-            <TextBlock x:Name="Credits" Style="{StaticResource RailFooter}"
+            <TextBlock x:Name="Credits" Style="{StaticResource RailFooter}" Margin="0,21,0,0"
                        AutomationProperties.AutomationId="Rail.Credits"/>
-            <TextBlock x:Name="Created" Style="{StaticResource RailFooter}"
+            <TextBlock x:Name="Created" Style="{StaticResource RailFooter}" Margin="0,0,0,24"
                        AutomationProperties.AutomationId="Rail.Created"/>
             <TextBlock Style="{StaticResource RailFooter}"><Run x:Name="Unofficial"/><Run Text=" · "/><Hyperlink x:Name="MoreLink" Foreground="{DynamicResource Rail.Ink}" Click="OnMoreClick" AutomationProperties.AutomationId="Rail.More"><Run x:Name="MoreText"/></Hyperlink></TextBlock>
         </StackPanel>
-        <!-- The refresh icon and the close button of a check answer float beside their text and take no layout space.
-             Only the answer text is centred; its close mark hangs to the right. -->
+        <!-- The refresh icon floats beside the version and takes no layout space. -->
         <Canvas x:Name="UpdateLayer" Grid.Row="0" Grid.RowSpan="6">
             <Button x:Name="UpdateCheck" Style="{StaticResource RailSmallButton}" Width="24" Height="24" Click="OnUpdateCheckClick"
                     AutomationProperties.AutomationId="Rail.Update.Check">
@@ -229,12 +215,6 @@
                       HorizontalAlignment="Center" VerticalAlignment="Center">
                     <Path.RenderTransform><TranslateTransform Y="-1"/></Path.RenderTransform>
                 </Path>
-            </Button>
-            <Button x:Name="UpdateDismiss" Style="{StaticResource RailSmallButton}" Width="20" Height="20" Click="OnUpdateDismissClick" Visibility="Collapsed"
-                    AutomationProperties.AutomationId="Rail.Update.Dismiss">
-                <Path Data="M0,0 L8,8 M8,0 L0,8" Width="8" Height="8" Stretch="Uniform"
-                      Stroke="{DynamicResource Rail.Update}" StrokeThickness="1.1" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
-                      HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Button>
         </Canvas>
     </Grid>

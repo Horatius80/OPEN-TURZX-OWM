@@ -453,7 +453,7 @@ public class SettingsPageS21Tests
         AssertRect(r, "Set.General.AutostartDelay", 943, 453, 170, 38);
         AssertCentreY(r, "Set.General.AutostartDelay", 472);
 
-        // sec 6: language & weather button, theme radios (x744, centres 608 / 645 / 682, S33 item 15), save button, restart note.
+        // sec 6: language & weather button, theme radios (x744, centres 608 / 645 / 682, S33 item 15), save button.
         AssertRect(r, "Set.General.LangWeather", 942, 404, 173, 30);
         AssertRect(r, "Set.General.Theme.Light", 744);
         AssertCentreY(r, "Set.General.Theme.Light", 608.5);
@@ -463,7 +463,6 @@ public class SettingsPageS21Tests
         AssertCentreY(r, "Set.General.Theme.System", 686.5);
         AssertRect(r, "Set.Save", 504, 647, 173, 101);
         AssertRect(r, "Set.General.Gallery", 304, 647, 173, 101); // S33 v2: bottom 748 = DownloadLog bottom (runtime probe)
-        AssertRect(r, "Set.RestartNote", 544, 781); // user decision 2026-12-25: key warning + note are centred together in the gray strip (was 773)
 
         // sec 7: bottom buttons, y755..783.
         AssertRect(r, "Set.DownloadLog", 1012, 719, 103, 29);
@@ -485,10 +484,9 @@ public class SettingsPageS21Tests
         }
         SelectIndex(r, "Set.Sensors.Gpu", 1);
         Flush(r.Ui, r.Win);
-        // S37 (restart flow): telemetry.sensor.gpu is save-gated (written on Save + restart dialog Yes), so selection only stages it.
-        // The view harness cannot inject a restarter, so assert pending-restart instead of the persisted key.
-        Assert.False(WaitFor(() => r.Store.Read("telemetry.sensor.gpu") is not null), "S37: telemetry.sensor.gpu must NOT be written on selection");
-        Assert.True(r.Ui.Invoke(() => r.Vm.HasPendingRestart), "S37: GPU selection must set HasPendingRestart");
+        // T1611: the GPU choice is stored at once, like the other sensor combos.
+        Assert.True(WaitFor(() => r.Store.Read("telemetry.sensor.gpu") is not null), "telemetry.sensor.gpu must be written on selection");
+        Assert.False(r.Ui.Invoke(() => r.Vm.HasUnsaved), "a GPU selection leaves nothing unsaved");
 
         // Ref state: CPU and GPU overrides on (auto off), RAM auto on.
         Assert.False(r.Ui.Invoke(() => Need<CheckBox>(r.Win, "Set.Model.Cpu.Auto").IsChecked == true), "CPU auto must be off when an override is stored");
@@ -749,24 +747,24 @@ public class SettingsPageS21Tests
         Assert.Equal(1, r.Shell.WeatherOpens);
     }
 
-    // GAP-10: Set.Save, Set.RestartNote, Set.DownloadLog present and visible.
+    // GAP-10: Set.Save, Set.DownloadLog present and visible. T1615: no restart note on the page.
     [Fact]
-    public void S21_BottomControls_SavePresent_RestartNote_DownloadLog()
+    public void S21_BottomControls_SavePresent_NoRestartNote_DownloadLog()
     {
         using var r = Open();
 
-        foreach (var id in new[] { "Set.Save", "Set.RestartNote", "Set.DownloadLog" })
+        foreach (var id in new[] { "Set.Save", "Set.DownloadLog" })
         {
             var visible = r.Ui.Invoke(() => Need<FrameworkElement>(r.Win, id).IsVisible);
             Assert.True(visible, $"{id} must be present and visible");
         }
-        var note = r.Ui.Invoke(() => Need<FrameworkElement>(r.Win, "Set.RestartNote") switch
+        var text = Loc().Get("set.restartnote");
+        r.Ui.Invoke(() =>
         {
-            ContentControl cc => cc.Content as string ?? string.Empty,
-            TextBlock tb => tb.Text,
-            _ => string.Empty,
+            var all = Walk(r.Win).OfType<FrameworkElement>().ToList();
+            Assert.DoesNotContain(all, e => AutomationProperties.GetAutomationId(e) == "Set.RestartNote");
+            Assert.DoesNotContain(all.OfType<TextBlock>(), t => t.Text == text || t.Text.Contains("set.restartnote", StringComparison.Ordinal));
         });
-        Assert.False(string.IsNullOrWhiteSpace(note), "Set.RestartNote must carry the restart text");
     }
 
     // Regression guard: kept controls (sensors, update button, start options) stay present.

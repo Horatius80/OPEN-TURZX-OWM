@@ -57,16 +57,7 @@ public class SettingsS21ViewModelTests
         Assert.Equal("auto", vm.GetValue(id));
         Assert.True(vm.TrySet(id, "GPU Core").Accepted);
         await vm.FlushAsync();
-        if (id == "Set.Sensors.Gpu")
-        {
-            // S37 (restart flow): gpu is save-gated; selection must not write, restart becomes pending.
-            Assert.Null(s.Read(key));
-            Assert.True(vm.HasPendingRestart);
-        }
-        else
-        {
-            Assert.Equal("GPU Core", s.Read(key));
-        }
+        Assert.Equal("GPU Core", s.Read(key));
         Assert.False(vm.TrySet(id, "").Accepted);
     }
 

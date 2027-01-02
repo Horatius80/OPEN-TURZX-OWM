@@ -81,7 +81,8 @@ public class S33V4LayoutRedTests
                 return e!;
             }
             Rect Win(FrameworkElement e) => e.TransformToAncestor(win).TransformBounds(new Rect(0, 0, e.ActualWidth, e.ActualHeight));
-            var note = (TextBlock)Need("Set.RestartNote");
+            var note = all.OfType<TextBlock>().First(t => t.Name == "CityNoKey");
+            Assert.DoesNotContain(all, x => AutomationProperties.GetAutomationId(x) == "Set.RestartNote");
             var scroll = all.First(x => x.Name == "PageScroll");
             var canvas = all.OfType<Canvas>().First(c => c.Width == 894 && c.Height == 745);
             var sr = Win(scroll); var cr = Win(canvas);
@@ -114,11 +115,11 @@ public class S33V4LayoutRedTests
             foreach (var c in Walk(VisualTreeHelper.GetChild(d, i))) yield return c;
     }
 
-    // Item 13: note inside the strip (RED: note is at window y 699, strip starts at 762).
+    // Item 13: the notice in the strip (T1615: the key warning, the only one left) is inside it.
     [Theory]
     [InlineData(ThemeMode.Light)]
     [InlineData(ThemeMode.Dark)]
-    public void RestartNote_IsInsideGrayBottomStrip(ThemeMode mode)
+    public void KeyWarning_IsInsideGrayBottomStrip(ThemeMode mode)
     {
         var p = Run(mode);
         Assert.True(p.Strip.Height > 10, $"strip {p.Strip} must exist");
@@ -130,10 +131,10 @@ public class S33V4LayoutRedTests
     [Theory]
     [InlineData(ThemeMode.Light)]
     [InlineData(ThemeMode.Dark)]
-    public void RestartNote_IsCentredInStrip(ThemeMode mode)
+    public void KeyWarning_IsCentredInStrip(ThemeMode mode)
     {
-        // user decision 2026-12-25: with the key missing both notices are centred as a group, so "note alone" needs a stored key.
-        var p = Run(mode, storedKey: true);
+        // user decision 2026-12-25: the notice is centred in the strip; it shows only while the key is missing.
+        var p = Run(mode);
         var noteC = new Point(p.Note.Left + p.Note.Width / 2, p.Note.Top + p.Note.Height / 2);
         var stripC = new Point(p.Strip.Left + p.Strip.Width / 2, p.Strip.Top + p.Strip.Height / 2);
         Assert.True(Math.Abs(noteC.X - stripC.X) <= 1, $"note centre X {noteC.X} vs strip centre X {stripC.X} (expected 693)");

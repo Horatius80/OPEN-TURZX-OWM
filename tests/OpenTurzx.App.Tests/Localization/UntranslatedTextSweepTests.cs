@@ -191,7 +191,6 @@ public class UntranslatedTextSweepTests
         [typeof(ColorPickerControl)] = "colorpicker",
         [typeof(DialogWindow)] = "dialog",
         [typeof(UpdateWindow)] = "update",
-        [typeof(ChangelogWindow)] = "changelog",
     };
 
     [Fact]
@@ -501,10 +500,16 @@ public class UntranslatedTextSweepTests
                 Scan(ui, "main", window);
             }
 
-            // The side bar answer of a manual update check.
-            foreach (var answer in new[] { "banner.update.latest", "banner.update.checkFailed" })
+            // The footer bar answer of a manual update check. The import hint would hide the success answer.
+            foreach (var (answer, kind) in new[] { ("banner.update.latest", "CheckLatest"), ("banner.update.checkFailed", "CheckFailed") })
             {
-                ui.Invoke(() => ((RailView)typeof(MainWindow).GetField("_rail", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(window)!).ShowCheckAnswer(answer));
+                ui.Invoke(() =>
+                {
+                    var model = (ShellModel)((MainWindow)window).DataContext;
+                    if (model.HasAutoImportHint) model.Dismiss("AutoImport");
+                    model.ShowCheckAnswer(answer);
+                    Assert.Equal(kind, Assert.Single(model.BannerItems).Kind);
+                });
                 Scan(ui, "main", window);
             }
         }
@@ -528,7 +533,7 @@ public class UntranslatedTextSweepTests
         Show("preview", () => new PreviewWindow(Document(Kinds, 0), new TelemetrySampleSource(TelemetrySourceMode.Fake), null, loc.Get("edt.tb.data.preview")));
         Show("about", () => new AboutWindow { DataContext = Shell() });
         // The history itself is the text of docs/changelog, not of the language packs.
-        Show("changelog", () => { var w = new ChangelogWindow(); ((StackPanel)w.FindName("Changelog")).Children.Clear(); return w; });
+        Show("about", () => { var w = new AboutWindow { DataContext = Shell() }; w.ShowHistory(); ((StackPanel)w.FindName("Changelog")).Children.Clear(); return w; });
         Show("import", () =>
         {
             // Pending rows, a rejected file and a finished run (summary and errors).

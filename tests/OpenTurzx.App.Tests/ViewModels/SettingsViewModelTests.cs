@@ -381,12 +381,15 @@ public class SettingsViewModelTests
     }
 
     [Fact]
-    public void Save_StoreNotSaved_DoesNotAskRestart()
+    public async Task Save_StoreNotSaved_KeepsPendingCityUnsaved_NoDialog()
     {
         var dialogs = new FakeDialogService { Answer = true };
         var restarter = new CountingRestarter();
         var vm = CreateVm(new UnsavedStore(), dialogs, restarter);
-        vm.SetPending("Set.Sensors.Gpu", "GPU #2: Test Card");
+        vm.AttachCitySearch(new OneCitySearch(), new UnusedCitySink(), () => "en");
+        vm.CitySearchText = "Praha";
+        await vm.SearchCityAsync();
+        vm.SelectedCity = Assert.Single(vm.CityResults);
 
         vm.SaveCommand.Execute(null);
 
@@ -394,6 +397,22 @@ public class SettingsViewModelTests
         Assert.Empty(dialogs.Requests);
         Assert.Equal(0, restarter.Calls);
         Assert.True(vm.HasUnsaved);
+    }
+
+    private sealed class OneCitySearch : ICitySearch
+    {
+        public Task<CitySearchOutcome> SearchAsync(string text, string uiLanguage, CancellationToken ct) =>
+            Task.FromResult(new CitySearchOutcome(CitySearchStatus.Found, new[] { new CityResult("Praha, CZ", 50.0755, 14.4378) }));
+    }
+
+    private sealed class UnusedCitySink : IWeatherSettingsSink
+    {
+        public bool HasKey => true;
+
+        public void SaveKey(string apiKey) => throw new InvalidOperationException("SaveKey not expected.");
+
+        public void SaveSettings(string apiKey, string units, double lat, double lon, string label) =>
+            throw new InvalidOperationException("the city must not be saved after a failed save.");
     }
 
     [Fact]
@@ -405,24 +424,6 @@ public class SettingsViewModelTests
         Assert.True(await vm.ConfirmExitAsync());
 
         Assert.Equal("set.error.save", vm.SaveMessage);
-    }
-
-    [Theory]
-    [InlineData(false, "set.error.save", 0)]
-    [InlineData(true, "set.saved", 1)]
-    public void RestartConfirm_RestartsOnlyWhenSaved(bool savedAtConfirm, string message, int restarts)
-    {
-        var store = new UnsavedStore { SaveOk = true };
-        var dialogs = new FakeDialogService { Answer = true };
-        dialogs.OnConfirm = () => store.SaveOk = savedAtConfirm;
-        var restarter = new CountingRestarter();
-        var vm = CreateVm(store, dialogs, restarter);
-        vm.SetPending("Set.Sensors.Gpu", "GPU #2: Test Card");
-
-        vm.SaveCommand.Execute(null);
-
-        Assert.Equal(message, vm.SaveMessage);
-        Assert.Equal(restarts, restarter.Calls);
     }
 
     private sealed class FakeShellActions : IShellActions

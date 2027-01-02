@@ -88,7 +88,7 @@ public class UpdateBannerRowTests
     }
 
     [Fact]
-    public void LanguageChange_KeepsVersion_RepostReplaces_DismissRemovesOneKind()
+    public void LanguageChange_KeepsVersion_ErrorShowsFirst_DismissShowsTheNext()
     {
         using var ui = new UiSession();
         var banners = CreateBanners();
@@ -104,17 +104,19 @@ public class UpdateBannerRowTests
         });
         var nodes = ui.Invoke(() => UiTree.Walk(window));
 
-        Assert.Equal("Aktualizováno na verzi 1.2.3.4.", Assert.Single(nodes, n => n.AutomationId == UpdatedId).Name);
+        // T1609: one bar at a time, the error hides the success until it is dismissed.
+        Assert.Single(nodes, n => n.AutomationId == FailedId);
+        Assert.DoesNotContain(nodes, n => n.AutomationId == UpdatedId);
 
         ui.Invoke(() =>
         {
-            banners.Dismiss("Updated");
+            banners.Dismiss("UpdateFailed");
             return true;
         });
         nodes = ui.Invoke(() => UiTree.Walk(window));
 
-        Assert.DoesNotContain(nodes, n => n.AutomationId == UpdatedId);
-        Assert.Single(nodes, n => n.AutomationId == FailedId);
+        Assert.Equal("Aktualizováno na verzi 1.2.3.4.", Assert.Single(nodes, n => n.AutomationId == UpdatedId).Name);
+        Assert.DoesNotContain(nodes, n => n.AutomationId == FailedId);
     }
 
     [Theory]

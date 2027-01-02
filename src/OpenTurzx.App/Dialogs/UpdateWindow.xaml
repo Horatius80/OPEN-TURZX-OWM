@@ -23,7 +23,7 @@
         <TextBlock Grid.Row="2" x:Name="WhatsNew" FontSize="16" FontWeight="Bold" Margin="0,16,0,6" TextWrapping="Wrap"/>
         <Border Grid.Row="3" x:Name="LogFrame" BorderThickness="1" BorderBrush="{DynamicResource S21.Br.Divider}">
             <ScrollViewer x:Name="LogScroll" VerticalScrollBarVisibility="Auto" AutomationProperties.AutomationId="Dlg.Update.Changelog">
-                <TextBlock x:Name="Changelog" FontSize="14" Margin="12,8,12,10" TextWrapping="Wrap"/>
+                <TextBlock x:Name="Changelog" FontSize="14" Margin="12,8,24,10" TextWrapping="Wrap"/>
             </ScrollViewer>
         </Border>
         <TextBlock Grid.Row="3" x:Name="ErrorText" FontSize="14" Margin="0,16,0,0" TextWrapping="Wrap" Visibility="Collapsed"/>

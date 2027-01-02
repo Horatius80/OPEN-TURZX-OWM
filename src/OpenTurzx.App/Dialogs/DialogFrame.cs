@@ -27,6 +27,16 @@ internal static class DialogFrame
         + "<GradientStop Color=\"{DynamicResource Rail.Top}\" Offset=\"0.5\"/><GradientStop Color=\"{DynamicResource Rail.Bottom}\" Offset=\"1\"/>"
         + "</LinearGradientBrush></Border.Background></Border>";
 
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Window, TextBlock> Icons = new();
+
+    // Swaps the rail icon of an applied frame.
+    internal static void SetIcon(Window window, string glyph, string fontKey)
+    {
+        if (!Icons.TryGetValue(window, out var icon)) return;
+        icon.Text = glyph;
+        icon.SetResourceReference(TextBlock.FontFamilyProperty, fontKey);
+    }
+
     // Wraps window.Content in the frame; returns the close button so the caller can set its name.
     // T1007: fontKey is the rail icon font only; the close button always uses IconFont.
     internal static Button Apply(Window window, string glyph, Action? onClose = null, string fontKey = "IconFont")
@@ -50,6 +60,7 @@ internal static class DialogFrame
         icon.SetResourceReference(TextBlock.FontFamilyProperty, fontKey);
         icon.SetResourceReference(TextBlock.ForegroundProperty, "S18.Br.BtnText");
         AutomationProperties.SetName(icon, string.Empty);
+        Icons.AddOrUpdate(window, icon);
         var gradient = (Border)XamlReader.Parse(RailGradient);
         gradient.Child = icon;
         // Solid backing under the gradient: same pixels, but contrast checks can only read solid brushes.

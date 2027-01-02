@@ -50,7 +50,7 @@ public static class TelemetryCatalogue
         new("gpu.fan.pct", null, TelemetryValueType.Number, "%", 0, 250, TelemetrySafeClass.Y),
         new("gpu.video.load", null, TelemetryValueType.Number, "%", 0, 250, TelemetrySafeClass.Y),
         new("gpu.voltage", "GPUVOLTAGE", TelemetryValueType.Number, "V", 2, 250, TelemetrySafeClass.P),
-        new("gpu.model", "GPUMODEL", TelemetryValueType.Text, null, null, 60000, TelemetrySafeClass.Y),
+        new("gpu.model", "GPUMODEL", TelemetryValueType.Text, null, null, 1000, TelemetrySafeClass.Y),
         new("gpu.mem.used", "GPURAM", TelemetryValueType.Number, "M", 0, 250, TelemetrySafeClass.Y),
         new("gpu.mem.load", "GPURAMLOAD", TelemetryValueType.Number, "%", 0, 250, TelemetrySafeClass.Y),
         new("gpu.mem.free", "GPUVALIDRAM", TelemetryValueType.Number, "M", 0, 250, TelemetrySafeClass.Y),

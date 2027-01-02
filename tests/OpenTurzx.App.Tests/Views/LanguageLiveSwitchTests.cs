@@ -187,7 +187,7 @@ public class LanguageLiveSwitchTests
     }
 
     [Fact]
-    public void T5_Language_switch_leaves_theme_and_pending_restart_state_unchanged()
+    public void T5_Language_switch_leaves_theme_state_unchanged()
     {
         using var ui = new UiSession();
         var dir = TempDir();
@@ -196,12 +196,10 @@ public class LanguageLiveSwitchTests
         var (_, settings) = ShowSettings(ui, adapter, dialogs, Pack("cs"));
 
         var themeBefore = settings.GetValue("Set.General.Theme");
-        var restartBefore = settings.HasPendingRestart;
 
         adapter.Write("language", "ja");
 
         Assert.Equal(themeBefore, settings.GetValue("Set.General.Theme"));
-        Assert.Equal(restartBefore, settings.HasPendingRestart);
     }
 
     [Fact]

@@ -575,11 +575,6 @@ public class LayoutA12A13Tests
             Expect("AutostartDelay.Label TextTrimming", d.TextTrimming, TextTrimming.None);
             Expect("AutostartDelay.Label TextWrapping", d.TextWrapping, TextWrapping.NoWrap);
 
-            var r = Tb("Set.RestartNote"); // xaml 152
-            Expect("RestartNote Width", r.Width, 298d);
-            Expect("RestartNote TextTrimming", r.TextTrimming, TextTrimming.None);
-            Expect("RestartNote TextWrapping", r.TextWrapping, TextWrapping.NoWrap);
-
             // xaml 130-135: MaxHeight=50, ClipToBounds, MaxWidth 192 (left column) / 176 (right column)
             var widths = new Dictionary<string, double>
             {

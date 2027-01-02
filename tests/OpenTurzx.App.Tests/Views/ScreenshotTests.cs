@@ -62,7 +62,7 @@ public class ScreenshotTests
                 info: new FullSampleTelemetry());
             UiNavigation.InvokeControl(ui, w, "Nav.Info");
             Shoot(ui, w, "info", "Info");
-            var cpuHero = ui.Invoke(() => FindText(w, "Info.Cpu.Load"));
+            var cpuHero = ui.Invoke(() => FindAutomationName(w, "Info.Cpu.Load"));
             Assert.Matches(@"^\d+%$", cpuHero);
         }
 
@@ -494,16 +494,16 @@ public class ScreenshotTests
         throw new FileNotFoundException("Repo lang/en.json not found above the test output folder.");
     }
 
-    private static string? FindText(DependencyObject root, string automationId)
+    private static string? FindAutomationName(DependencyObject root, string automationId)
     {
-        if (root is TextBlock tb && AutomationProperties.GetAutomationId(tb) == automationId)
+        if (root is FrameworkElement fe && AutomationProperties.GetAutomationId(fe) == automationId)
         {
-            return tb.Text;
+            return AutomationProperties.GetName(fe);
         }
 
         for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
         {
-            var hit = FindText(VisualTreeHelper.GetChild(root, i), automationId);
+            var hit = FindAutomationName(VisualTreeHelper.GetChild(root, i), automationId);
             if (hit is not null)
             {
                 return hit;

@@ -45,7 +45,7 @@
     <EmbeddedResource Include="Assets\ClockHands\hour.png" LogicalName="OpenTurzx.App.ClockHands.hour.png" />
     <EmbeddedResource Include="Assets\ClockHands\minute.png" LogicalName="OpenTurzx.App.ClockHands.minute.png" />
     <EmbeddedResource Include="Assets\ClockHands\second.png" LogicalName="OpenTurzx.App.ClockHands.second.png" />
-    <!-- T1579: version history shown by ChangelogWindow. -->
+    <!-- T1579: version history shown by AboutWindow. -->
     <EmbeddedResource Include="..\..\docs\changelog\v*.md" LogicalName="OpenTurzx.App.Changelog.%(Filename).md" />
   </ItemGroup>
   <ItemGroup>

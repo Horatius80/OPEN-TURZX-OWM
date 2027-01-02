@@ -78,10 +78,7 @@ public sealed class SettingsViewModel : System.ComponentModel.INotifyPropertyCha
     }
 
     private readonly Func<string, string?>? _autoName;
-    private static readonly HashSet<string> RestartKeys = new() { "telemetry.sensor.gpu" };
     private readonly IDialogService _dialogs;
-    private readonly IAppRestarter? _restarter;
-    private int _askingRestart;
     private Task<bool>? _exitInFlight;
     private readonly IAppSettingsStore _store;
     public IAppSettingsStore Store => _store;
@@ -115,7 +112,6 @@ public sealed class SettingsViewModel : System.ComponentModel.INotifyPropertyCha
     public SettingsViewModel(IAppSettingsStore store, IFpsStatusSource fps, IDialogService dialogs, ISensorHelperLauncher? helper, IShellActions? shell, IAutostartController? autostart, ISensorOptionsSource? sensors = null, Func<string, string?>? autoName = null, IAppRestarter? restarter = null)
     {
         _dialogs = dialogs;
-        _restarter = restarter;
         _sensors = sensors;
         _autoName = autoName;
         SaveCommand = new ActionCommand(Save);
@@ -284,7 +280,6 @@ public sealed class SettingsViewModel : System.ComponentModel.INotifyPropertyCha
                 if (SensorKeys.TryGetValue(controlId, out key) || TryExtraFanKey(controlId, out key))
                 {
                     if (string.IsNullOrWhiteSpace(value)) return Reject("set.error.choice");
-                    if (RestartKeys.Contains(key)) return SetPending(controlId, value);
                     break;
                 }
                 if (!BoolKeys.TryGetValue(controlId, out key)) return Reject("set.error.unknown");
@@ -354,14 +349,13 @@ public sealed class SettingsViewModel : System.ComponentModel.INotifyPropertyCha
         if (controlId == "Set.General.Theme" && value is not ("system" or "dark" or "light")) return Reject("set.error.choice");
         if (controlId == "Set.General.FontWeight" && value is not ("1" or "2" or "3" or "4")) return Reject("set.error.choice");
         if (controlId == "Set.General.Language" && Array.IndexOf(WeatherViewModel.LanguageCodes, value) < 0) return Reject("set.error.choice");
-        if (!ValueKeys.TryGetValue(controlId, out var key) || controlId is not ("Set.General.AutostartDelay" or "Set.General.Theme" or "Set.General.FontWeight" or "Set.General.Language" or "Set.Model.Cpu" or "Set.Model.Gpu" or "Set.Model.Ram" or "Set.Sensors.Gpu"))
+        if (!ValueKeys.TryGetValue(controlId, out var key) || controlId is not ("Set.General.AutostartDelay" or "Set.General.Theme" or "Set.General.FontWeight" or "Set.General.Language" or "Set.Model.Cpu" or "Set.Model.Gpu" or "Set.Model.Ram"))
         {
             return Reject("set.error.unknown");
         }
         if (_autoName is not null && IsModelCpuGpu(controlId) && IsModelAuto(controlId) && value.Length > 0) return Reject("set.error.unknown");
         lock (_gate) { _form[key] = value; }
         PropertyChanged?.Invoke(this, new System.ComponentModel.PropertyChangedEventArgs("Item[]"));
-        if (RestartKeys.Contains(key)) PropertyChanged?.Invoke(this, new System.ComponentModel.PropertyChangedEventArgs(nameof(HasPendingRestart)));
         return new InputResult(true, null);
     }
 
@@ -393,16 +387,10 @@ public sealed class SettingsViewModel : System.ComponentModel.INotifyPropertyCha
             return;
         }
         if (toggled && on && applied?.Reason == StandbyNotInstalledReason) _ = ShowStandbyFailedAsync();
-        string? restartKey = null, restartValue = null;
         try
         {
             foreach (var (key, value) in form)
             {
-                if (RestartKeys.Contains(key) && value != (_store.Read(key) ?? "auto"))
-                {
-                    restartKey = key; restartValue = value; // stays in _form until the user confirms the restart
-                    continue;
-                }
                 if (key is "ui.theme" or "ui.fontWeight")
                 {
                     lock (_gate) { _form.Remove(key); } // TrySet compares against the stored value
@@ -427,10 +415,6 @@ public sealed class SettingsViewModel : System.ComponentModel.INotifyPropertyCha
             return;
         }
         Notify();
-        if (restartKey is not null && Interlocked.CompareExchange(ref _askingRestart, 1, 0) == 0)
-        {
-            _ = AskRestartAsync(restartKey, restartValue!);
-        }
     }
 
     // T697 city picker: search state; the chosen city is stored by Save through the weather settings sink.
@@ -535,11 +519,6 @@ public sealed class SettingsViewModel : System.ComponentModel.INotifyPropertyCha
 
     private void Raise(string property) => PropertyChanged?.Invoke(this, new System.ComponentModel.PropertyChangedEventArgs(property));
 
-    public bool HasPendingRestart
-    {
-        get { lock (_gate) { return RestartKeys.Any(k => _form.TryGetValue(k, out var v) && v != (_store.Read(k) ?? "auto")); } }
-    }
-
     public bool HasUnsaved
     {
         get
@@ -612,46 +591,12 @@ public sealed class SettingsViewModel : System.ComponentModel.INotifyPropertyCha
         return true;
     }
 
-    private async Task AskRestartAsync(string key, string value)
-    {
-        try
-        {
-            var yes = await _dialogs.ConfirmAsync(new ConfirmRequest("Dlg.RestartConfirm", "set.restart.title", "set.restart.msg", DialogButton.Ok, "dlg.btn.yes", "dlg.btn.no"));
-            if (!yes) { SaveMessage = "set.saved.partial"; return; }
-            string current;
-            lock (_gate)
-            {
-                if (!_form.TryGetValue(key, out current!) || current == (_store.Read(key) ?? "auto")) return; // reverted or cleared while the dialog was open
-            }
-            Queue(key, current);
-            await FlushAsync();
-            if (!_store.SaveIfPending()) { SaveMessage = "set.error.save"; return; }
-            lock (_gate) { if (_form.TryGetValue(key, out var now) && now == current) _form.Remove(key); }
-            SaveMessage = "set.saved";
-            if (_restarter is not null)
-            {
-                try { await _restarter.RestartAsync(); }
-                catch (Exception) { SaveMessage = "set.error.restart"; }
-            }
-        }
-        catch (Exception)
-        {
-            SaveMessage = "set.error.save"; // dialog, queue or flush failure: no restart
-        }
-        finally
-        {
-            Interlocked.Exchange(ref _askingRestart, 0);
-            Notify();
-        }
-    }
-
     public void Post(string messageKey) { SaveMessage = messageKey; Notify(); }
 
     private void Notify()
     {
         PropertyChanged?.Invoke(this, new System.ComponentModel.PropertyChangedEventArgs(nameof(SaveMessage)));
         PropertyChanged?.Invoke(this, new System.ComponentModel.PropertyChangedEventArgs("Item[]"));
-        PropertyChanged?.Invoke(this, new System.ComponentModel.PropertyChangedEventArgs(nameof(HasPendingRestart)));
     }
 
     private sealed class ActionCommand(Action run) : System.Windows.Input.ICommand

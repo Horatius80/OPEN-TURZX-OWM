@@ -560,7 +560,7 @@
   "info.ram.total": "Totale {gb} GiB",
   "info.ram.rated": "(valutazione {mts})",
   "ui.info.temp": "Temp.",
-  "ui.info.clock": "Frequenza orologio",
+  "ui.info.clock": "Frequenza",
   "ui.info.fan": "Ventola",
   "ui.info.free": "Liberi",
   "ui.info.used": "Utilizzati",

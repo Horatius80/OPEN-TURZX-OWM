@@ -522,27 +522,45 @@ public partial class MainWindow : System.Windows.Window
 
     private System.Windows.Controls.UIElementCollection Pages => ((System.Windows.Controls.Grid)Content).Children.OfType<System.Windows.Controls.Grid>().First().Children;
 
-    // Connects the side bar to the update check: the icon starts a check, the link asks for the update,
-    // and a found or stored version is shown as the link.
-    // A manual check without a newer version is answered in the same place.
+    // Connects the side bar icon and the footer bar to the update check: the icon starts a check, and a newer
+    // version or the answer to a manual check is shown in the bar. The new version text asks for the update.
     internal void AttachUpdate(Shell.UpdateCheckSeam update, Action checkNow, Action openUpdate)
     {
-        _rail.UpdateCheckRequested += (_, _) => checkNow();
-        _rail.UpdateOpenRequested += (_, _) => openUpdate();
-        update.Checked += () => _rail.SetAvailableVersion(update.AvailableVersion);
-        update.ManualAnswered += _rail.ShowCheckAnswer;
-        _rail.SetAvailableVersion(update.AvailableVersion);
+        _openUpdate = openUpdate;
+        _rail.UpdateCheckRequested += (_, _) =>
+        {
+            Shell?.ForgetHiddenUpdate();
+            checkNow();
+        };
+        update.Checked += () => Shell?.SetAvailableVersion(update.AvailableVersion);
+        update.ManualAnswered += key => Shell?.ShowCheckAnswer(key);
+        Shell?.SetAvailableVersion(update.AvailableVersion);
     }
+
+    private Action? _openUpdate;
+
+    private void OnBannerOpen(object sender, System.Windows.RoutedEventArgs e) => _openUpdate?.Invoke();
 
     // S14 2.3: banner chip colour by severity (Tok.Ok / Tok.Warn / Tok.Err).
     private void OnBannerLoaded(object sender, System.Windows.RoutedEventArgs e)
     {
         if (sender is System.Windows.Controls.Label { DataContext: BannerRow row } label)
         {
-            var kind = row.Kind switch { "Update" or "Updated" => "Ok", "Error" or "Crash" or "UpdateFailed" => "Err", _ => "Warn" };
+            var kind = row.Tone;
             label.SetResourceReference(System.Windows.Controls.Control.BackgroundProperty, "Tok." + kind);
             label.SetResourceReference(System.Windows.Controls.Control.BorderBrushProperty, "Tok." + kind + ".Bg");
         }
+    }
+
+    // T1609: the bar must not cover the end of the System list or the bottom buttons of the Device page.
+    // The Device canvas keeps a free strip under its buttons; its content moves up by what the bar needs beyond it.
+    private const double DeviceFreeStrip = 34;
+
+    private void OnFooterSizeChanged(object sender, System.Windows.SizeChangedEventArgs e)
+    {
+        var bar = e.NewSize.Height;
+        Pages.OfType<Views.SysInfoView>().First().Margin = new System.Windows.Thickness(0, 0, 0, bar);
+        DetailHost.Margin = new System.Windows.Thickness(0, -System.Math.Max(0, bar - DeviceFreeStrip), 0, 0);
     }
 
     private void OnEmptyHintImport(object sender, System.Windows.RoutedEventArgs e) => (DataContext as ShellModel)?.Themes.OpenImport();
@@ -553,7 +571,7 @@ public partial class MainWindow : System.Windows.Window
     {
         if (sender is System.Windows.FrameworkElement { DataContext: BannerRow row })
         {
-            Shell?.Banners.Dismiss(row.Kind);
+            Shell?.Dismiss(row.Kind);
         }
     }
 
@@ -1212,10 +1230,73 @@ internal sealed class ShellModel : System.ComponentModel.INotifyPropertyChanged
     private void SyncBanners()
     {
         BannerItems.Clear();
-        foreach (var b in Banners.Banners)
+        // T1609: one message at a time, error over warning over success. The import hint is a warning,
+        // so it hides a success message until it is dismissed.
+        var top = Banners.Banners.Concat(UpdateMessages())
+            .Select(b => new BannerRow(b.Kind, T(b.TextKey).Replace("{version}", b.Detail ?? "", StringComparison.Ordinal)))
+            .OrderBy(r => r.Tone switch { "Err" => 0, "Warn" => 1, _ => 2 })
+            .FirstOrDefault();
+        if (top is not null && (top.Tone != "Ok" || _autoImport is null))
         {
-            BannerItems.Add(new BannerRow(b.Kind, T(b.TextKey).Replace("{version}", b.Detail ?? "", StringComparison.Ordinal)));
+            BannerItems.Add(top);
         }
+
+        PropertyChanged?.Invoke(this, new System.ComponentModel.PropertyChangedEventArgs(nameof(HasAutoImportHint)));
+    }
+
+    // T1610: the update messages live here and not in Banners, which would also raise a tray balloon.
+    private string? _newVersion;
+    private string? _hiddenVersion;
+    private string? _checkAnswer;
+
+    private IEnumerable<BannerItem> UpdateMessages()
+    {
+        if (_checkAnswer is not null)
+        {
+            yield return new BannerItem(_checkAnswer == "banner.update.latest" ? "CheckLatest" : "CheckFailed", _checkAnswer, null);
+        }
+
+        if (_newVersion is not null && _newVersion != _hiddenVersion)
+        {
+            yield return new BannerItem("NewVersion", "update.available.link", _newVersion);
+        }
+    }
+
+    // A newer version replaces the answer of a manual check; null or empty removes the message.
+    internal void SetAvailableVersion(string? version)
+    {
+        _newVersion = string.IsNullOrWhiteSpace(version) ? null : version;
+        if (_newVersion is not null) _checkAnswer = null;
+        SyncBanners();
+    }
+
+    internal void ShowCheckAnswer(string key)
+    {
+        if (_newVersion is not null) return;
+        _checkAnswer = key;
+        SyncBanners();
+    }
+
+    // A manual check shows a hidden new version again.
+    internal void ForgetHiddenUpdate()
+    {
+        _hiddenVersion = null;
+        _checkAnswer = null;
+        SyncBanners();
+    }
+
+    // Hides the message until the next check.
+    internal void Dismiss(string kind)
+    {
+        if (kind == "NewVersion") _hiddenVersion = _newVersion;
+        else if (kind is "CheckLatest" or "CheckFailed") _checkAnswer = null;
+        else
+        {
+            Banners.Dismiss(kind);
+            return;
+        }
+
+        SyncBanners();
     }
 
     // T1057: _syncing guards selections re-pushed by the full refresh from acting as picks.
@@ -1461,21 +1542,21 @@ internal sealed class ShellModel : System.ComponentModel.INotifyPropertyChanged
         PropertyChanged?.Invoke(this, new System.ComponentModel.PropertyChangedEventArgs(nameof(LoadingTip)));
     }
 
-    public bool HasAutoImportHint => _autoImport is not null;
+    public bool HasAutoImportHint => _autoImport is not null && BannerItems.Count == 0;
 
     public void SetAutoImportHint(OpenTurzx.Core.Library.AutoImportResult r)
     {
         _autoImport = r;
+        SyncBanners();
         PropertyChanged?.Invoke(this, new System.ComponentModel.PropertyChangedEventArgs(nameof(AutoImportHint)));
-        PropertyChanged?.Invoke(this, new System.ComponentModel.PropertyChangedEventArgs(nameof(HasAutoImportHint)));
     }
 
     /// <summary>Dismisses the one-time hint line (no persistence: it is shown once per run).</summary>
     public void DismissAutoImportHint()
     {
         _autoImport = null;
+        SyncBanners();
         PropertyChanged?.Invoke(this, new System.ComponentModel.PropertyChangedEventArgs(nameof(AutoImportHint)));
-        PropertyChanged?.Invoke(this, new System.ComponentModel.PropertyChangedEventArgs(nameof(HasAutoImportHint)));
     }
 
     public string Title => T("app.title");
@@ -1668,6 +1749,9 @@ internal sealed record BannerRow(string Kind, string Text)
 {
     public string BannerId => "Banner." + Kind;
     public string DismissId => BannerId + ".Dismiss";
+    public string OpenId => IsLink ? BannerId + ".Open" : "";
+    public bool IsLink => Kind == "NewVersion";
+    public string Tone => Kind switch { "Update" or "Updated" or "CheckLatest" => "Ok", "Error" or "Crash" or "UpdateFailed" or "CheckFailed" => "Err", _ => "Warn" };
 }
 
 internal sealed class NullBalloonSink : IBalloonSink

@@ -565,7 +565,7 @@
   "ui.info.clock": "Частота",
   "ui.info.fan": "Вентилятор",
   "ui.info.free": "Вільно",
-  "ui.info.used": "Використано",
+  "ui.info.used": "Зайнято",
   "ui.info.net": "Мережа",
   "ui.info.up": "Надсил.",
   "ui.info.down": "Отримано",

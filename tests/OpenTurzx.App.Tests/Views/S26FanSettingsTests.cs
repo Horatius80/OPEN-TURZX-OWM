@@ -308,7 +308,7 @@ public class S26FanSettingsTests
     }
 
     [Fact]
-    public void S26_SettingsPage_1140x800_NoVisibleVerticalScrollBar_RestartNoteClearOfButtons_LeftColumnInside()
+    public void S26_SettingsPage_1140x800_NoVisibleVerticalScrollBar_KeyWarningClearOfButtons_LeftColumnInside()
     {
         WithPage(SeededStore(), p =>
         {
@@ -316,8 +316,10 @@ public class S26FanSettingsTests
             Assert.NotNull(scroll);
             Assert.NotEqual(Visibility.Visible, scroll!.ComputedVerticalScrollBarVisibility);
 
-            var note = Logical(p.Window).OfType<TextBlock>().FirstOrDefault(t => t.Text == p.Loc.Get("set.restartnote"));
+            Assert.DoesNotContain(Logical(p.Window).OfType<TextBlock>(), t => t.Text == p.Loc.Get("set.restartnote"));
+            var note = Logical(p.Window).OfType<TextBlock>().FirstOrDefault(t => t.Name == "CityNoKey");
             Assert.NotNull(note);
+            Assert.True(note!.IsVisible, "key warning must show without a stored key");
             var noteRect = BoxOf(note!, p.Window);
             foreach (var id in new[] { "Set.DownloadLog" })
             {
@@ -325,7 +327,7 @@ public class S26FanSettingsTests
                 Assert.NotNull(b);
                 var r = BoxOf(b!, p.Window);
                 bool overlap = noteRect.Left < r.Right && r.Left < noteRect.Right && noteRect.Top < r.Bottom && r.Top < noteRect.Bottom;
-                Assert.False(overlap, $"restart note {noteRect} overlaps {id} {r}");
+                Assert.False(overlap, $"key warning {noteRect} overlaps {id} {r}");
             }
 
             var netcard = LogicalById(p.Window, "Set.Sensors.Netcard") as FrameworkElement;

@@ -103,6 +103,8 @@ public sealed class UpdateCheckerTests : IDisposable
     [InlineData("0.1.3", "v0.1.3.0", UpdateOutcome.NoOffer)]
     [InlineData("0.2.0", "v0.2.0.1", UpdateOutcome.Offer)]
     [InlineData("0.2.0.1", "v0.2.0.1", UpdateOutcome.NoOffer)]
+    [InlineData("0.2.0.1", "v0.2.0.2", UpdateOutcome.Offer)]
+    [InlineData("0.2.0.2", "v0.2.0.2", UpdateOutcome.NoOffer)]
     public async Task FourPartVersionsAreCompared(string running, string tag, UpdateOutcome expected)
     {
         var rec = new RecordingHandler { Responder = _ => Release(tag) };

@@ -313,6 +313,7 @@ public sealed class UpdateStagingTests : IDisposable
     [InlineData("V0.2.0-rc1+5", GoodOutput, UpdateUnpackResult.Ok)]
     [InlineData("0.2.0", "OpenTURZX 0.2.0", UpdateUnpackResult.Ok)]
     [InlineData("0.2.0.1", "OpenTURZX 0.2.0.1", UpdateUnpackResult.Ok)]
+    [InlineData("0.2.0.2", "OpenTURZX 0.2.0.2", UpdateUnpackResult.Ok)]
     [InlineData("0.2.0", "OpenTURZX 0.2.0.1", UpdateUnpackResult.WrongVersion)]
     [InlineData("0.2.0", "0.2.0.0", UpdateUnpackResult.WrongVersion)]
     [InlineData("0.2.0", "OpenTURZX abc", UpdateUnpackResult.WrongVersion)]

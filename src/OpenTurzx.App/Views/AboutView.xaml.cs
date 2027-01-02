@@ -20,8 +20,6 @@ public partial class AboutView : UserControl
         @"\[([^\]]+)\]\((https?://[^\s\)]+)\)|\*\*([^*]+)\*\*|`([^`]+)`|(https?://[^\s\)\],;]+)",
         RegexOptions.Compiled);
 
-    private Window? _changelog;
-
     public AboutView()
     {
         InitializeComponent();
@@ -66,10 +64,7 @@ public partial class AboutView : UserControl
 
     private void OnChangelogClick(object sender, RoutedEventArgs e)
     {
-        if (_changelog is { IsVisible: true }) return;
-        _changelog = new Dialogs.ChangelogWindow();
-        Dialogs.ModalOwnerLock.Attach(_changelog, Window.GetWindow(this));
-        ShowWindow(_changelog);
+        (Window.GetWindow(this) as AboutWindow)?.ShowHistory();
     }
 
     private void OnProjectClick(object sender, RoutedEventArgs e) =>

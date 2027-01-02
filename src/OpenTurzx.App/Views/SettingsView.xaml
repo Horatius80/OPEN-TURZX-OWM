@@ -232,12 +232,11 @@
     </Canvas>
     </Viewbox>
     <Grid>
-    <!-- user decision 2026-12-25: the red notices are vertically centred together in the gray bottom band. -->
+    <!-- user decision 2026-12-25: the red notice is vertically centred in the gray bottom band. -->
     <StackPanel VerticalAlignment="Center">
     <TextBlock x:Name="CityNoKey" HorizontalAlignment="Center" Height="16" FontSize="12" TextAlignment="Center" Foreground="{DynamicResource S18.Br.FFFF0000}" Text="{Binding [err.weather.no-key.msg]}">
         <TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers><DataTrigger Binding="{Binding Settings.HasApiKey}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></TextBlock.Style>
     </TextBlock>
-    <TextBlock TextTrimming="None" ToolTip="{Binding [set.restartnote]}" Width="298" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="NoWrap" FontSize="12" Foreground="{DynamicResource S18.Br.FFFF0000}" Text="{Binding [set.restartnote]}" AutomationProperties.AutomationId="Set.RestartNote"/>
     </StackPanel>
     </Grid>
         </DockPanel>
