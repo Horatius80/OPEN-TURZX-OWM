@@ -63,7 +63,7 @@
           </div>
           <div class="step-tile">
             <b>Dole — Stavový řádek</b>
-            <span>Přiblížení plátna, rozlišení motivu, vybraný prvek, přepínač jazyka a rychlá obnova změn.</span>
+            <span>Přiblížení plátna, rozlišení motivu, vybraný prvek, poloha kurzoru, přepínač jazyka a vzhledu a tlačítko <em>Nastavení</em>.</span>
           </div>
         </div>
       </section>
@@ -78,11 +78,14 @@
           <thead><tr><th>Skupina</th><th>Tlačítka a funkce</th></tr></thead>
           <tbody>
             <tr><td><strong>Soubor &amp; displej</strong></td><td><em>Nový</em>, <em>Otevřít</em>, <em>Uložit</em> / <em>Uložit jako</em> (<code>.openturzx</code>), <strong>Použít</strong> (okamžitě odešle motiv na displej), <em>Exportovat</em> (<code>.turtheme</code>).</td></tr>
-            <tr><td><strong>Historie &amp; pohled</strong></td><td><em>Zpět / Vpřed</em>, přiblížení <code>− / +</code>, <em>Přizpůsobit</em> oknu, <code>100%</code>.</td></tr>
-            <tr><td><strong>Simulace</strong></td><td><strong>Ukázková data</strong> (otevře posuvníky hodnot) a <strong>Náhled</strong> (simulace živého chodu).</td></tr>
-            <tr><td><strong>Tvorba prvků</strong></td><td><em>Zarovnat</em> (vybrané objekty), <strong>Přidat</strong> (Text, Pruh, Kruhový graf, Graf, Obrázek, Počasí / 3denní předpověď / Fáze měsíce), <em>Orientace</em> (na šířku / na výšku), <em>Pozadí</em> (obrázek / video).</td></tr>
+            <tr><td><strong>Historie &amp; pohled</strong></td><td><em>Zpět / Znovu</em>, přiblížení <code>− / +</code>, <em>Přizpůsobit</em> oknu, <code>100%</code>.</td></tr>
+            <tr><td><strong>Simulace</strong></td><td><strong>Ukázková data</strong> (zobrazí na plátně zkušební hodnoty), <strong>Upravit ukázkové hodnoty</strong> (tlačítko s ikonou vedle, otevře posuvníky) a <strong>Náhled</strong> (simulace živého chodu v samostatném okně).</td></tr>
+            <tr><td><strong>Tvorba prvků</strong></td><td><em>Zarovnat</em> (vybrané objekty), <strong>Přidat</strong> (Text, Data, Stavová lišta, Dynamická lišta, Kruhová lišta, Ručičkový ukazatel, Graf, Hodiny, Počasí (aktuální), Předpověď 3 dny (řádek), Předpověď 3 dny (sloupec), Fáze měsíce, Obrázek, Animace), <em>Orientace</em> (Vodorovná / Svislá), <em>Pozadí</em> (Barva, Průhledné, Obrázek, Upravit, Video). Název vkládaného videa smí obsahovat jen písmena anglické abecedy (bez diakritiky), číslice a znaky <code>-</code> <code>_</code> <code>.</code></td></tr>
           </tbody>
         </table>
+        <ul class="clean-list" style="margin-top:14px;">
+          <li><strong>Nabídka <em>Upravit</em> v horní liště:</strong> pro vybrané prvky nabízí <em>Kopírovat</em>, <em>Vyjmout</em>, <em>Vložit</em>, <em>Duplikovat</em>, <em>Přejmenovat</em> a <em>Smazat</em> a dále pro pořadí vykreslování <em>Přenést na popředí</em>, <em>Poslat o vrstvu vpřed</em>, <em>Poslat o vrstvu zpět</em> a <em>Přenést na pozadí</em>.</li>
+        </ul>
       </section>
 
       <section id="vrstvy" class="section-card">
@@ -109,6 +112,7 @@
         <div class="split-visual narrow-img">
           <div>
             <ul class="clean-list">
+              <li><strong>Okno pro výběr barvy:</strong> otevře se u každé barvy v editoru. Posuvníky můžete plynule táhnout, barvu vybraného prvku přitom hned vidíte na plátně a kliknutím na políčko v části <em>Naposledy použité barvy</em> (až 16) načtete jeho barvu do okna. <strong>Použít</strong> nebo Enter barvu ponechá, <strong>Zrušit</strong> nebo Esc vrátí původní a kliknutí mimo okno ho nezavře.</li>
               <li><strong>Přechod (Gradient):</strong> po zaškrtnutí volby <em>Přechod</em> se zobrazí <strong>Barva výplně</strong>, <strong>Barva přechodu</strong> a živý barevný proužek náhledu.</li>
               <li><strong>Ručičkové ukazatele (<code>needle</code>):</strong> 12 vestavěných stylů ručiček a vlastní PNG, volitelný ciferník (4 pozadí, 4 styly stupnice). Ručička i stupnice používají stejné barevné prahy.</li>
               <li><strong>Dynamické barevné prahy (<code>Thresholds</code>):</strong> u ručiček, pruhů a kruhových ukazatelů lze zapnout automatickou změnu barvy podle zaplnění (<em>Normální → Varování → Kritické</em>, např. 70 % / 85 %) se živým třízónovým náhledem.</li>
@@ -137,7 +141,7 @@
           <figcaption>Všech 6 vestavěných stylů ikon počasí včetně nočních variant s měsícem.</figcaption>
         </figure>
         <ul class="clean-list" style="margin-top:14px;">
-          <li><strong>6 stylů ikon počasí:</strong> <em>Mono (obrys / výplň)</em>, <em>Barevné (obrys / výplň)</em>, <em>Moderní klasické</em> a <em>Realistické</em> — vše s automatickým přepínáním denních a nočních ikon.</li>
+          <li><strong>6 stylů ikon počasí:</strong> <em>Mono obrysová</em>, <em>Mono plná</em>, <em>Barevná obrysová</em>, <em>Barevná plná</em>, <em>Klasická (stínovaná)</em> a <em>Realistická</em> — vše s automatickým přepínáním denních a nočních ikon.</li>
           <li><strong>3denní předpověď (1 objekt):</strong> šablony <code>forecast3Row</code> (řádek) a <code>forecast3Col</code> (sloupec) vykreslí předpověď na 3 dny včetně ikon, teplot min/max a volitelné pravděpodobnosti srážek (data se z OpenWeather stahují automaticky jen tehdy, když motiv předpověď používá).</li>
           <li><strong>Fáze měsíce (offline, 0 API volání):</strong> lokální astronomický výpočet ve 3 režimech (<em>Ikona</em>, <em>Text</em>, <em>Ikona + text</em>) a všech <strong>6 stylech</strong> včetně 31denní <em>Realistické</em> sady. Metriku osvětlení (<code>weather.moon.illum</code>) lze navázat i na pruhy a kroužky.</li>
           <li><strong>Nezávislé rozměry &amp; zarovnání:</strong> zvlášť nastavíte velikost ikony i písma, pozici ikony (vlevo / vpravo / nahoře / dole), jemné zarovnání a <em>Odsazení</em>.</li>
@@ -149,7 +153,7 @@
         <div class="split-visual narrow-img">
           <div>
             <ul class="clean-list">
-              <li><strong>Test bez zátěže PC:</strong> kliknutím na <strong>Ukázková data</strong> v horní liště otevřete plovoucí panel s posuvníky rozdělenými podle HW kategorií (<em>CPU, Základní deska, GPU, RAM, Disk, Síť, Počasí</em>).</li>
+              <li><strong>Test bez zátěže PC:</strong> v horní liště zapněte <strong>Ukázková data</strong> a tlačítkem <strong>Upravit ukázkové hodnoty</strong> otevřete plovoucí panel s posuvníky rozdělenými podle HW kategorií (<em>CPU, Základní deska, GPU, RAM, Disk, Síť, Počasí</em>).</li>
               <li><strong>Okamžitá odezva na plátně:</strong> tažením posuvníků hned vidíte, jak se mění pruhy, kruhové grafy i číselné hodnoty v krajních stavech (<code>0 %</code> vs. <code>100 %</code>).</li>
               <li><strong>Čas dne:</strong> spodní lišta <em>Čas náhledu</em> umožňuje snadno otestovat i noční ikony počasí a formát hodin <code>12 h / 24 h</code>.</li>
               <li><strong>Obnovit vše:</strong> jedním kliknutím vrátíte všechny ukázkové hodnoty na výchozí.</li>
@@ -167,12 +171,20 @@
         <table class="mini-table">
           <thead><tr><th>Zkratka</th><th>Akce</th></tr></thead>
           <tbody>
+            <tr><td><kbd>Ctrl</kbd> + <kbd>N</kbd> / <kbd>Ctrl</kbd> + <kbd>O</kbd></td><td>Nový / Otevřít motiv</td></tr>
             <tr><td><kbd>Ctrl</kbd> + <kbd>S</kbd></td><td>Uložit motiv</td></tr>
-            <tr><td><kbd>Ctrl</kbd> + <kbd>Z</kbd> / <kbd>Ctrl</kbd> + <kbd>Y</kbd></td><td>Zpět / Vpřed</td></tr>
+            <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>S</kbd></td><td><em>Uložit jako</em></td></tr>
+            <tr><td><kbd>Ctrl</kbd> + <kbd>0</kbd> / <kbd>Ctrl</kbd> + <kbd>1</kbd></td><td><em>Přizpůsobit</em> plátno oknu / <em>Skutečná velikost</em></td></tr>
+            <tr><td><kbd>Ctrl</kbd> + <kbd>Z</kbd> / <kbd>Ctrl</kbd> + <kbd>Y</kbd></td><td>Zpět / Znovu</td></tr>
             <tr><td><kbd>Šipky</kbd> / <kbd>Shift</kbd> + <kbd>Šipky</kbd></td><td>Posun vybraného prvku o <code>1 px</code> / <code>10 px</code></td></tr>
             <tr><td><kbd>Delete</kbd></td><td>Smazat vybraný odemčený prvek</td></tr>
-            <tr><td><kbd>Ctrl</kbd> + <kbd>C</kbd> / <kbd>Ctrl</kbd> + <kbd>V</kbd></td><td>Zkopírovat / vložit prvek</td></tr>
+            <tr><td><kbd>Ctrl</kbd> + <kbd>A</kbd></td><td>Vybrat všechny odemčené prvky (na plátně)</td></tr>
+            <tr><td><kbd>Esc</kbd></td><td>Zrušit rozpracované tažení myší, jinak zrušit výběr (na plátně)</td></tr>
+            <tr><td><kbd>Ctrl</kbd> + <kbd>C</kbd> / <kbd>Ctrl</kbd> + <kbd>X</kbd> / <kbd>Ctrl</kbd> + <kbd>V</kbd></td><td>Kopírovat / vyjmout / vložit prvek</td></tr>
             <tr><td><kbd>Ctrl</kbd> + <kbd>D</kbd></td><td>Duplikovat prvek</td></tr>
+            <tr><td><kbd>F2</kbd></td><td>Přejmenovat prvek</td></tr>
+            <tr><td><kbd>Ctrl</kbd> + <kbd>]</kbd> / <kbd>Ctrl</kbd> + <kbd>[</kbd></td><td>Poslat o vrstvu vpřed / zpět</td></tr>
+            <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>]</kbd> / <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>[</kbd></td><td>Přenést na popředí / na pozadí</td></tr>
           </tbody>
         </table>
         <div class="tip"><strong>Uložení a export:</strong> Motivy se ukládají i exportují jako jeden soubor <code>.openturzx</code>; importovat lze i soubory <code>.otheme</code>, <code>.zip</code> a <code>.turtheme</code>. Tlačítkem <strong>Exportovat</strong> v editoru převedete motiv do formátu <code>.turtheme</code> pro originální aplikaci TURZX — před exportem zobrazí editor přehledný <strong>potvrzovací dialog</strong> se seznamem funkcí (např. ručičkové ukazatele, barevné prahy, 3denní předpověď, fáze měsíce), které formát <code>.turtheme</code> nepodporuje.</div>

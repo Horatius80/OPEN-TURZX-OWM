@@ -72,13 +72,13 @@
         <h2><span class="step-num">2</span> Karta Informace (hlavní přehled)</h2>
         <figure class="shot">
           <img src="images/guide/app-dashboard.png" alt="Karta Informace — živý přehled PC" />
-          <figcaption>Živý přehled zatížení CPU, GPU, RAM, sítě a disků přímo v aplikaci.</figcaption>
+          <figcaption>Živý přehled procesoru, grafické karty, paměti, sítě, disků a spotřeby přímo v aplikaci.</figcaption>
         </figure>
         <ul class="clean-list" style="margin-top:14px;">
-          <li><strong>CPU &amp; GPU:</strong> aktuální vytížení, teplota, takt a živý graf historie.</li>
-          <li><strong>RAM &amp; Úložiště:</strong> využitá paměť a zaplnění připojených disků.</li>
-          <li><strong>Síť:</strong> okamžitá rychlost stahování a odesílání vybraného adaptéru.</li>
-          <li><strong>Levý panel:</strong> rychlé přepínání mezi kartami <em>Informace</em>, <em>Nastavení</em>, <em>Systém</em> a připojeným displejem (např. <code>Turzx 8.8"</code>). Dole je číslo verze s ikonou obnovení, kterou ručně zkontrolujete aktualizace.</li>
+          <li><strong>CPU a GPU:</strong> zatížení, teplota, takt a otáčky ventilátoru.</li>
+          <li><strong>RAM a disky:</strong> využitá paměť s grafem průběhu, zaplnění disků a teplota disku.</li>
+          <li><strong>Síť:</strong> graf stahování a odesílání, k tomu příkon a napětí CPU a GPU.</li>
+          <li><strong>Levý panel:</strong> rychlé přepínání mezi kartami <em>Informace</em>, <em>Nastavení</em>, <em>Systém</em> a připojeným displejem (např. <code>Turzx 8.8"</code>). Dole je číslo verze s ikonou obnovení, kterou ručně zkontrolujete aktualizace. Když v panelu není žádný displej, klikněte na <strong>Displej není připojen?</strong>. Odpojený displej, který už nepoužíváte, odeberete tlačítkem <strong>Zapomenout zařízení</strong>.</li>
         </ul>
       </section>
 
@@ -91,9 +91,16 @@
               <li><strong>Ikona editoru (tužka):</strong> otevře menu <em>Nový motiv</em>, <em>Upravit aktuální motiv</em> nebo <em>Otevřít motiv…</em></li>
               <li><strong>Ikona přejmenování (A):</strong> přejmenuje vybraný motiv přímo v seznamu.</li>
               <li><strong>Otočení &amp; Jas:</strong> změna orientace (<code>0° / 90° / 180° / 270°</code>) a plynulý posuvník jasu se aplikují okamžitě.</li>
-              <li><strong>Pozadí / Zastavit:</strong> <em>Pozadí</em> nahraje video pozadí do paměti displeje, <em>Zastavit</em> pozastaví vykreslování.</li>
+              <li><strong>Spustit / Zastavit:</strong> spustí nebo zastaví vykreslování na displej.</li>
+              <li><strong>Pozadí:</strong> vyberete obrázek nebo video na pozadí (PNG, JPG, JPEG, BMP, MP4, GIF). Název videa smí obsahovat jen písmena bez diakritiky, číslice a znaky <code>- _ .</code> (bez mezer). Videa uložená uvnitř motivů se mohou jmenovat libovolně.</li>
               <li><strong>Zobrazit data:</strong> přepíná živou telemetrii na displeji.</li>
+              <li><strong>Obnovit:</strong> znovu načte nastavení displeje a seznam motivů z disku.</li>
+              <li><strong>Zařízení:</strong> ukáže úložiště displeje a soubory v něm. Můžete nahrávat, přehrávat a mazat videa i obrázky, displej restartovat a nastavit, co dělá po zapnutí, kdy se uspí a jestli má obraz otočit o 180°. Před prací se soubory a před restartem klikněte na <strong>Zastavit</strong>.</li>
+              <li><strong>Nahrávání souborů:</strong> JPG, JPEG, BMP, PNG, MP4, GIF a H264. Název souboru smí obsahovat jen písmena bez diakritiky, číslice a znaky <code>- _ .</code></li>
+              <li><strong>Mazání souborů:</strong> před smazáním souborů z displeje se aplikace vždy zeptá.</li>
+              <li><strong>Další volby níže:</strong> <em>Název displeje</em>, <em>Uspat při nečinnosti</em>, <em>Režim spuštění</em> a <em>Při spuštění aplikace vybrat náhodný motiv</em>. Některé volby se ukážou jen u některých modelů.</li>
             </ul>
+            <div class="warn"><strong>Pozor:</strong> Tlačítko <strong>Vymazat cache</strong> na kartě displeje smaže <strong>všechna videa uložená v displeji</strong>. Aplikace se nejdřív zeptá na potvrzení. Před použitím klikněte na <strong>Zastavit</strong>. U některých modelů tlačítko není.</div>
             <div class="tip"><strong>Tip:</strong> Změny jasu, otočení i přepnutí motivu probíhají okamžitě za chodu bez nutnosti restartu.</div>
           </div>
           <figure class="shot">
@@ -106,14 +113,14 @@
       <section id="system" class="section-card">
         <h2><span class="step-num">4</span> Karta Systém (detailní telemetrie HW)</h2>
         <figure class="shot">
-          <img src="images/guide/app-sysinfo.png" alt="Karta Systém — detailní přehled všech senzorů PC" />
+          <img src="images/guide/app-sysinfo.png" alt="Karta Systém — přehled údajů o hardwaru PC" />
           <figcaption>Detailní karty CPU, GPU, Základní deska, RAM, Úložiště, Síť a Ventilátory.</figcaption>
         </figure>
         <ul class="clean-list" style="margin-top:14px;">
-          <li><strong>CPU:</strong> celkové zatížení, nejzatíženější jádro (<em>Max. jádro</em>), takt, teplota, <code>CCD1 / CCD2</code>, příkon (W) a napětí (V).</li>
-          <li><strong>GPU:</strong> celková <code>VRAM</code> (např. <code>16 GiB</code>), zatížení, <em>Video Engine</em>, takt jádra i <code>VRAM</code>, teplota <em>Hot Spot / VRAM</em>, příkon a otáčky ventilátoru v <code>RPM</code>.</li>
-          <li><strong>Základní deska &amp; RAM:</strong> teplota <code>VRM</code> a čipsetu (<code>PCH</code>), počet paměťových modulů (liší-li se, jsou vypsány jednotlivě) a <em>Využito / Volná</em>.</li>
-          <li><strong>Úložiště, Síť &amp; Ventilátory:</strong> volné místo + zdraví SSD (S.M.A.R.T.), grafy <em>Staženo / Odesláno</em> a všechny detekované ventilátory (CPU, OPT, pumpa, skříň).</li>
+          <li><strong>CPU:</strong> název procesoru, <em>Zatížení</em>, <em>Max. jádro</em> (nejzatíženější), <em>Takt</em>, <em>Teplota</em>, <em>CCD1 / CCD2</em>, <em>Příkon</em> (W) a <em>Napětí</em> (V).</li>
+          <li><strong>GPU:</strong> název grafické karty s velikostí <code>VRAM</code> (např. <code>16 GiB</code>), <em>Zatížení</em>, <em>Video Engine</em>, <em>Takt</em>, <em>Takt VRAM</em>, <em>Teplota</em>, <em>Hot Spot / VRAM</em>, <em>Příkon</em>, <em>Ventilátor</em> a <em>Využitá paměť</em>.</li>
+          <li><strong>Základní deska &amp; RAM:</strong> <em>Teplota VRM</em> a <em>Čipset (PCH)</em>; u RAM paměťové moduly (stejné jsou sloučeny s počtem kusů, odlišné vypsány zvlášť), <em>Využito / Volná</em> a <em>Celkem</em>.</li>
+          <li><strong>Úložiště, Síť &amp; Ventilátory:</strong> u disků zaplnění, volné místo, teplota a zdraví; u sítě adaptér, jeho rychlost a aktuální hodnoty <em>Staženo</em> / <em>Odesláno</em> s proužkovým ukazatelem; u ventilátorů otáčky v <code>RPM</code> (<em>CPU ventilátor</em>, <em>CPU OPT</em>, <em>Pumpa</em>, <em>Skříň 1–8</em>).</li>
         </ul>
       </section>
 
@@ -122,13 +129,13 @@
         <div class="split-visual narrow-img">
           <div>
             <ul class="clean-list">
-              <li><strong>Síťové rozhraní &amp; Jednotky sítě:</strong> zvolte sledovaný adaptér a přepněte mezi bajty (<code>KiB/s, MiB/s</code>) a bity (<code>Kb/s, Mb/s</code>).</li>
+              <li><strong>Síťové rozhraní &amp; Jednotky sítě:</strong> zvolte sledovaný adaptér a jednotky: bajty nebo bity, počítané po 1024 (<code>KiB/s, MiB/s</code>; <code>Kib/s, Mib/s</code>), nebo po 1000 (<code>KB/s, MB/s</code>; <code>Kb/s, Mb/s</code>).</li>
               <li><strong>CPU senzory (Teplota / Napětí / Využití):</strong> výběr celkového zdroje teploty CPU — <code>CPU (Tctl/Tdie / Package)</code>, <code>CPU Die (average)</code> nebo <code>CPU Max (Core / CCD)</code> s okamžitým přepnutím bez restartu. Aplikace běží se zvýšenou prioritou, aby se displej obnovoval i při velké zátěži počítače.</li>
               <li><strong>GPU &amp; Ventilátory:</strong> volba sledované grafiky a tlačítko <strong>Volby</strong> pro výběr dostupných kanálů ventilátorů na základní desce.</li>
               <li><strong>Model CPU / GPU / Velikost RAM:</strong> při zaškrtnutí <em>Auto</em> se doplní automaticky; po odškrtnutí můžete zadat vlastní popisek.</li>
               <li><strong>Import motivů:</strong> importuje <code>.openturzx</code>, <code>.otheme</code>, <code>.zip</code> i <code>.turtheme</code>; tlačítko <strong>Obnovit</strong> na kartě displeje znovu načte seznam motivů z disku.</li>
             </ul>
-            <div class="tip"><strong>Poznámka:</strong> Některá nastavení vyžadují restart softwaru, ostatní se projeví okamžitě.</div>
+            <div class="tip"><strong>Poznámka:</strong> Většina nastavení se ukládá sama. Po změně volby <em>Automatický start</em>, zpoždění spuštění, vlastního popisku CPU / GPU / RAM, výběru grafiky nebo města klikněte na <strong>Uložit</strong>. Některé změny se projeví až po restartu.</div>
           </div>
           <figure class="shot">
             <img src="images/guide/app-settings-sensors.png" alt="Nastavení — levý sloupec se senzory a importem motivů" />
@@ -150,7 +157,7 @@
               <li><em>FPS displeje:</em> posuvník <strong>FPS displeje</strong> má dva kroky: úsporný <code>1 FPS</code> a plynulý <code>4 FPS</code> pro sériové displeje 5&quot;, 8.8&quot; a 9.2&quot;. Menší USB displeje zůstávají na 1 FPS.</li>
               <li><em>Načítací obrazovka:</em> po spuštění displej ukazuje logo a text <em>NAČÍTÁM …</em>, dokud nejsou data připravena.</li>
               <li><strong>Vzhled aplikace:</strong> přepínač <em>Světlý / Tmavý / Systémový</em>, <em>Animace v aplikaci</em> a 4stupňová <strong>Váha písma</strong>.</li>
-              <li><strong>Spodní nástroje:</strong> <em>Vytvořit zástupce editoru</em> na ploše, <em>Vymazat cache</em> a <em>Stáhnout log</em> pro podporu.</li>
+              <li><strong>Spodní nástroje:</strong> <em>Vytvořit zástupce editoru</em> na ploše, <em>Vymazat cache</em> (smaže uložené údaje o počasí a mezipaměť aplikace v počítači) a <em>Stáhnout log</em> pro podporu.</li>
               <li><strong>Další volby:</strong> <em>Kontrolovat aktualizace</em> (ve výchozím stavu vypnuto), <em>Kompatibilní spuštění</em> (pokud se počítač po restartu nemůže znovu připojit k displeji), <em>Tipy při startu</em> a <em>Krátké názvy</em>.</li>
             </ul>
           </div>
@@ -171,7 +178,7 @@
           <figcaption>SilverGadgets — tmavé karty inspirované SilverAzide/Gadgets s barevnými prahy, 3denní předpovědí a fází měsíce.</figcaption>
         </figure>
         <ul class="clean-list" style="margin-top:12px;">
-          <li><strong>All CPU Meter &amp; GPU/FPS Meter:</strong> 16jádrový ekvalizér CPU s dynamickými barevnými prahy (<em>Bar Thresholds</em>), teploty <code>CCD1 / CCD2</code>, živý ukazatel <code>LIVE FPS</code>, <code>VRAM</code>, příkon a otáčky ventilátoru GPU.</li>
+          <li><strong>All CPU Meter &amp; GPU/FPS Meter:</strong> karta CPU ukazuje zatížení, teplotu a příkon, každé se svým ukazatelem; dále 16jádrový ekvalizér CPU s dynamickými barevnými prahy (<em>Bar Thresholds</em>), teploty <code>CCD1 / CCD2</code>, živý ukazatel <code>LIVE FPS</code>, <code>VRAM</code>, příkon a otáčky ventilátoru GPU.</li>
           <li><strong>Memory, Drives, Network &amp; Cooling:</strong> <code>VRM / PCH</code>, teploty a zaplnění disků s prahy, živý síťový graf <code>DL / UL</code> a 5 kanálů ventilátorů (<code>CPU FAN</code>, <code>CPU OPT</code>, <code>AIO PUMP</code>, <code>CASE 1</code>, <code>CASE 2</code>).</li>
           <li><strong>Clock &amp; Moon + Weather:</strong> offline astronomická fáze měsíce (realistický styl), východ/západ slunce, <code>AQI</code>, aktuální počasí OWM a kompaktní 3denní předpověď.</li>
         </ul>
@@ -204,8 +211,9 @@
           <div>
             <ul class="clean-list">
               <li><strong>Uživatelské motivy:</strong> <code>%APPDATA%\OpenTURZX\themes\&lt;rozlišení&gt;\</code> (např. <code>4801920</code>). Při aktualizaci aplikace o své motivy nikdy nepřijdete.</li>
-              <li><strong>Videa na pozadí:</strong> <code>%APPDATA%\OpenTURZX\videos\&lt;rozlišení&gt;\</code>.</li>
+              <li><strong>Videa na pozadí:</strong> <code>%APPDATA%\OpenTURZX\video\</code>.</li>
               <li><strong>Okno O aplikaci:</strong> otevřete odkazem <em>Více</em> v levém dolním rohu — najdete zde odkaz na GitHub, oficiální stránku ke stažení TURZX i kompletní licence.</li>
+              <li><strong>Historie změn:</strong> tlačítko v okně O aplikaci ukáže, co je v které verzi nového.</li>
             </ul>
           </div>
           <figure class="shot">
@@ -217,7 +225,7 @@
 
       <section id="aktualizace" class="section-card">
         <h2><span class="step-num">9</span> Aktualizace aplikace</h2>
-        <p>Kontrola aktualizací je ve výchozím stavu vypnutá. Po zaškrtnutí <strong>Kontrolovat aktualizace</strong> v Nastavení se aplikace nejvýše jednou denně podívá, zda je na GitHubu nové vydání. Kdykoli ji můžete zkontrolovat i ručně ikonou obnovení vpravo od čísla verze v levém panelu. Existuje-li novější verze, ikonu nahradí podtržený odkaz <strong>Je k dispozici verze X</strong>. Otevře okno se stručným přehledem změn a tlačítky <strong>Přeskočit verzi</strong>, <strong>Později</strong> a <strong>Aktualizovat</strong>. Dokud nekliknete na <strong>Aktualizovat</strong>, nic se nestahuje, a bez zaškrtnuté volby nebo kliknutí na ikonu se aplikace GitHubu na aktualizace neptá.</p>
+        <p>Kontrola aktualizací je ve výchozím stavu vypnutá. Po zaškrtnutí <strong>Kontrolovat aktualizace</strong> v Nastavení se aplikace nejvýše jednou denně podívá, zda je na GitHubu nové vydání. Kdykoli ji můžete zkontrolovat i ručně ikonou obnovení vpravo od čísla verze v levém panelu. Existuje-li novější verze, ikonu nahradí podtržený odkaz <strong>Je k dispozici verze x.x</strong>. Otevře okno se stručným přehledem změn a tlačítky <strong>Přeskočit verzi</strong>, <strong>Později</strong> a <strong>Aktualizovat</strong>. Dokud nekliknete na <strong>Aktualizovat</strong>, nic se nestahuje, a bez zaškrtnuté volby nebo kliknutí na ikonu se aplikace GitHubu na aktualizace neptá.</p>
         <p>Během aktualizace se aplikace zavře a znovu spustí. Vlastní motivy a nastavení zůstávají. Pokud se nová verze nespustí, obnoví se předchozí.</p>
       </section>
 
@@ -226,10 +234,12 @@
         <table class="mini-table">
           <thead><tr><th>Situace</th><th>Řešení</th></tr></thead>
           <tbody>
-            <tr><td><strong>Displej se nezobrazí</strong></td><td>Ukončete originální aplikaci TURZX i další programy, které displej používají (stav „Zaneprázdněno“), zkontrolujte USB kabel a klikněte na <em>Obnovit</em>.</td></tr>
+            <tr><td><strong>Displej se nezobrazí</strong></td><td>Ukončete originální aplikaci TURZX i další programy, které displej používají (stav „Zaneprázdněno“), a zkontrolujte USB kabel. Když v levém panelu není žádný displej, klikněte na <em>Displej není připojen?</em>.</td></tr>
             <tr><td><strong>Chybí teplota CPU nebo VRM</strong></td><td>Nainstalujte ovladač <strong>PawnIO</strong> (<a href="https://pawnio.eu/" target="_blank" rel="noopener">pawnio.eu</a>) a restartujte aplikaci.</td></tr>
             <tr><td><strong>Počasí neukazuje data</strong></td><td>Zkontrolujte zadaný OpenWeatherMap API klíč v <em>Počasí OWM</em> a vybrané město. Nový klíč se na OWM aktivuje do 15–60 minut.</td></tr>
             <tr><td><strong>Vlastní motiv potřebuje úpravu</strong></td><td>Na kartě displeje klikněte na ikonu tužky → <em>Upravit aktuální motiv</em> (<a href="editor.html">Příručka editoru →</a>).</td></tr>
+            <tr><td><strong>Hlášení „Uložení se nezdařilo.“</strong></td><td>Poslední změna nastavení se neuložila. Zkuste ji provést znovu.</td></tr>
+            <tr><td><strong>Vypadl internet</strong></td><td>Displej dál ukazuje naposledy stažené počasí, nejméně 3 hodiny. Potom zůstanou údaje o počasí prázdné.</td></tr>
           </tbody>
         </table>
       </section>

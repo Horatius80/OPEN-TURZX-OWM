@@ -33,7 +33,7 @@ The program has definitions for TURZX models of these sizes: 2.1", 2.4", 2.8", 3
 
 ## Updates
 
-The update check is off by default. Tick **Check for updates** in Settings to let the app look for a new release on GitHub, at most once a day. You can also check at any time with the refresh icon right of the version number in the side bar. When a newer version exists, the icon is replaced by the underlined link **Version X is available**. It opens a window with a short list of changes and the buttons **Skip version**, **Later** and **Update**. Nothing is downloaded until you click **Update**, and the app does not ask GitHub about updates unless the box is ticked or you click the icon.
+The update check is off by default. Tick **Check for updates** in Settings to let the app look for a new release on GitHub, at most once a day. You can also check at any time with the refresh icon right of the version number in the side bar. When a newer version exists, the icon is replaced by the underlined link **Version x.x is available**. It opens a window with a short list of changes and the buttons **Skip version**, **Later** and **Update**. Nothing is downloaded until you click **Update**, and the app does not ask GitHub about updates unless the box is ticked or you click the icon.
 
 ## Build from source
 

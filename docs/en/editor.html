@@ -63,7 +63,7 @@
           </div>
           <div class="step-tile">
             <b>Bottom — Status Bar</b>
-            <span>Canvas zoom, resolution, selected element, language switch, and quick recovery.</span>
+            <span>Canvas zoom, theme resolution, selected element, cursor position, the language and appearance switches and the <em>Settings</em> button.</span>
           </div>
         </div>
       </section>
@@ -79,10 +79,13 @@
           <tbody>
             <tr><td><strong>File &amp; Display</strong></td><td><em>New</em>, <em>Open</em>, <em>Save</em> / <em>Save as</em> (<code>.openturzx</code>), <strong>Apply</strong> (sends theme live to your display), <em>Export</em> (<code>.turtheme</code>).</td></tr>
             <tr><td><strong>History &amp; View</strong></td><td><em>Undo / Redo</em>, zoom <code>− / +</code>, <em>Fit</em> to window, <code>100%</code>.</td></tr>
-            <tr><td><strong>Simulation</strong></td><td><strong>Sample data</strong> (opens live value sliders) and <strong>Preview</strong> (animated live preview).</td></tr>
-            <tr><td><strong>Elements</strong></td><td><em>Align</em> (selected items), <strong>Add</strong> (Text, Bar, Ring, Chart, Image, Weather / 3-Day Forecast / Moon Phase), <em>Orientation</em> (landscape / portrait), <em>Background</em> (image / video).</td></tr>
+            <tr><td><strong>Simulation</strong></td><td><strong>Sample data</strong> (shows test values on the canvas), <strong>Edit sample values</strong> (the icon button next to it, opens the sliders) and <strong>Preview</strong> (animated live preview in a separate window).</td></tr>
+            <tr><td><strong>Elements</strong></td><td><em>Align</em> (selected items), <strong>Add</strong> (Text, Data, Status bar, Dynamic bar, Arc bar, Needle gauge, Chart, Clock, Weather (current), 3-Day Forecast (Row), 3-Day Forecast (Column), Moon Phase, Image, Animation), <em>Orientation</em> (Horizontal / Vertical), <em>Background</em> (Colour, Transparent, Image, Adjust, Video). The name of an imported video may contain only English letters (no accents), digits and <code>-</code> <code>_</code> <code>.</code></td></tr>
           </tbody>
         </table>
+        <ul class="clean-list" style="margin-top:14px;">
+          <li><strong>The <em>Edit</em> menu in the toolbar:</strong> for selected elements it offers <em>Copy</em>, <em>Cut</em>, <em>Paste</em>, <em>Duplicate</em>, <em>Rename</em> and <em>Delete</em>, and for the drawing order <em>Bring to front</em>, <em>Bring forward</em>, <em>Send backward</em> and <em>Send to back</em>.</li>
+        </ul>
       </section>
 
       <section id="layers" class="section-card">
@@ -109,6 +112,7 @@
         <div class="split-visual narrow-img">
           <div>
             <ul class="clean-list">
+              <li><strong>Colour window:</strong> opens for every colour in the editor. Drag the sliders smoothly and watch the selected element change colour live on the canvas; click one of up to 16 <em>Recent colors</em> to load it into the window. <strong>Apply</strong> or Enter keeps the colour, <strong>Cancel</strong> or Esc brings back the original one, and clicking outside does not close the window.</li>
               <li><strong>Gradient:</strong> check <em>Gradient</em> to reveal <strong>Fill colour</strong>, <strong>Gradient color</strong>, and a live preview strip.</li>
               <li><strong>Analog needle gauges (<code>needle</code>):</strong> 12 built-in needle styles plus your own PNG, with an optional dial (4 backgrounds, 4 scale styles). Needle and scale use the same color thresholds.</li>
               <li><strong>Dynamic Color Thresholds (<code>Thresholds</code>):</strong> needles, bars, and rings can automatically switch colors based on fill percentage (<em>Normal → Warning → Critical</em>, e.g. 70 % / 85 %) with a live 3-zone preview strip.</li>
@@ -149,7 +153,7 @@
         <div class="split-visual narrow-img">
           <div>
             <ul class="clean-list">
-              <li><strong>Test without stressing your PC:</strong> click <strong>Sample data</strong> in the toolbar to open floating sliders grouped by hardware category (<em>CPU, Motherboard, GPU, RAM, Disk, Network, Weather</em>).</li>
+              <li><strong>Test without stressing your PC:</strong> turn on <strong>Sample data</strong> in the toolbar, then click <strong>Edit sample values</strong> to open a floating panel with sliders grouped by hardware category (<em>CPU, Motherboard, GPU, RAM, Disk, Network, Weather</em>).</li>
               <li><strong>Instant canvas feedback:</strong> drag sliders to verify bars, rings, and numbers at edge values (<code>0 %</code> vs. <code>100 %</code>).</li>
               <li><strong>Time of day:</strong> use the bottom <em>Preview time</em> slider to test night weather icons and <code>12 h / 24 h</code> clock formats.</li>
               <li><strong>Reset all:</strong> restores all sample values to defaults in one click.</li>
@@ -167,12 +171,20 @@
         <table class="mini-table">
           <thead><tr><th>Shortcut</th><th>Action</th></tr></thead>
           <tbody>
+            <tr><td><kbd>Ctrl</kbd> + <kbd>N</kbd> / <kbd>Ctrl</kbd> + <kbd>O</kbd></td><td>New / Open theme</td></tr>
             <tr><td><kbd>Ctrl</kbd> + <kbd>S</kbd></td><td>Save theme</td></tr>
+            <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>S</kbd></td><td><em>Save as</em></td></tr>
+            <tr><td><kbd>Ctrl</kbd> + <kbd>0</kbd> / <kbd>Ctrl</kbd> + <kbd>1</kbd></td><td><em>Fit</em> canvas to window / <em>Actual size</em></td></tr>
             <tr><td><kbd>Ctrl</kbd> + <kbd>Z</kbd> / <kbd>Ctrl</kbd> + <kbd>Y</kbd></td><td>Undo / Redo</td></tr>
             <tr><td><kbd>Arrows</kbd> / <kbd>Shift</kbd> + <kbd>Arrows</kbd></td><td>Nudge selected element by <code>1 px</code> / <code>10 px</code></td></tr>
             <tr><td><kbd>Delete</kbd></td><td>Delete selected unlocked element</td></tr>
-            <tr><td><kbd>Ctrl</kbd> + <kbd>C</kbd> / <kbd>Ctrl</kbd> + <kbd>V</kbd></td><td>Copy / paste element</td></tr>
+            <tr><td><kbd>Ctrl</kbd> + <kbd>A</kbd></td><td>Select all unlocked elements (on the canvas)</td></tr>
+            <tr><td><kbd>Esc</kbd></td><td>Cancel a mouse drag in progress, otherwise clear the selection (on the canvas)</td></tr>
+            <tr><td><kbd>Ctrl</kbd> + <kbd>C</kbd> / <kbd>Ctrl</kbd> + <kbd>X</kbd> / <kbd>Ctrl</kbd> + <kbd>V</kbd></td><td>Copy / cut / paste element</td></tr>
             <tr><td><kbd>Ctrl</kbd> + <kbd>D</kbd></td><td>Duplicate element</td></tr>
+            <tr><td><kbd>F2</kbd></td><td>Rename element</td></tr>
+            <tr><td><kbd>Ctrl</kbd> + <kbd>]</kbd> / <kbd>Ctrl</kbd> + <kbd>[</kbd></td><td>Bring forward / Send backward</td></tr>
+            <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>]</kbd> / <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>[</kbd></td><td>Bring to front / Send to back</td></tr>
           </tbody>
         </table>
         <div class="tip"><strong>Save &amp; Export:</strong> Themes are saved and exported as a single <code>.openturzx</code> file; <code>.otheme</code>, <code>.zip</code> and <code>.turtheme</code> files can still be imported. Use <strong>Export</strong> in the editor to convert to the <code>.turtheme</code> format for the original TURZX app — before exporting, the editor shows a <strong>loss-confirmation dialog</strong> listing any features (such as analog needle gauges, color thresholds, 3-day forecast, or moon phase) not supported by <code>.turtheme</code>.</div>

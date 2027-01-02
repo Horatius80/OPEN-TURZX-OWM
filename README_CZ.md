@@ -33,7 +33,7 @@ Program obsahuje definice modelů TURZX těchto velikostí: 2,1", 2,4", 2,8", 3,
 
 ## Aktualizace
 
-Kontrola aktualizací je ve výchozím stavu vypnutá. Po zaškrtnutí **Kontrolovat aktualizace** v Nastavení se aplikace nejvýše jednou denně podívá, zda je na GitHubu nové vydání. Kdykoli ji můžete zkontrolovat i ručně ikonou obnovení vpravo od čísla verze v levém panelu. Existuje-li novější verze, ikonu nahradí podtržený odkaz **Je k dispozici verze X**. Otevře okno se stručným přehledem změn a tlačítky **Přeskočit verzi**, **Později** a **Aktualizovat**. Dokud nekliknete na **Aktualizovat**, nic se nestahuje, a bez zaškrtnuté volby nebo kliknutí na ikonu se aplikace GitHubu na aktualizace neptá.
+Kontrola aktualizací je ve výchozím stavu vypnutá. Po zaškrtnutí **Kontrolovat aktualizace** v Nastavení se aplikace nejvýše jednou denně podívá, zda je na GitHubu nové vydání. Kdykoli ji můžete zkontrolovat i ručně ikonou obnovení vpravo od čísla verze v levém panelu. Existuje-li novější verze, ikonu nahradí podtržený odkaz **Je k dispozici verze x.x**. Otevře okno se stručným přehledem změn a tlačítky **Přeskočit verzi**, **Později** a **Aktualizovat**. Dokud nekliknete na **Aktualizovat**, nic se nestahuje, a bez zaškrtnuté volby nebo kliknutí na ikonu se aplikace GitHubu na aktualizace neptá.
 
 ## Sestavení ze zdrojů
 
